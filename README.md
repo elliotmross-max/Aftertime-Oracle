@@ -1,8 +1,15 @@
-# Moveforge
+# AFTERTIME ORACLE
 
-![Moveforge synth-module workshop hero](docs/assets/moveforge-hero.png)
+![Aftertime Oracle — recovered harmonic apparatus](docs/assets/moveforge-hero.png)
 
-Local development harness for building custom Schwung modules for Ableton Move.
+**THE FUTURE LEFT SOMETHING BEHIND.**
+
+Aftertime Oracle is an experimental instrument project built on the Schwung module-development framework for Ableton Move. Its central instrument, **Phantom Matrix**, is conceived as a recovered harmonic apparatus: a machine whose musical interface exposes spectral structures, temporal motion, and interactions between paired signal fields.
+
+The project combines practical embedded-instrument engineering with a fictional research-laboratory identity. References to electrogravitics, zero-point modulation, and vacuum-field interaction are part of the instrument's creative mythology—not claims about established physical technology.
+
+The underlying framework remains a general-purpose Schwung development environment. Existing modules, build paths, tests, and device workflows are retained as the engineering foundation while Aftertime Oracle's instrument architecture is developed alongside them.
+
 
 Each module compiles to a `dsp.so` (aarch64 Linux for the device) and a `web/wasm/<id>.wasm` (browser, via Emscripten) from the same DSP source. The browser audio path uses the same int16 conversion as Move, so what you hear locally is what plays on device.
 
