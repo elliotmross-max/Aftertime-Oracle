@@ -2,341 +2,226 @@
 
 **THE FUTURE LEFT SOMETHING BEHIND.**
 
-Aftertime Oracle is an experimental instrument project built on the Schwung module-development framework for Ableton Move. Its central instrument, **Phantom Matrix**, is conceived as a recovered harmonic apparatus: a machine whose musical interface exposes spectral structures, temporal motion, and interactions between paired signal fields.
+An original spectral synthesizer for Ableton Move. A recovered instrument from a laboratory that should not exist: part harmonic engine, part temporal machine, part musical field instrument.
 
-The project combines practical embedded-instrument engineering with a fictional research-laboratory identity. References to electrogravitics, zero-point modulation, and vacuum-field interaction are part of the instrument's creative mythology—not claims about established physical technology.
+Aftertime Oracle is the product identity. It is being developed on the Schwung module framework, which provides the host integration, build pipeline, and Move deployment path. The framework is infrastructure—not the sound, interface, or creative identity of the instrument.
 
-The underlying Schwung development framework supplies the host integration, build system, and device workflow. Aftertime Oracle defines its own instrument identity, synthesis architecture, parameter language, presets, and interface. Existing framework modules are retained as development references; they are not the product design.
+> **DO NOT RETURN IT TO THE TIME FROM WHICH IT CAME.**
 
-**Product specification:** [Aftertime Oracle Instrument Specification](docs/AFTERTIME_ORACLE_PRODUCT_SPEC.md) — original synthesis identity, signal path, subsystem behavior, control model, and release criteria.  
-**Engineering blueprint:** [Aftertime Oracle Engineering Blueprint](docs/AFTERTIME_ORACLE_ENGINEERING_BLUEPRINT.md) — implementation sequence, host contract, UI architecture, and validation gates.  
-**DSP architecture:** [Aftertime Oracle DSP Architecture](docs/AFTERTIME_ORACLE_DSP_ARCHITECTURE.md) — phase continuity, spectral distribution, generator boundaries, matrix design, and test invariants.
+---
 
+## The project in one sentence
 
-Each module compiles to a `dsp.so` (aarch64 Linux for the device) and a `web/wasm/<id>.wasm` (browser, via Emscripten) from the same DSP source. The browser audio path uses the same int16 conversion as Move, so what you hear locally is what plays on device.
+Build a distinctive, expressive, performance-ready spectral synthesizer for Ableton Move, with a compact onboard control surface and a much deeper browser-based Remote UI—both driven by the same real DSP, parameter schema, and musical design.
 
-Schwung is unofficial and not supported by Ableton. Treat device deployment as experimental and keep backups of Move sets/samples.
+This repository is the shared plan and engineering home for that work. The specifications below describe the intended instrument; the roadmap and status sections distinguish the design target from what is implemented and verified today.
 
-## Included Modules
+## Product identity
 
-See [MODULES.md](MODULES.md) for the module index grouped by component type.
+The fiction surrounding Aftertime Oracle is a creative framework for sound and interface design. The machine is imagined as a recovered experimental apparatus built to stabilize relationships between gravitational fields and vacuum fluctuations. Its operators investigated harmonic structures, temporal displacement, and resonant fields. During an experiment, the operator disappeared. The instrument remained.
 
-| id | kind | authoring | notes |
-|---|---|---|---|
-| `swarf` | sound_generator | plain C | Six note-mapped percussion voices sharing one engine; the only multi-group module (8 levels, 62 params) |
-| `ballast` | sound_generator | plain C | Kick/tom/sub from one low-end voice: two-stage pitch envelope, click and grain layers, five drive curves |
-| `westfold` | sound_generator | plain C | West Coast voice: dual oscillator FM, snap-assisted ratio, wavefolder, low-pass gate, tone, width |
-| `dustline` | sound_generator | plain C | Subtractive/noise voice: oscillator blend, resonant filter, drive |
-| `faust_voice` | sound_generator | Faust | Mono sawtooth + ADSR + resonant LPF + tanh — reference Faust voice |
-| `trail` | audio_fx | Faust | Lush stereo delay: tempo-syncable, modulated, filtered/saturated feedback, ping-pong width, reverb tail |
-| `filter` | audio_fx | Faust | Stereo state-variable filter morphing lowpass → bandpass → highpass on one recursion |
-| `vca` | audio_fx | plain C | Note-gated ADSR amplifier: gives a chain an amp envelope its Source has not got |
-| `faust_drive` | audio_fx | Faust | Stereo drive/tone/mix — reference Faust FX |
-| `lobber` | audio_fx | plain C | Tempo-locked slice buffer: toss/stutter/reverse/freeze the incoming audio |
-| `arpy` | midi_fx | plain C | Arpeggiator with clock sync |
+Electrogravitics, zero-point energy, vacuum-field interaction, and temporal mechanics are fictional narrative language here—not claims that the instrument performs real gravitational engineering or accesses zero-point energy.
 
-Each module lives under `src/modules/<id>/` and is self-contained: `module.def.json` (the authored, target-agnostic definition: metadata + param schema, parameter groups and their `knobs` encoder priority), generated `module.json` (the Schwung manifest emitted from it), optional `metadata.json` (local/web help text), `presets.json`, `ui.js`, generated `ui_chain.js` (preset browser + knob-bank param editor in chain mode), and `dsp/`.
+**Creative direction**
+- Spectral, physical, uncanny, and musical—not a generic subtractive synth with science-fiction labels.
+- A sense of recovered laboratory equipment: instrument panels, field diagrams, etched scales, calibration marks, and mysterious but legible controls.
+- Graphite and near-black surfaces, aged ivory typography, spectral cyan, and restrained amber indicators.
+- Sound should move between precise harmonic structures and unstable, evolving, otherworldly textures.
+- The interface should feel like an instrument first and a fictional machine second. Every control must have a clear musical purpose.
 
-Shared module-side helpers live under `src/modules/_shared/`. Module scaffolding templates live under `templates/modules/<component_type>/<dsp>/`.
+## The instrument we are building
 
-Module-aware commands run for all modules when `MODULE_ID` is omitted. Set `MODULE_ID=<id>` on any command to target one module.
+The intended architecture is a set of cooperating synthesis and performance systems. These are design targets, not a claim that every subsystem is already implemented.
 
-## Authoring Paths
+### 1. Dual Spectral Generators
+Two related but independently controllable additive/spectral sources. The first validated engine begins with twelve partials. The longer-term design expands this into paired generators with distinct spectral distributions, phase evolution, and interaction.
 
-You can author a module's DSP in either **plain C** or **Faust**. Both produce identical `.so` and `.wasm` outputs from Schwung's perspective.
+### 2. Harmonic Matrix
+A system for shaping the relationship between partials and between the two generators. It should provide meaningful control over harmonic balance, spectral displacement, odd/even character, inharmonicity, and cross-source relationships. Changes must be musically audible and predictable enough to perform.
 
-Both paths share the same shape: a public API header (`<id>_core.h`) declaring the contract the Schwung wrapper calls into, a `.c` file implementing that contract, and the standard wrapper/params/manifest files. The difference is **which `.c` implements the contract** and where the actual DSP lives.
+### 3. Resonance Chamber
+A dedicated resonant stage that gives the spectral sources a shared acoustic identity. The target is a characterful, modulatable resonator/filter system—not a copied implementation of another instrument's circuitry.
 
-### Plain C (fallback for synths/FX, default for MIDI FX)
+### 4. Field Modulation
+Modulation sources and routing that animate spectral shape, resonance, amplitude, and spatial behavior. Modulation must be deterministic, bounded, and efficient enough for the Move hardware target.
 
-```
-src/modules/<id>/
-  module.def.json        ← authored
-  module.json            ← generated for the Schwung target
-  metadata.json
-  presets.json
-  ui.js
-  ui_chain.js
-  dsp/
-    <id>_core.h            ← public API contract
-    <id>_core.c            ← implementation: hand-written DSP
-    <id>_params.gen.h      ← generated: param count + enum, included by _core.h
-    <id>_params.gen.inc    ← generated from module.def.json by gen-params
-    <id>_presets.gen.inc   ← generated from presets.json by gen-presets
-    <id>.c                 ← Schwung wrapper (plugin_api_v2 / audio_fx_api_v2 / midi_fx_api_v1)
-```
+### 5. Temporal Envelopes and Performance
+A coherent performance system for articulation, motion, velocity, note behavior, and evolving gestures. Envelopes and modulation should be designed as part of the instrument architecture rather than added as disconnected features.
 
-Best for: MIDI FX (event-heavy state machines), unusual signal routing, performance-critical paths you want to hand-tune. This is what Schwung's own example modules look like.
+### 6. Spacetime Processing
+A final processing and spatial stage for width, movement, echoes, and transformations of the combined sound. Stereo and time-based features must be evaluated against actual Move CPU, memory, latency, and voice-budget constraints.
 
-### Faust (`.dsp` source + checked-in generated C)
+The architecture may evolve as listening tests and hardware measurements reveal better solutions. Musical usefulness, reliable real-time behavior, and a coherent instrument take priority over feature count.
 
-```
-src/modules/<id>/
-  module.def.json        ← authored
-  module.json            ← generated for the Schwung target
-  metadata.json
-  presets.json
-  ui.js
-  ui_chain.js
-  dsp/
-    <id>.dsp               ← canonical Faust source (you edit this)
-    <id>_faust.c           ← generated by `mise run gen-faust` (checked in)
-    <id>_core.h            ← public API contract (same shape as plain C)
-    <id>_adapter.c         ← implementation: captures Faust param zones, drives compute()
-    <id>_params.gen.h      ← still generated: param count + enum
-    <id>_params.gen.inc    ← still generated from module.def.json
-    <id>_presets.gen.inc   ← generated from presets.json by gen-presets
-    <id>.c                 ← Schwung wrapper (same shape as plain C)
-```
+## Musical and control rules
 
-A module is Faust-backed if and only if `<id>.dsp` exists. `scripts/gen-ninja.ts` — which emits the `build/{host,move,wasm}.ninja` files every build and test task runs — detects the `.dsp` and compiles `<id>_adapter.c` instead of `<id>_core.c`, for every target at once. No flag, no config — the file layout is the signal.
+These are project-wide design constraints:
 
-Best for: audio FX and sound generators by default. Faust source is typically much shorter than the equivalent hand-written C and eliminates whole classes of memory/state bugs. Plain-C audio DSP should be treated as an explicit exception, not the default.
+- **Pitch vocabulary:** discrete pitch and transpose controls use octave and perfect-fifth intervals only. Semitone offsets must be multiples of 7 or 12. Do not add ordinary chromatic pitch menus or fine-tuning controls. Audio-rate FM and other continuous timbral modulation are separate concepts and are not restricted by this rule.
+- **Two levels of interface:** the Move screen stays compact, immediate, and playable. The browser Remote UI can expose deeper editing, visualization, routing, and preset management.
+- **One source of truth:** parameter names, ranges, defaults, units, and musical meaning come from the module schema. Onboard and browser controls must not silently disagree.
+- **No pretend controls:** every visible control must affect the DSP or be clearly identified as unavailable/planned. Do not ship decorative controls that imply nonexistent functionality.
+- **Real visual feedback:** analyzers, scopes, meters, and field displays must be driven by actual DSP telemetry or audio data. No fabricated spectrum or fake modulation activity.
+- **Performance first:** avoid unnecessary audio-thread work, allocations, locks, and UI-to-audio message floods. Coalesce and rate-limit remote updates where appropriate.
+- **Preset integrity:** presets must represent useful musical states, be range-validated, and remain synchronized with the parameter schema.
+- **Original work:** use other instruments as broad capability references only. Do not copy proprietary circuits, artwork, layouts, names, or distinctive interface expression.
 
-**The generated `<id>_faust.c` is checked into the repo.** Anyone who clones the repo can build without installing Faust; only authors who modify `.dsp` need `faust` on `$PATH`. `pnpm run validate` includes a drift check that fails CI if the checked-in C is stale.
+## Interface plan
 
-Faust modules use `src/host/faust_adapter.h` (shared UIGlue + helpers) and `src/host/faust_module_arch.c.in` (Faust architecture template). See `src/modules/faust_drive/` (audio_fx, no MIDI) and `src/modules/faust_voice/` (sound_generator, C-owned MIDI dispatch → `gate`/`freq`/`gain`) for working references.
+### Onboard Ableton Move UI
+The onboard interface is the performance surface. It should prioritize the essential parameters, sensible encoder grouping, clear values, and fast access while playing. The first screen should not attempt to reproduce the depth of a desktop editor.
 
-To install the Faust toolchain locally (only needed for authoring):
+### Browser Remote UI
+The Remote UI is the deeper instrument laboratory. Its intended capabilities include:
+- A coherent overview of both spectral generators and their relationship.
+- Detailed harmonic and spectral shaping.
+- Resonance and modulation controls with understandable routing.
+- Envelope and performance editing.
+- Preset browsing and recall where supported by the host contract.
+- Real scopes, spectrum displays, meters, and other DSP-backed telemetry.
+- Responsive, low-overhead parameter updates and clear connection/engine status.
+
+The Remote UI must be useful at laptop and tablet sizes. It should share the instrument's visual language without sacrificing readability or interaction speed. Reusable UI components are welcome where they preserve the identity and needs of each instrument.
+
+## Engineering architecture
+
+### Shared DSP, multiple targets
+The same musical DSP core should power the host module and browser audio implementation wherever the framework permits. The target is consistent behavior between local browser audition and Ableton Move—not two independently drifting versions of the instrument.
+
+The repository uses the Schwung module-development framework for module manifests, parameter generation, host wrappers, build targets, and device packaging. Keep Aftertime Oracle's product architecture and user-facing identity separate from framework-specific details.
+
+### DSP implementation principles
+- Keep musical behavior in the shared DSP core, not in host wrappers.
+- Treat phase continuity as a correctness requirement. Inharmonic partials need independent phase accumulation; do not derive every partial's phase from a single wrapped fundamental phase.
+- Smooth parameter changes where discontinuities would create clicks or unstable behavior.
+- Normalize spectral energy intentionally and test behavior across the full parameter range.
+- Bound all state and modulation values. Avoid NaNs, infinities, denormals, runaway feedback, and unexpected DC.
+- Keep processing deterministic and real-time safe.
+- Prefer small, testable subsystems with explicit interfaces over a monolithic DSP function.
+- Measure CPU, memory, and latency on actual Move hardware before committing to higher voice counts or expensive processing.
+
+### Parameter and code generation
+Authored module definitions are the source of truth. Generated manifests, parameter headers/includes, preset helpers, and UI-chain files must be regenerated through the repository tasks; do not hand-edit generated outputs. Parameter order can be an ABI, so changes must be validated across the core, wrapper, presets, and UI.
+
+### Remote UI architecture
+The browser UI should be a real control surface for the instrument, not a disconnected mock-up. It should consume the same parameter definitions and host capabilities, use real DSP telemetry, and remain responsive without flooding the audio engine with updates. Shared UI infrastructure should be introduced where it reduces duplication without forcing unrelated instruments into one visual template.
+
+## Development roadmap
+
+The sequence below is the current working plan. We will revise it when implementation evidence, listening tests, or hardware measurements justify a change.
+
+| Stage | Work | Exit condition |
+|---|---|---|
+| 0. Foundation | Establish product specification, DSP architecture, host contract, parameter schema, build/test path, and visual identity. | A reproducible baseline and documented engineering rules. |
+| 1. Spectral core | Validate the twelve-partial engine, independent phase continuity, spectral weighting, normalization, note behavior, and safe parameter transitions. | Focused core/plugin tests pass; renders are finite and musically useful. |
+| 2. Paired generators | Add the second spectral source and define independent source controls and interaction. | Both sources behave predictably alone and together, within measured resource limits. |
+| 3. Harmonic Matrix | Implement the spectral relationship and cross-source shaping system. | Each control has a distinct, testable, audible purpose. |
+| 4. Resonance Chamber | Add the resonant stage and its modulation interface. | Stable resonance across extremes, no runaway or unsafe output. |
+| 5. Temporal system | Build envelopes, modulation sources, routing, and performance behavior as a coherent subsystem. | Modulation is bounded, smooth, deterministic, and playable. |
+| 6. Spacetime processing | Develop stereo, spatial, and time-based processing. | Hardware measurements support the selected quality and resource budget. |
+| 7. Remote UI and presets | Develop the browser editor in parallel with DSP, connecting controls and displays only as their underlying capabilities become real. | UI controls map to actual parameters; visual feedback comes from real telemetry; presets round-trip correctly. |
+| 8. Hardware refinement | Profile, audition, and refine on Ableton Move; adjust voice count and processing based on evidence. | Stable device operation, responsive performance, and repeatable deployment. |
+| 9. Release preparation | Finalize presets, documentation, regression fixtures, packaging, and user workflow. | Full validation passes and the instrument is ready for external use. |
+
+**Immediate engineering priority:** complete and test the single spectral engine correctly before expanding the architecture. In particular, fix inharmonic partial phase continuity and add a regression test that proves it remains continuous across phase wraps. Do not build new synthesis layers on top of a known phase defect.
+
+## Current implementation status
+
+This is a deliberately conservative snapshot. A file, mock-up, or design document does not count as a completed feature.
+
+| Area | Current position |
+|---|---|
+| Project identity and product direction | Defined: Aftertime Oracle. |
+| Product and engineering documents | Initial specifications and architecture documents exist under `docs/`. |
+| Framework integration | Schwung-based module/build structure is present. |
+| Spectral engine | A twelve-partial Phantom Matrix prototype exists as the initial internal module implementation. |
+| Phase continuity | Known correctness issue under review: inharmonic partials must use independent phase accumulators. |
+| Onboard parameter surface | Initial module schema and compact control groups exist; continue validating musical mapping. |
+| Browser Remote UI | Initial UI assets exist; audit every control and visualization against real DSP/host capabilities before calling it complete. |
+| Paired generators, full matrix, resonator, modulation architecture, and spatial processing | Planned; do not represent these as implemented until code and tests demonstrate them. |
+| Move hardware profiling | Required before expanding CPU-intensive features or voice count. |
+
+The internal module ID `phantom_matrix` is retained for compatibility with the current code and build system. It is an implementation identifier, not a competing product name. The instrument and repository are **Aftertime Oracle**.
+
+## How we build together
+
+The development process is incremental and evidence-led:
+
+1. Inspect the relevant source, schema, tests, and framework contract before changing code.
+2. Agree on a bounded implementation step and its acceptance criteria.
+3. Make the smallest coherent change; preserve existing user work and staged changes.
+4. Add or update focused tests alongside DSP changes.
+5. Regenerate generated files using the documented tasks.
+6. Run the targeted tests first, then the wider validation suite.
+7. Render audio, inspect waveforms/spectra, and listen. A passing compile is not proof that a synthesizer sounds good.
+8. Profile on actual Move hardware before increasing complexity.
+9. Update this status and the detailed specifications when the implementation changes.
+
+When working through a local terminal session, request one command at a time, inspect the returned output, and never claim a command or test was run unless its result has been observed. Avoid destructive Git operations. Preserve local edits, staged work, branches, and remotes unless a change is explicitly agreed.
+
+## Build and test workflow
+
+This repository retains the Schwung development tasks. Common commands:
 
 ```bash
-brew install faust
-```
+# Regenerate the module build graph
+mise run gen-ninja
 
-## Quick Start
+# Run the C DSP and plugin tests
+mise run test-c
 
-Render a local audio demo:
+# Run the C tests with sanitizers
+mise run test-c-san
 
-```bash
+# Run the broader project checks
+mise run check
+
+# Render instrument audio for listening and inspection
 mise run render
-```
-
-Writes:
-
-```text
-renders/<module-id>-demo.wav
-```
-
-Render the preset comparison suite:
-
-```bash
 mise run suite
-```
+mise run plot
 
-Writes labeled clips under `renders/<module-id>-suite/`.
+# Build the browser/WASM target
+mise run wasm-build
 
-Render metadata-generated stress cases:
-
-```bash
-mise run stress
-mise run plot-stress
-```
-
-Stress renders go under `renders/<module-id>-stress/`; plots go under `renders/plots/<module-id>-stress/`.
-
-Build the browser WASM for one module:
-
-```bash
-MODULE_ID=faust_voice mise run wasm-build
-```
-
-Omitting `MODULE_ID` builds every module.
-
-Start the local browser UI:
-
-```bash
+# Start the browser development environment
 mise run dev
-```
 
-Opens at `http://localhost:8765/`. The dev server watches `src/modules/*` and rebuilds the relevant WASM (or regenerates Faust C, if you change a `.dsp` — see `mise run gen-faust`), then hot-swaps the audio engine without a page reload.
-
-Play the pads or use the computer keyboard row `a w s d r f t g h u j i k o l`; audio starts on the first note. There is no Web MIDI support — `requestMIDIAccess` appears nowhere in `web/`, so a connected MIDI keyboard does nothing.
-
-Build the module folder and release tarball:
-
-```bash
+# Build the Ableton Move module package
 mise run move-build
 ```
 
-Outputs:
+Use `MODULE_ID=phantom_matrix` to target the current internal module where a task supports module filtering. Check the task definition before assuming every command accepts that variable.
 
-```text
-dist/<id>/                 (module.json, ui.js, ui_chain.js, presets.json, dsp.so)
-dist/<id>-module.tar.gz
-```
+Schwung is an unofficial third-party framework and is not supported by Ableton. Device deployment is experimental. Back up Move sets and samples before installing experimental modules.
 
-Omitting `MODULE_ID` builds every module. Set `MODULE_ID=<id>` to build one module. `move-build` cross-compiles for Move's aarch64 Linux target and uses Docker automatically when no local cross compiler is present.
+## Project documents
 
-## Module Authoring Loop
+These documents hold the deeper specifications. Keep them consistent with the actual implementation and this README.
 
-### Adding a parameter
+- [Product Specification](docs/AFTERTIME_ORACLE_PRODUCT_SPEC.md) — instrument identity, intended signal path, subsystem behavior, control model, and product criteria.
+- [Engineering Blueprint](docs/AFTERTIME_ORACLE_ENGINEERING_BLUEPRINT.md) — implementation plan, host integration, UI architecture, and validation gates.
+- [DSP Architecture](docs/AFTERTIME_ORACLE_DSP_ARCHITECTURE.md) — phase continuity, spectral distribution, generator boundaries, matrix design, and DSP invariants.
+- [Phantom Matrix Engineering Notes](PHANTOM_MATRIX_Engineering_Blueprint.md) — current prototype-specific implementation notes; update or consolidate as the internal module evolves.
+- [Module Index](MODULES.md) — framework module inventory and development references.
+- [Schwung Device Workflow](docs/schwung-device-workflow.md) — device deployment and debugging workflow.
 
-1. Edit `src/modules/<id>/module.def.json` — add to the relevant entry in `groups[].params`.
-2. Plain C: add a matching `float <key>;` field to the core struct in `<id>_core.h`. Faust: add a matching `hslider("<key>", ...)` in `<id>.dsp`.
-3. Run `mise run gen-params` (regenerates `<id>_params.gen.h` and `<id>_params.gen.inc`). It depends on `gen-module-json`, so `module.json` is re-emitted first for you.
-4. Faust: also run `mise run gen-faust` (regenerates `<id>_faust.c`).
-5. Use the new param in the DSP (the `.c` for plain C, the `.dsp` body for Faust).
-6. Set the key in `<id>/presets.json` for the presets that want a value other than the default — a preset omits what it does not change, and inherits the declared default for it.
-7. Run `mise run gen-presets` so Move-facing preset helpers stay in sync.
-8. Add the key to that group's `knobs` array in `module.def.json` if the param should be on the Move encoders — a knob must name a param of its own group. Entries are grouped into banks of 8 in the generated chain UI; the first 8 are the parent Schwung screen's main encoder mapping.
-9. Run `mise run gen-ui-chain` if the chain-mode parameter surface changed.
-10. Add a short tooltip description to `<id>/metadata.json` under `params.<key>`.
-11. Add a focused assertion in `tests/test_<id>_core.c`.
-12. Run `mise run validate` — checks param metadata + that gen files are in sync.
+## Definition of done
 
-### Iterating on sound
+A feature is not complete because it compiles or appears in the UI. It is complete when:
 
-1. Edit DSP source (`<id>_core.c` or `<id>.dsp`).
-2. Faust only: `mise run gen-faust` (or rely on `mise run dev` to rebuild on save).
-3. `mise run test-c` — core smoke tests.
-4. `mise run suite` — renders preset WAVs.
-5. `mise run plot` — waveform + log-frequency spectrum PNGs at `renders/plots/<id>/`.
-6. `mise run stress` — renders metadata-generated min/max parameter cases and checks safety metrics.
-7. `mise run plot-stress` — waveform + spectrum PNGs for stress cases at `renders/plots/<id>-stress/`.
-8. Listen to `renders/<id>-demo.wav` and `renders/<id>-suite/*.wav`.
-9. Browser audition: `mise run dev`.
-10. `mise run check-renders` to confirm no unintended regression against blessed goldens. `mise run bless-renders` after an intentional sound change.
+- Its musical purpose and parameter behavior are documented.
+- Its DSP is implemented in the shared core and is real-time safe.
+- Its parameters, defaults, ranges, and units are represented correctly in the schema.
+- Onboard and Remote UI controls operate the same underlying parameters.
+- Visual feedback reflects real signal or DSP state.
+- Focused tests cover normal, boundary, and failure-prone behavior.
+- Presets and generated files remain valid and synchronized.
+- Rendered audio has been inspected and auditioned.
+- CPU, memory, and latency costs are understood for the target hardware.
+- The documentation and implementation status have been updated honestly.
 
-For AI-assisted iteration: ask for small, contained changes (a single filter, a single envelope). Always render and check the plots before judging the sound. Audio bugs are much easier to catch from a deterministic WAV fixture than from code review alone.
+---
 
-### Presets vs stress renders
-
-The preset suite is musical and golden-backed. It answers: did our curated example sounds change unexpectedly?
-
-Stress renders are generated from the module definition. For each audio module, they render defaults, each parameter at min/max, an all-max case, and a hot/fast combination. Sound generators render note sequences; audio FX render sweep/impulse inputs. MIDI FX are skipped because they output trace files rather than WAV audio.
-
-Stress checks are safety gates, not golden comparisons. They fail on clipped samples, excessive DC offset, unexpected silence, too-hot peaks, or large stereo imbalance. They are useful when adding params because every exposed min/max starts getting exercised automatically.
-
-### Scaffolding a new module
-
-```bash
-pnpm run new-module -- --id myfx --kind audio_fx
-pnpm run new-module -- --id mysynth --kind sound_generator
-pnpm run new-module -- --id myarp --kind midi_fx
-pnpm run new-module -- --id hand_tuned --kind sound_generator --dsp c
-```
-
-The scaffolder defaults to Faust for audio FX and sound generators, and to plain C for MIDI FX. Use `--dsp c` for audio DSP only as a documented exception when Faust creates a concrete implementation, performance, or debugging problem. Faust scaffolds use dedicated boilerplate templates, generate params, regenerate checked-in Faust C, add the module to `src/modules/index.json`, and create a core smoke test. MIDI FX modules are always plain C.
-
-## Move Target
-
-Schwung modules are drop-in folders under:
-
-```text
-/data/UserData/schwung/modules/<kind>/<module-id>/
-```
-
-where `<kind>` is `sound_generators`, `audio_fx`, or `midi_fx` matching the module's `component_type`.
-
-Once you have a Move with Schwung installed:
-
-```bash
-mise run move-install
-```
-
-This builds first (`move-build`), then copies `dist/<id>/` to `ableton@move.local`. There is no test gate — it is the fast hardware-iteration loop. `scripts/install-to-move.sh` itself never builds; it fails if `dist/<id>/dsp.so` is missing.
-
-For a checked deploy path:
-
-```bash
-mise run move-deploy
-```
-
-This runs the full `check` gate first — typecheck, param/codegen validation, chain-UI tests, the C tests with and without sanitizers, the preset suite compared against goldens, the stress safety checks, plots and the host build — and only then builds the aarch64 package and installs it. Set `MOVE_HOST=ableton@192.168.1.42` if mDNS is not resolving `move.local`.
-
-Useful hardware-debug helpers:
-
-```bash
-mise run move-health
-./scripts/tail-move-log.sh --enable --clear --yes
-./scripts/clear-move-cache.sh --apply
-mise run move-restart
-mise run move-screen
-```
-
-See `docs/schwung-device-workflow.md` for the device log, cache, restart, and upstream-reference workflow.
-
-## Dev Checks
-
-Install local Python plotting dependencies:
-
-```bash
-mise run setup
-```
-
-Run everything CI would run:
-
-```bash
-mise run check     # typecheck, validate (params + faust + presets drift), test-c, test-c-san, test-ui-chain, suite, check-renders, stress, plot, host-build, web-build
-mise run check-all # alias for check, which already covers every module
-```
-
-`check` deliberately leaves out `test-web`: the browser suite needs a Playwright browser download that a DSP-only developer should not have to pay for. CI gates it in its own `web` job, so it is gated — just not locally. `mise run test` is the local umbrella that adds it. `web-build` *is* in the gate, because nothing else there loads `vite.config.ts`.
-
-Two things `check` cannot tell you, both covered in CI:
-
-- **Leaks.** LeakSanitizer ships with ASan on Linux and does not exist under Apple clang, so `test-c-san` on a Mac is a weaker test than the same task on the runner. `mise run test-c-linux` runs the sanitizer pass in a Linux container (Docker, native on Apple Silicon).
-- **The aarch64 build.** `check` never cross-compiles; the CI `device-build` job does, and also verifies each `dsp.so` exports a Schwung entry point.
-
-Individual gates:
-
-| Task | What it does |
-|---|---|
-| `mise run gen-module-json` | Regenerate `module.json` for the Schwung target from `module.def.json` |
-| `mise run gen-params` | Regenerate `<id>_params.gen.{h,inc}`. Reads the emitted `module.json`, so it depends on `gen-module-json` |
-| `mise run gen-faust` | Regenerate `<id>_faust.c` from `<id>.dsp` (Faust modules only) |
-| `mise run gen-presets` | Regenerate `<id>_presets.gen.inc` from `presets.json`. Depends on `gen-module-json` (it validates keys against the manifest) |
-| `mise run gen-ui-chain` | Regenerate `<id>/ui_chain.js`. Also reads `module.json`, so it depends on `gen-module-json` |
-| `mise run gen-ninja` | Regenerate `build/{host,move,wasm}.ninja` from the module graph (every build task does this first) |
-| `mise run typecheck` | Typecheck the TypeScript in `scripts/`, `shared/` and `web/` |
-| `mise run validate` | Param metadata + gen-module-json/gen-params/gen-faust/gen-presets/gen-ui-chain drift + presets in range |
-| `mise run test-c` | Core DSP smoke tests in `tests/test_<id>_core.c` |
-| `mise run test-c-san` | The same C tests under AddressSanitizer + UndefinedBehaviorSanitizer |
-| `mise run test-c-linux` | The sanitizer pass in a Linux container, where LeakSanitizer exists (Apple clang has none) |
-| `mise run test-ui-chain` | Chain-UI behaviour tests against the generated `ui_chain.js` |
-| `mise run test-web` | Vitest browser-mode component tests for the React UI |
-| `mise run test` | `test-c`, `test-c-san`, `test-ui-chain` and `test-web` |
-| `mise run render` | Render the default demo WAV for each module |
-| `mise run render-build` | Build only the offline render/trace harness binaries |
-| `mise run suite` | Render all preset WAVs |
-| `mise run plot` | Generate waveform + spectrum PNGs |
-| `mise run check-renders` | Compare current suite metrics against `goldens/<id>/metrics.json` |
-| `mise run bless-renders` | Promote current suite metrics into goldens (after intentional change) |
-| `mise run stress` | Render metadata-generated min/max stress WAVs and check safety metrics |
-| `mise run plot-stress` | Generate waveform + spectrum PNGs for stress renders |
-| `mise run stress-all` | Alias for `stress`, which already covers every audio module |
-| `mise run plot-stress-all` | Alias for `plot-stress`, which already covers every audio module |
-| `mise run host-build` | Build host-only `.so` for local compile sanity |
-| `mise run move-build` | Cross-compile aarch64 `.so` + dist tarball for all modules, or one module with `MODULE_ID=<id>` |
-| `mise run move-install` | Build and install module package(s) to Ableton Move, without the check gate |
-| `mise run move-deploy` | Run `check`, then build and install to Ableton Move |
-| `mise run wasm-build` | Emscripten-compile browser `.wasm` |
-| `mise run web` / `mise run dev` | WASM + Vite browser UI at `http://localhost:8765/` |
-| `mise run clean` | Remove build outputs, rendered plots, and browser WASM artifacts |
-
-## Agent Skills
-
-For LLM-assisted iteration, this repo ships four agent skills under `skills/`, covering the arc from design to judgement:
-
-| Skill | Use it to |
-|---|---|
-| `module-architect` | Design a module's controls before any DSP exists — signal flow, parameter set, knob assignment |
-| `schwung-dsp-development` | Build and iterate on a module: the authoring paths, the dev loop, the gate |
-| `sonic-reviewer` | Judge whether a module's knobs and presets actually do anything, from `mise run palette` |
-| `control-interaction` | Judge whether two controls fight, or one is only changing loudness |
-
-Install them into your personal skills tree:
-
-```bash
-./scripts/install-skill.sh
-```
-
-The script globs `skills/*/`, so all four install. It copies each to `~/.agents/skills/<name>/` and symlinks it from `~/.claude/skills/` so Claude Code picks it up. Re-run it any time an in-repo `SKILL.md` changes. They are the canonical workflow docs — readable on GitHub without installing.
-
-## Useful Upstream References
-
-- Schwung site: https://schwung.dev/
-- Schwung repo: https://github.com/charlesvestal/schwung
-- Module docs: `upstream/schwung/docs/MODULES.md`
-- Plugin ABI: `src/host/plugin_api_v1.h`, `src/host/audio_fx_api_v2.h`, `src/host/midi_fx_api_v1.h`
-- Faust: https://faust.grame.fr/ (only needed for authoring Faust modules)
+**AFTERTIME ORACLE**  
+*The future left something behind.*
