@@ -1,16 +1,15 @@
 # AFTERTIME ORACLE
 
-![Aftertime Oracle — recovered harmonic apparatus](docs/assets/moveforge-hero.png)
-
 **THE FUTURE LEFT SOMETHING BEHIND.**
 
 Aftertime Oracle is an experimental instrument project built on the Schwung module-development framework for Ableton Move. Its central instrument, **Phantom Matrix**, is conceived as a recovered harmonic apparatus: a machine whose musical interface exposes spectral structures, temporal motion, and interactions between paired signal fields.
 
 The project combines practical embedded-instrument engineering with a fictional research-laboratory identity. References to electrogravitics, zero-point modulation, and vacuum-field interaction are part of the instrument's creative mythology—not claims about established physical technology.
 
-The underlying framework remains a general-purpose Schwung development environment. Existing modules, build paths, tests, and device workflows are retained as the engineering foundation while Aftertime Oracle's instrument architecture is developed alongside them.
+The underlying Schwung development framework supplies the host integration, build system, and device workflow. Aftertime Oracle defines its own instrument identity, synthesis architecture, parameter language, presets, and interface. Existing framework modules are retained as development references; they are not the product design.
 
-**Instrument architecture:** [Aftertime Oracle Engineering Blueprint](docs/AFTERTIME_ORACLE_ENGINEERING_BLUEPRINT.md) — system design, DSP sequence, UI contract, validation gates, and implementation boundaries.
+**Product specification:** [Aftertime Oracle Instrument Specification](docs/AFTERTIME_ORACLE_PRODUCT_SPEC.md) — original synthesis identity, signal path, subsystem behavior, control model, and release criteria.  
+**Engineering blueprint:** [Aftertime Oracle Engineering Blueprint](docs/AFTERTIME_ORACLE_ENGINEERING_BLUEPRINT.md) — implementation sequence, host contract, UI architecture, and validation gates.
 
 
 Each module compiles to a `dsp.so` (aarch64 Linux for the device) and a `web/wasm/<id>.wasm` (browser, via Emscripten) from the same DSP source. The browser audio path uses the same int16 conversion as Move, so what you hear locally is what plays on device.
