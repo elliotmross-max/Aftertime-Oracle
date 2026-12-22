@@ -23,7 +23,13 @@ export async function packageModule(
   await copyFile(`${module.paths.moduleDir}/ui.js`, `${target}/ui.js`);
   await copyFile(sharedObject, `${target}/dsp.so`);
 
-  for (const optional of ["ui_chain.js", "presets.json"]) {
+  for (const optional of [
+    "ui_chain.js",
+    "presets.json",
+    "web_ui.html",
+    "phantom-matrix-remote.css",
+    "phantom-matrix-remote.js",
+  ]) {
     const source = `${module.paths.moduleDir}/${optional}`;
     if (await fileExists(source)) await copyFile(source, `${target}/${optional}`);
   }
