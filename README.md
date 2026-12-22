@@ -9,7 +9,8 @@ The project combines practical embedded-instrument engineering with a fictional 
 The underlying Schwung development framework supplies the host integration, build system, and device workflow. Aftertime Oracle defines its own instrument identity, synthesis architecture, parameter language, presets, and interface. Existing framework modules are retained as development references; they are not the product design.
 
 **Product specification:** [Aftertime Oracle Instrument Specification](docs/AFTERTIME_ORACLE_PRODUCT_SPEC.md) — original synthesis identity, signal path, subsystem behavior, control model, and release criteria.  
-**Engineering blueprint:** [Aftertime Oracle Engineering Blueprint](docs/AFTERTIME_ORACLE_ENGINEERING_BLUEPRINT.md) — implementation sequence, host contract, UI architecture, and validation gates.
+**Engineering blueprint:** [Aftertime Oracle Engineering Blueprint](docs/AFTERTIME_ORACLE_ENGINEERING_BLUEPRINT.md) — implementation sequence, host contract, UI architecture, and validation gates.  
+**DSP architecture:** [Aftertime Oracle DSP Architecture](docs/AFTERTIME_ORACLE_DSP_ARCHITECTURE.md) — phase continuity, spectral distribution, generator boundaries, matrix design, and test invariants.
 
 
 Each module compiles to a `dsp.so` (aarch64 Linux for the device) and a `web/wasm/<id>.wasm` (browser, via Emscripten) from the same DSP source. The browser audio path uses the same int16 conversion as Move, so what you hear locally is what plays on device.
