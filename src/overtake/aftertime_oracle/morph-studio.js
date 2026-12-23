@@ -36,11 +36,12 @@
     function rebuild(){
       current=api.track();kind=api.mode();rows.replaceChildren();
       const presets=kind?api.presets?.kits:api.presets?.voices;
+      const choices=kind?globalThis.aftertimeTonalMorph.kits:globalThis.aftertimeTonalMorph.voices;
       const select=el('select');select.setAttribute('aria-label','Factory preset for morph slot');
-      (presets||[]).forEach(([name],i)=>{const o=el('option',name);o.value=i;select.append(o);});
+      choices.forEach(i=>{const o=el('option',presets[i][0]);o.value=i;select.append(o);});
       const tools=el('div',null,'morph-tools');
       tools.append(select,button('FILL 8 FROM FACTORY',()=>{if(!presets?.length)return;
-        for(let i=0;i<8;i++)api.send('morph_factory',i+','+kind+','+Math.floor(i*(presets.length-1)/7));}));
+        for(let i=0;i<8;i++)api.send('morph_factory',i+','+kind+','+choices[Math.floor(i*(choices.length-1)/7)]);}));
       rows.append(tools);
       for(let i=0;i<8;i++){
         const row=el('div',null,'morph-slot');row.append(el('span','SLOT '+(i+1),'morph-slot-label'));

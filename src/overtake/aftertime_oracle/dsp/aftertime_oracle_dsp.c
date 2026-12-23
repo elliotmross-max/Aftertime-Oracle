@@ -16,6 +16,7 @@
 #include "gematria_reverb.h"
 #include "akwf_tables.h"
 #include "factory-presets.h"
+#include "morph-tonal.h"
 #include "spectral_sine.h"
 #include "modules/_shared/dsp_runtime.h"
 
@@ -2121,6 +2122,28 @@ static void restore_sequence_undo(rack_t *r){
     memcpy(r->master_mask[slot],r->undo_master_mask,sizeof(r->undo_master_mask));
     s->rev++;r->undo_valid=0;
 }
+/* Morph pitch offsets use only whole fifths or whole octaves. */
+static float morph_tune(float v){
+    static const int steps[]={-12,-7,0,7,12};
+    float semitones=(clamp01(v)-.5f)*24.0f;
+    int best=0;
+    for(int i=1;i<5;i++)if(fabsf(semitones-steps[i])<fabsf(semitones-steps[best]))best=i;
+    return .5f+(float)steps[best]/24.0f;
+}
+static float morph_fm_ratio(float v){
+    static const int steps[]={-24,-21,-14,-12,-7,0,7,12,14,21,24,28,35,36};
+    float semitones=12.0f*log2f(.25f+7.75f*clamp01(v));
+    int best=0;
+    for(size_t i=1;i<sizeof(steps)/sizeof(steps[0]);i++)
+      if(fabsf(semitones-steps[i])<fabsf(semitones-steps[best]))best=(int)i;
+    return clamp01((exp2f((float)steps[best]/12.0f)-.25f)/7.75f);
+}
+static float morph_osc_interval(float v){
+    int i=(int)(clamp01(v)*4.0f+.5f);
+    /* The octave plus fifth slot is outside the permitted intervals. */
+    if(i==3)i=4;
+    return (float)i/4.0f;
+}
 /* Eight snapshots per track. Notes, locks and transport are never copied. */
 static void morph_capture(rack_t *r,int slot,const aftertime_state_t *t){
     if(slot<0||slot>=8)return;
@@ -2131,12 +2154,15 @@ static void morph_capture(rack_t *r,int slot,const aftertime_state_t *t){
     MORPH_FLOATS(MC)
 #undef MC
     memcpy(m->extra,t->extra,sizeof(m->extra));
+    m->vibrato=0;m->noise=fminf(m->noise,.08f);m->fm_ratio=morph_fm_ratio(m->fm_ratio);
+    m->extra[1]=morph_osc_interval(m->extra[1]);m->drum_tune=morph_tune(m->drum_tune);
     for(int i=0;i<2;i++){m->lfo_values[i][0]=t->lfo[i].rate;m->lfo_values[i][1]=t->lfo[i].depth;
       m->lfo_values[i][2]=t->lfo[i].target;m->lfo_values[i][3]=t->lfo[i].shape;m->lfo_values[i][4]=t->lfo[i].sync;}
     m->spectral_values[0]=t->spectral.mix;m->spectral_values[1]=t->spectral.x;m->spectral_values[2]=t->spectral.y;
     m->spectral_values[3]=t->spectral.motion;m->spectral_values[4]=t->spectral.rate;
     memcpy(m->bins,t->spectral.bins,sizeof(m->bins));
     memcpy(m->model,t->drum_model,sizeof(m->model));memcpy(m->pitch,t->drum_pitch,sizeof(m->pitch));
+    for(int p=0;p<DRUM_PADS;p++)m->pitch[p]=morph_tune(m->pitch[p]);
     memcpy(m->tail,t->drum_tail,sizeof(m->tail));memcpy(m->color,t->drum_color,sizeof(m->color));
     memcpy(m->pad_extra,t->pad_extra,sizeof(m->pad_extra));memcpy(m->fold,t->drum_fold,sizeof(m->fold));
     memcpy(m->bus,t->drum_fx,sizeof(m->bus));memcpy(m->waves,t->drum_waves,sizeof(m->waves));
@@ -2160,10 +2186,13 @@ static void morph_apply(rack_t *r,float x,float y){
 #define ML(f) {float v=0;for(int i=0;i<8;i++)v+=w[i]*bank->slots[i].f;t->f=v;}
     MORPH_FLOATS(ML)
 #undef ML
+    /* Quantize after interpolation too, including older saved snapshots. */
+    t->vibrato=0;t->noise=fminf(t->noise,.08f);t->fm_ratio=morph_fm_ratio(t->fm_ratio);
+    t->drum_tune=morph_tune(t->drum_tune);
     t->engine_mode=b->engine;t->waveform=b->waveform;
     for(int k=0;k<22;k++){
       if(k>=8&&k<=15)continue; /* video controls belong to Stargate */
-      if(k==0||k==1||k==21){t->extra[k]=b->extra[k];continue;}
+      if(k==0||k==1||k==21){t->extra[k]=k==1?morph_osc_interval(b->extra[k]):b->extra[k];continue;}
       float v=0;for(int i=0;i<8;i++)v+=w[i]*bank->slots[i].extra[k];t->extra[k]=v;
     }
     for(int l=0;l<2;l++){
@@ -2179,7 +2208,7 @@ static void morph_apply(rack_t *r,float x,float y){
     for(int p=0;p<DRUM_PADS;p++){
       t->drum_model[p]=b->model[p];t->drum_ext.variant[p]=b->variant[p];memcpy(t->drum_waves[p],b->waves[p],3);
       float a=0,c=0,e=0;for(int i=0;i<8;i++){a+=w[i]*bank->slots[i].pitch[p];c+=w[i]*bank->slots[i].tail[p];e+=w[i]*bank->slots[i].color[p];}
-      t->drum_pitch[p]=a;t->drum_tail[p]=c;t->drum_color[p]=e;
+      t->drum_pitch[p]=morph_tune(a);t->drum_tail[p]=c;t->drum_color[p]=e;
       for(int k=0;k<4;k++){float v=0,f=0;for(int i=0;i<8;i++){v+=w[i]*bank->slots[i].pad_extra[p][k];f+=w[i]*bank->slots[i].fold[p][k];}
         t->pad_extra[p][k]=v;t->drum_fold[p][k]=f;}
     }
@@ -2419,7 +2448,8 @@ static void rack_set(void *instance,const char *key,const char *value){
     if(!strcmp(key,"morph_factory")){
       int slot=-1,kind=-1,index=-1;
       if(sscanf(value,"%d,%d,%d",&slot,&kind,&index)==3&&slot>=0&&slot<8&&
-         kind==(r->track[r->focus]->engine_mode!=0)&&index>=0&&index<(kind?FACTORY_KIT_COUNT:FACTORY_SYNTH_COUNT)){
+         kind==(r->track[r->focus]->engine_mode!=0)&&index>=0&&index<(kind?FACTORY_KIT_COUNT:FACTORY_SYNTH_COUNT)&&
+         morph_factory_allowed(kind,index)){
         memcpy(r->preview,r->track[r->focus],sizeof(*r->preview));r->preview_left=0;
         if(kind)factory_kit_apply(r->preview,(unsigned)index);else factory_synth_apply(r->preview,(unsigned)index);
         morph_capture(r,slot,r->preview);

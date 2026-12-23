@@ -11,8 +11,22 @@ int main(void){
   rack_set(r,"morph_xy","0,0");assert(fabsf(s->cutoff-.1f)<.001f);
   rack_set(r,"morph_xy","1,1");assert(fabsf(s->cutoff-.9f)<.001f);
   rack_set(r,"morph_xy",".5,.5");assert(fabsf(s->cutoff-.5f)<.001f);
+  for(int i=0;i<=100;i++){
+    float v=i/100.0f,q=morph_tune(v),f=morph_fm_ratio(v);
+    float st=(q-.5f)*24.0f, fm=12.0f*log2f(.25f+7.75f*f);
+    assert(fabsf(st-roundf(st))<.001f);
+    assert(((int)roundf(st))%7==0||((int)roundf(st))%12==0);
+    assert(fabsf(fm-roundf(fm))<.001f);
+    assert(((int)roundf(fm))%7==0||((int)roundf(fm))%12==0);
+  }
+  s->vibrato=.9f;s->noise=.9f;s->fm_ratio=.47f;s->extra[1]=.75f;s->drum_pitch[0]=.6f;
+  rack_set(r,"morph_capture","1");rack_set(r,"morph_xy",".333333,0");
+  assert(s->vibrato==0&&s->noise<=.08f&&s->extra[1]==1);
+  assert(fabsf(s->drum_pitch[0]-morph_tune(.6f))<.001f);
+  assert(!morph_factory_allowed(0,40)&&!morph_factory_allowed(0,112));
+  assert(morph_factory_allowed(0,0)&&morph_factory_allowed(1,0));
   assert(s->seq_on[2]&&s->seq_mask[2]&&s->drum_lock_mask[2]);
-  char status[100];rack_get(r,"morph_status",status,sizeof(status));assert(atoi(status)==129);
+  char status[100];rack_get(r,"morph_status",status,sizeof(status));assert(atoi(status)==131);
   project_capture(r);memset(r->morph,0,sizeof(r->morph));project_apply(r);
   assert(r->morph[0].slots[0].valid&&r->morph[0].slots[7].valid);
   s=r->track[0];s->seq_mask[2]=1;s->drum_lock_mask[2]=1;

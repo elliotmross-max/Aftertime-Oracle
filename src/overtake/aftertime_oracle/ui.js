@@ -1,6 +1,7 @@
 import './live-locks.js';
 import './parameter-pages.js';
 import './drum-browser.js';
+import './morph-tonal.js';
 import {
   MoveWhiteLeds, MoveMasterTouch, MoveMainKnob, MoveMainButton, MoveRow1, MoveRow2, MoveRow3, MoveRow4, MovePads, MoveSteps, MoveKnob1, MoveKnob8, MoveShift, MoveLeft, MoveRight, MoveUp, MoveDown, MovePlay, MoveRec, MoveCopy, MoveDelete, MoveUndo, MoveMute, MoveMenu, MoveBack, MoveLoop, Blue, DarkGrey, LightAmber, LightGrey, White, Black, MintGreen, GreyBlue, BrightRed
 } from '/data/UserData/schwung/shared/constants.mjs';
@@ -117,6 +118,7 @@ let heldTrack=-1,trackAdjusted=false,menuDepth=0,menuSection=0;
 const uiSettings={startup:true,stepLights:true,padLights:true,hints:true};
 Object.assign(values,{drum_wave1:255,drum_wave2:255,drum_scan:255,drum_fx_0:.65,drum_fx_1:.55,drum_fx_2:.25,drum_fx_3:.35,drum_fx_4:.65});
 let automationScope=0,automationConfirm=false,morphX=.5,morphY=.5,morphSlot=0,morphAction=0;
+let morphShiftUntil=0,morphMask=0,morphShiftTrack=-1;
 let bootUntil=0,exitPending=0,exitFailed=false,shiftUsed=false,globalReturn=0;
 let clickOn=false,clickLevel=.5, soundGroup=0,soundIndex=0,insertSlot=0;
 function requestExit(save=true){
@@ -401,7 +403,7 @@ function setKeyOctave(n){octaveOffset=Math.max(-2,Math.min(2,n));setValue('key_o
 function selectPage(index){page=(index+PAGE_NAMES.length)%PAGE_NAMES.length;
   if(page===45&&typeof shadow_get_param==='function'){
     try{const v=String(shadow_get_param(0,'overtake_dsp:morph_status')||'').split(',').map(Number);
-      if(v.length===3&&v.every(Number.isFinite)){morphX=v[1];morphY=v[2];}}catch(_){}
+      if(v.length===3&&v.every(Number.isFinite)){morphMask=v[0];morphX=v[1];morphY=v[2];}}catch(_){}
   }
   if(page===32){const b=globalThis.aftertimeDrumBrowser;const model=voiceSettings[selectedDrum][0];soundGroup=b.category(model,Number(values.pad_variants?.[selectedDrum]||0));soundIndex=b.nearest(soundGroup,model);}
 
@@ -478,7 +480,11 @@ function draw() {
     print(2,36,automationConfirm?'CLICK TO CONFIRM':'WHEEL SELECT SCOPE',1);
     print(2,52,'BACK TO CANCEL',1);return;
   }
-  if(shiftHeld){print(2,2,'SHIFT / ORACLE SHORTCUTS',1);print(2,20,'1 PROJECT  5 TEMPO',1);print(2,36,'6 CLICK  8 PITCH  9 KEY',1);print(2,52,'10 VEL 12 RANDOM',1);return;}
+  if(shiftHeld&&Date.now()<morphShiftUntil){
+    print(2,2,'SHIFT / MORPH',1);print(2,20,'X '+Math.round(morphX*100)+' Y '+Math.round(morphY*100),1);
+    print(2,38,'K1 X / K2 Y',1);print(2,52,'RELEASE SHIFT TO EXIT',1);return;
+  }
+  if(shiftHeld){print(2,2,'SHIFT / ORACLE SHORTCUTS',1);print(2,18,'K1 MORPH X K2 Y',1);print(2,34,'1 PROJECT 5 TEMPO',1);print(2,50,'9 KEY 12 RANDOM',1);return;}
   if(menuOpen){
     const list=sections()[menuSection];
     const items=menuDepth===0?SECTION_NAMES:menuSection===0?['TRACK 1','TRACK 2','TRACK 3','TRACK 4']:list.map(i=>PAGE_NAMES[i]);
@@ -770,8 +776,8 @@ globalThis.onMidiMessageInternal = function (data) {
     return;
   } // Unmodified volume turns remain available to the host.
   if(id===MoveShift&&status===0xb0){
-    if(velocity>0){if(!shiftHeld)shiftUsed=false;shiftHeld=true;stepLedsDirty=true;dirty=true;}
-    else {shiftHeld=false;stepLedsDirty=true;dirty=true;}
+    if(velocity>0){if(!shiftHeld){shiftUsed=false;morphShiftTrack=-1;}shiftHeld=true;stepLedsDirty=true;dirty=true;}
+    else {shiftHeld=false;morphShiftTrack=-1;stepLedsDirty=true;dirty=true;}
     dirty=true;return;
   }
   if(shiftHeld)shiftUsed=true;
@@ -811,7 +817,10 @@ globalThis.onMidiMessageInternal = function (data) {
     if(page===45&&!menuOpen){
       if(morphAction===0)setValue('morph_capture',morphSlot);
       else if(morphAction===1){morphX=morphSlot%4/3;morphY=Math.floor(morphSlot/4);setValue('morph_xy',morphX+','+morphY);}
-      else setValue('morph_factory',morphSlot+','+trackMode+','+Math.floor(morphSlot*((trackMode?FACTORY_KITS:FACTORY_VOICES).length-1)/7));
+      else {
+        const choices=trackMode?globalThis.aftertimeTonalMorph.kits:globalThis.aftertimeTonalMorph.voices;
+        setValue('morph_factory',morphSlot+','+trackMode+','+choices[Math.floor(morphSlot*(choices.length-1)/7)]);
+      }
       if(morphAction!==2)undoAvailable=false;
       notice(morphAction===0?'SNAPSHOT CAPTURED':morphAction===1?'MORPH RECALLED':'FACTORY SNAPSHOT');return;
     }
@@ -981,6 +990,18 @@ globalThis.onMidiMessageInternal = function (data) {
   if ((status===0x80||(status===0x90&&velocity===0))&&MovePads.includes(id)){const note=heldPadNotes.get(id);if(note!==undefined){setValue('play_release',note);heldPadNotes.delete(id);}return;}
   if (status === 0xb0 && id >= MoveKnob1 && id <= MoveKnob8) {
     const knob = id - MoveKnob1;showKnob(knob);
+    if(shiftHeld&&knob<2){
+      const d=decodeDelta(velocity);if(!d)return;
+      // Read the focused track's bank before changing it, including after a track switch.
+      if(morphShiftTrack!==track)try{
+        const status=String(shadow_get_param(0,'overtake_dsp:morph_status')||'').split(',').map(Number);
+        if(status.length===3&&status.every(Number.isFinite)){morphMask=status[0];morphX=status[1];morphY=status[2];morphShiftTrack=track;}
+      }catch(_){}
+      if(!morphMask){notice('LOAD MORPH SNAPSHOTS');return;}
+      if(knob===0)morphX=clamp01(morphX+d/127);else morphY=clamp01(morphY+d/127);
+      setValue('morph_xy',morphX.toFixed(4)+','+morphY.toFixed(4));
+      morphShiftUntil=Date.now()+1200;dirty=true;return;
+    }
     if(heldTrack>=0){const d=decodeDelta(velocity);if(d){trackAdjusted=true;mixerAdjust(heldTrack,d);}return;}
     if(page===29){
       const d=decodeDelta(velocity);if(!d)return;

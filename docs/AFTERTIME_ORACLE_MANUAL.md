@@ -24,8 +24,8 @@ AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based 
 
 ## Move walkthrough · morph and clear
 1. Select a synth or drum track, open Sound and choose Morph. Encoder 1 moves X and encoder 2 moves Y. Encoder 3 selects a slot and encoder 4 selects Capture, Recall or Factory.
-2. Choose Capture and click the jog to store the current sound in the selected slot. Choose Factory and click to populate that slot from a spread of factory presets. Repeat for other slots. Recall moves to that slot’s corner.
-3. Move X or Y to blend the available snapshots. Save the project to retain the track’s morph bank. Morphing changes the sound and its inserts while keeping notes and locks.
+2. Choose Capture and click the jog to store the current sound in the selected slot. Choose Factory and click to populate that slot from a spread of tonal factory presets. Repeat for other slots. Recall moves to that slot’s corner.
+3. Hold Shift and turn encoder 1 for X or encoder 2 for Y from any page. Release Shift to restore normal encoder assignments. The Morph page also provides X and Y without Shift. Load at least two snapshots for an audible blend. Shift with these two encoders takes priority over other shortcuts. Move X or Y to blend the available snapshots. Save the project to retain the track’s morph bank. Morphing changes the sound and its inserts while keeping notes and locks.
 4. To clear recorded locks, hold Shift and press Delete. Turn the jog to choose Synth, Drums, Stargate or All Track Locks. Click to review, then click again to clear. Back cancels. Save before clearing important work.
 
 ## Remote Studio walkthrough · sounds and sequences
@@ -37,8 +37,8 @@ AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based 
 6. Open Master FX for shared effects and Track Inserts for the four serial slots per track. Raise an individual send and return gradually. Open Mod Matrix to assign a source, destination and depth, or Sidechain to follow a drum or track.
 
 ## Remote Studio walkthrough · morph
-1. Select the instrument track you want to edit and open Morph. Fill 8 From Factory creates a spread of snapshots for that instrument type. Alternatively select a factory sound and Load Selected into a slot, or Capture Current.
-2. Drag the instrument XY surface or tap a numbered point. Arrow keys move the focused surface. The nearest snapshot supplies discrete choices such as waveform or effect type. Continuous controls blend between snapshots.
+1. Select the instrument track you want to edit and open Morph. Fill 8 From Factory creates a spread of tonal factory snapshots for that instrument type. Alternatively select a factory sound and Load Selected into a slot, or Capture Current.
+2. Drag the instrument XY surface or tap a numbered point. Arrow keys move the focused surface. The nearest snapshot supplies discrete choices such as waveform or effect type. Continuous controls blend between snapshots. Morphing quantizes the oscillator interval, FM ratio and drum tuning controls to unison, fifths or octaves. Vibrato is disabled and synth noise is limited in morph snapshots. Percussion can still contain noise and pitch envelopes. Played MIDI notes and normal editing retain their usual behavior.
 3. For visuals, capture scenes into the Stargate slots. Change the world, palette or effects between captures. Drag the visual surface to blend values and palette colors. The nearest scene selects the world and media with a short crossfade.
 4. Release Morph returns control to the current scene settings. Visual slots are stored in this browser. Imported media references work during the current session and need to be captured again after reopening. Instrument banks are saved with the Move project.
 

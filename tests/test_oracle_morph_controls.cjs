@@ -1,0 +1,18 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+let src=fs.readFileSync(require('node:path').join(__dirname,'../src/overtake/aftertime_oracle/ui.js'),'utf8').replace(/^import[\s\S]*?;\n/gm,'');
+let calls=[];
+const ctx={console,Date,Math,Set,Map,Uint8Array,aftertimeSynthPages:[],MoveWhiteLeds:[],MovePads:Array.from({length:32},(_,i)=>68+i),MoveSteps:Array.from({length:16},(_,i)=>16+i),MoveShift:100,MoveMasterTouch:101,MoveMainKnob:102,MoveMainButton:103,MoveRow1:43,MoveRow2:42,MoveRow3:41,MoveRow4:40,MoveKnob1:110,MoveKnob8:117,MoveLeft:120,MoveRight:121,MoveUp:122,MoveDown:123,MovePlay:124,MoveRec:125,MoveCopy:126,MoveDelete:127,MoveUndo:128,MoveMute:129,MoveMenu:130,MoveBack:131,MoveLoop:132,shadow_get_param:()=> '129,0.5,0.5',shadow_set_param:(...x)=>calls.push(x),decodeDelta:x=>x===127?-1:x,setLED(){},setButtonLED(){},invalidateLedCache(){}};
+vm.createContext(ctx);vm.runInContext(src,ctx);
+const cc=(id,v=127)=>ctx.onMidiMessageInternal([0xb0,id,v]);
+cc(ctx.MoveShift);cc(ctx.MoveSteps[5]);cc(ctx.MoveSteps[5],0);cc(ctx.MoveShift,0);
+assert(calls.some(x=>x[1]==='overtake_dsp:click_on'&&x[2]==='1'));
+cc(ctx.MoveShift);cc(ctx.MoveSteps[4]);cc(ctx.MoveSteps[4],0);cc(ctx.MoveShift,0);
+cc(ctx.MoveMainKnob,1);assert(calls.some(x=>x[1]==='overtake_dsp:tempo'&&x[2]==='121'));
+cc(ctx.MoveShift);cc(ctx.MoveSteps[9]);cc(ctx.MoveSteps[9],0);cc(ctx.MoveShift,0);
+assert.equal(vm.runInContext('fullVelocity',ctx),true);
+calls.length=0;
+cc(ctx.MoveShift);cc(ctx.MoveKnob1,8);cc(ctx.MoveKnob1+1,12);cc(ctx.MoveShift,0);
+assert(calls.some(x=>x[1]==='overtake_dsp:morph_xy'&&x[2].startsWith('0.5630,')));
+assert(calls.some(x=>x[1]==='overtake_dsp:morph_xy'&&x[2].endsWith('0.5945')));
+assert.equal(vm.runInContext('shiftHeld',ctx),false);
+console.log('Shift shortcuts and morph axes passed');
