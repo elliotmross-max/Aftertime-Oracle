@@ -714,9 +714,9 @@ function draw() {
   else if(page===13){print(2,18,'STEP '+(selectedStep+1)+' / '+(trackMode?'DRUM':'SYNTH'),1);print(2,34,'LEN '+(values[trackMode?'drum_length':'seq_length']||16)+' / REC '+(recordLocks?'ON':'OFF'),1);print(2,50,'STEPS = LEN / K1 LEN',1);}
   else if(perfKind()>=0){
     const kind=perfKind(),held=[...perfHeld.values()].filter(x=>x.kind===kind),last=held[held.length-1];
-    print(2,18,(kind?'VIS FX / ':'AUDIO FX / ')+perfBanks.banks[perfBank].toUpperCase(),1);
-    print(2,34,last?perfBanks.preset(kind,last.id).name:'HOLD A PAD TO ENGAGE',1);
-    print(2,50,last?(kind?perfBanks.visualLabels:perfBanks.audioLabels)[focusKnob]+' '+Math.round(perfMacros[kind][last.id][focusKnob]*100)+'%':'JOG / BANK  K1-8 / SHAPE',1);
+    print(2,18,(kind?'VIS FX / ':'AUDIO FX / ')+(kind?perfBanks.visualBanks:perfBanks.banks)[perfBank].toUpperCase(),1);
+    print(2,34,last?perfBanks.displayName(kind,last.id,perfMacros[kind][last.id]):'HOLD A PAD TO ENGAGE',1);
+    print(2,50,last?(kind?perfBanks.visualLabels:last.id>=112?['DEPTH','MIX','LFO RATE','RESERVE','RESERVE','RESERVE','RESERVE','TRACK']:last.id>=96?['DIVISION','WET','EXTRA STAGES','FEEDBACK','CUTOFF','DRIVE / GATE','DELAY / BITS','OUTPUT']:last.id>=64?['DIVISION','WET','SWEEP','RESONANCE','CUTOFF','DRIVE','DELAY / BITS','OUTPUT']:perfBanks.audioLabels)[focusKnob]+' '+Math.round(perfMacros[kind][last.id][focusKnob]*100)+'%':'JOG / BANK  K1-8 / SHAPE',1);
   }
   else if([49,50,51].includes(page)){knobScreen(PARAM_BANKS[page]);}
   else if(page===11){knobScreen(PARAM_BANKS[11]);}

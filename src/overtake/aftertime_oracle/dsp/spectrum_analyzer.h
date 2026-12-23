@@ -33,7 +33,8 @@ static void spectrum_fft(spectrum_t *s){
     unsigned lo=1;
     for(int b=0;b<SP_BANDS;b++){
         unsigned hi=(unsigned)ceilf(powf(128.0f,(b+1)/(float)SP_BANDS));
-        if(hi<=lo)hi=lo+1;if(hi>SP_N/2+1)hi=SP_N/2+1;
+        if(hi<=lo)hi=lo+1;
+        if(hi>SP_N/2+1)hi=SP_N/2+1;
         float power=0;
         for(unsigned k=lo;k<hi;k++)power=fmaxf(power,s->re[k]*s->re[k]+s->im[k]*s->im[k]);
         float db=20.0f*log10f(sqrtf(power)/(SP_N*.25f)+1e-6f);

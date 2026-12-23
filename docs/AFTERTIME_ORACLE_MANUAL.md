@@ -1,6 +1,6 @@
 # AFTERTIME ORACLE
 ## Performance manual
-Moongriffin · Version 0.20.0 · Ableton Move / Schwung Overtake
+Moongriffin · Version 0.20.1 · Ableton Move / Schwung Overtake
 
 AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based visual instrument. Each track can be a polyphonic synth or a drum machine. The Move provides pads, steps, encoders and transport. Remote Studio provides detailed editors, visual performance and capture.
 
@@ -182,6 +182,14 @@ Before entering Schwung, select the desired audio input in Move’s stock interf
 For a loop, choose Loop on a channel and select Audio input or Master resample as the recording source. Press REC to start, then REC again to finish and play. A recording stops automatically at eight seconds. PLAY toggles playback and CLEAR removes the in-memory loop. Master resampling uses the preceding output block and mutes the recording channel while capturing to avoid recursive playback. On Move, open Mixer / Looper, use steps 1–4 to select the channel, encoders 1 and 2 for mode and source, and steps 5–7 for record, play and clear. Track inserts and master effects process loop playback. Loop audio is not saved in project files.
 
 ## Momentary performance effects
+
+Audio Performance includes time effects, filters, FX stacks and synth modulation. On Move, open Audio Performance and turn the jog wheel to change banks. Hold a pad and turn the eight encoders to shape it. The Stacks / Synth bank includes combinations of low pass, saturation, bit reduction, echo, gate, reverse, fold and ring modulation, followed by synth modulation pads. Encoder 8 on a synth pad selects the destination track. The modulation is temporary and leaves the patch intact. The second row of synth pads uses an LFO. Release the pad to return to the original sound.
+
+In Remote Studio, open Master FX and expand Random Pad Library. Enable the effect families or individual stack stages you want included in random choices. Random Enabled Pad selects an eligible pad and varies its controls. Random FX Stack chooses a combination of enabled stages. On stack pads, encoder 3 selects the additional stage combinations. The pad remains available for editing and recording with Record Locks. Reset Pad restores its factory controls. These library choices and edited pad controls are stored in the browser. Recorded step events store their own parameter values in the project.
+
+Start with modest wet and feedback values. Filter pads offer cutoff, resonance, sweep and drive controls. Stutter rate can accelerate while held using the drive/gate control. The browser file player can process audio FX pads. Synth modulation acts on the selected Move instrument track.
+
+Design references include the public descriptions of [The Finger](https://www.native-instruments.com/products/the-finger), [SP-404MKII effects](https://static.roland.com/assets/media/pdf/SP-404MK2_v4_reference_eng02_W.pdf), [IrakliyMOD](https://github.com/imd1982-hub/IrakliyMOD), [SP-ETC](https://github.com/tracelistener/SP-ETC) and [stutter editing](https://en.wikipedia.org/wiki/Stutter_edit). The performance processors use original implementations. No firmware or commercial plugin code is included.
 Open Audio Performance from Effects or Visual Performance from Visuals on Move. The jog changes banks. Hold a pad to engage its effect and turn encoders to shape the eight macros. Release the pad to stop the live effect. In Studio, use Master FX for audio pads and Stargate / FX / Performance for visual pads. Record Locks while the sequence runs to capture hits on the 16-step performance lane. Click a step to place the selected effect or Shift-click to erase it. Clear Lane removes that lane’s events. Performance effects can also be recorded while a loop plays.
 
 ## Stargate flight and scope

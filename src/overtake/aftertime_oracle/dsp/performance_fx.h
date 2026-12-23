@@ -5,7 +5,7 @@
 typedef struct { signed char preset; float macro[PERF_MACROS]; } perf_event_t;
 typedef struct { perf_event_t step[2][PERF_STEPS]; } perf_sequence_t;
 typedef struct {
-    float ring[2][PERF_RING],phase,wet,lp[2];
+    float ring[2][PERF_RING],phase,wet,lp[2],bp[2],elapsed;
     unsigned pos,anchor;
     int previous;
 } perf_audio_t;
@@ -24,7 +24,7 @@ static perf_event_t perf_parse(const char *value){
 /* Eight momentary machines. The ring is always fed, including during bypass. */
 static void perf_audio_process(perf_audio_t *p,float *mix,int frames,perf_event_t e,float bpm){
     int id=e.preset,mode=id>=0?id%8:0,variant=id>=0?(id/8)%4:0;
-    if(id!=p->previous&&id>=0){p->phase=0;p->anchor=p->pos;}
+    if(id!=p->previous&&id>=0){p->phase=0;p->elapsed=0;p->anchor=p->pos;}
     p->previous=id;
     float *m=e.macro;
     const float div[8]={.0625f,.125f,.25f,.5f,1,2,4,8};
@@ -38,6 +38,44 @@ static void perf_audio_process(perf_audio_t *p,float *mix,int frames,perf_event_
       p->wet+=.012f*((id>=0?clamp01(m[1]):0)-p->wet);
       for(int ch=0;ch<2;ch++){
         float x=mix[2*i+ch]/32768.0f,y=x;
+        if(id>=64 && id<112){
+          /* Original state-variable filters and four-stage performance racks. */
+          float sweep=.5f+.5f*sinf(frac*6.2831853f);
+          float tonepos=clamp01(m[4]+(sweep-.5f)*(id<96?m[2]:0)*.65f);
+          float g=.002f+tonepos*tonepos*.85f,k=1.9f-1.65f*clamp01(m[3]);
+          float drive=1+clamp01(m[5])*4;
+          float in=x;
+          int mask=id-96,extra=(int)(clamp01(m[2])*15.999f);
+          if(id>=96 && (mask&2))in=tanhf(in*drive)/drive;
+          if(id>=96 && (mask&4)){float q=4+clamp01(m[6])*60;in=floorf(in*q+.5f)/q;}
+          float band=(p->bp[ch]+g*(in-p->lp[ch]))/(1+g*(g+k));
+          float low=p->lp[ch]+g*band;
+          p->bp[ch]=2*band-p->bp[ch];p->lp[ch]=2*low-p->lp[ch];
+          float high=in-k*band-low;
+          if(id<96){
+            switch(mode){
+              case 0:y=low;break;case 1:y=high;break;case 2:y=band;break;
+              case 3:y=low+high;break;case 4:y=tanhf(low*drive)/drive;break;
+              case 5:y=band+low*.35f;break;
+              case 6:y=x-low*.8f;break;
+              default:y=low*(.5f+.5f*sweep)+band*(1-sweep);break;
+            }
+          }else{
+            y=(mask&1)?low:in;
+            if(mask&8)y=.5f*y+.5f*p->ring[ch][(pos-(unsigned)fmaxf(1,len*(.2f+.8f*clamp01(m[6]))))&(PERF_RING-1)];
+            if(extra&1)y*=frac<.1f+.85f*clamp01(m[5])?1:0;
+            if(extra&2)y=.5f*y+.5f*p->ring[ch][(p->anchor-1-off)&(PERF_RING-1)];
+            if(extra&4){float z=y*2.5f;y=asinf(sinf(z*1.5707963f))*.6366198f;}
+            if(extra&8)y*=sinf(frac*100.530965f);
+          }
+          y*=.5f+.5f*clamp01(m[7]);
+          p->ring[ch][pos]=x+y*clamp01(m[3])*.45f;
+          mix[2*i+ch]=32768.0f*(x+(y-x)*p->wet);
+          continue;
+        }
+        if(id>=112){ /* Synth modulation is applied before track rendering. */
+          p->ring[ch][pos]=x;mix[2*i+ch]=32768.0f*x;continue;
+        }
         if(id>=0){
           if(mode==0)y=p->ring[ch][(p->anchor-len+off)&(PERF_RING-1)];
           if(mode==1)y=x*(frac<.08f+.88f*clamp01(m[5])?1:0);
@@ -53,6 +91,8 @@ static void perf_audio_process(perf_audio_t *p,float *mix,int frames,perf_event_
         mix[2*i+ch]=32768.0f*(x+(y-x)*p->wet);
       }
       p->pos=(pos+1)&(PERF_RING-1);
-      p->phase+=rate;if(p->phase>=(float)len)p->phase=fmodf(p->phase,(float)len);
+      p->elapsed=fminf(2.0f,p->elapsed+1.0f/44100.0f);
+      float acceleration=id>=0&&id<64&&mode==0?1.0f+p->elapsed*clamp01(m[5])*4.0f:1.0f;
+      p->phase+=rate*acceleration;if(p->phase>=(float)len)p->phase=fmodf(p->phase,(float)len);
     }
 }

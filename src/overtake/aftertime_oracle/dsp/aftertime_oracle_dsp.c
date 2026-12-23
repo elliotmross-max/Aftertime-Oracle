@@ -113,6 +113,7 @@ typedef struct {
     float osc2_semitones;
     float intensity, decay, warp, blend;
     float side_mod[25];
+    float performance_resonance;
     float level, attack, sustain, release, cutoff, resonance, vibrato, fifth;
     float sub, drive, fm_depth, fm_ratio, pulse_width, noise;
     float fx_delay,fx_feedback,fx_space,fx_mix,fx_crush,synth_send,drum_send,fx_energy;
@@ -415,7 +416,8 @@ static void core_set_param(void *instance, const char *key, const char *value) {
     }
     if(!strcmp(key,"drum_pitched")||!strcmp(key,"live_drum_pitch")){
         int p=-1,n=0;if(sscanf(value,"%d,%d",&p,&n)!=2||p<0||p>=DRUM_PADS)return;
-        if(n < -36)n=-36;if(n > 36)n=36;
+        if(n < -36)n=-36;
+        if(n > 36)n=36;
         if(!strcmp(key,"drum_pitched"))trigger_pitched_drum(s,p,s->midi_velocity>0?s->midi_velocity:.85f,n);
         else {s->pad_pitches[s->drum_step][p]=(signed char)n;s->pad_steps[s->drum_step][p]=1;s->rev++;}
         return;
@@ -486,7 +488,12 @@ static void core_set_param(void *instance, const char *key, const char *value) {
         int lane=-1,step=-1,r=1,chance=100,delay=0,cond=0,gate=100,vel=100;char tail;
         if(sscanf(key,"trig_%d_%d%c",&lane,&step,&tail)==2&&lane>=0&&lane<2&&step>=0&&step<SEQ_STEPS&&
            sscanf(value,"%d,%d,%d",&r,&chance,&delay)==3){
-            if(r<1)r=1;if(r>8)r=8;if(chance<0)chance=0;if(chance>100)chance=100;if(delay<0)delay=0;if(delay>50)delay=50;
+            if(r<1)r=1;
+            if(r>8)r=8;
+            if(chance<0)chance=0;
+            if(chance>100)chance=100;
+            if(delay<0)delay=0;
+            if(delay>50)delay=50;
             s->trig[lane][step][0]=r-1;s->trig[lane][step][1]=100-chance;s->trig[lane][step][2]=delay;
             if(sscanf(value,"%*d,%*d,%*d,%d,%d,%d",&cond,&gate,&vel)==3){
               s->trig_ex[lane][step][0]=cond<0?0:cond>6?6:cond;
@@ -1079,7 +1086,7 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
         const float master=clamp01((s->locked[0]>=0?s->locked[0]:s->level)+mod[0])*(0.18f+intensity*0.58f);
         const float filter_amount=s->locked[35]>=0?s->locked[35]:s->extra[4];
         const float cutoff=clamp01((s->locked[5]>=0?s->locked[5]:s->cutoff)+mod[1]+filter_env*filter_amount);
-        const float resonance=s->locked[6]>=0?s->locked[6]:s->resonance;
+        const float resonance=clamp01((s->locked[6]>=0?s->locked[6]:s->resonance)+s->performance_resonance);
         const float filter_drive=clamp01((s->locked[19]>=0?s->locked[19]:s->drive)+mod[4]);
         s->filter_l=oracle_ladder_run(&s->ladder[0],mix_l,cutoff,resonance,filter_drive);
         s->filter_r=oracle_ladder_run(&s->ladder[1],mix_r,cutoff,resonance,filter_drive);
@@ -1664,6 +1671,7 @@ typedef struct {
     loop_track_t loops[RACK_TRACKS]; int16_t loop_master[MOVEFORGE_BLOCK_FRAMES*2];
     mastering_t mastering;
     perf_sequence_t performance; perf_event_t perf_manual[2]; perf_audio_t perf_audio; int perf_last_step;
+    float perf_synth_phase,perf_synth_smooth[RACK_TRACKS][9];
     int focus, running, record_armed, muted[RACK_TRACKS], synth_preset[RACK_TRACKS], kit_preset[RACK_TRACKS];
     side_route_t side_routes[4]; float side_env[4];
     insert_config_t inserts[RACK_TRACKS][INSERT_COUNT]; insert_state_t *insert_state;
@@ -2247,7 +2255,8 @@ static void *rack_create(const char *dir,const char *defaults) {
     snprintf(r->sample_dir,sizeof(r->sample_dir),"%s",sample_dir?sample_dir:"/data/UserData/schwung/aftertime-oracle-samples");
     if(mkdir(r->sample_dir,0755)!=0&&errno!=EEXIST)r->sample_status=-1;
     for(int i=0;i<4;i++){r->side_routes[i].pad=-1;r->side_routes[i].source=1;r->side_routes[i].destination=0;r->side_routes[i].attack=.01f;r->side_routes[i].release=.2f;}
-    if(!r->delay_l||!r->delay_r||!r->reverb||!r->insert_state||!r->preview||!r->browse_undo||!r->return_state||!r->grey_state||!r->return_rev[0]||!r->return_rev[1]){for(int b=0;b<2;b++)gm_rev_destroy(r->return_rev[b]);free(r->return_state);free(r->grey_state);core_destroy_instance(r->preview);core_destroy_instance(r->browse_undo);free(r->insert_state);free(r->delay_l);free(r->delay_r);gm_rev_destroy(r->reverb);free(r);return NULL;}
+    if(!r->delay_l||!r->delay_r||!r->reverb||!r->insert_state||!r->preview||!r->browse_undo||!r->return_state||!r->grey_state||!r->return_rev[0]||!r->return_rev[1]){for(int b=0;b<2;b++)gm_rev_destroy(r->return_rev[b]);
+            free(r->return_state);free(r->grey_state);core_destroy_instance(r->preview);core_destroy_instance(r->browse_undo);free(r->insert_state);free(r->delay_l);free(r->delay_r);gm_rev_destroy(r->reverb);free(r);return NULL;}
     memset(r->insert_mask,0,sizeof(r->insert_mask));
     for(int t=0;t<RACK_TRACKS;t++){r->mixer_pan[t]=.5f;r->mixer_solo[t]=r->mixer_output[t]=0;r->loops[t].mode=r->loops[t].source=r->loops[t].recording=r->loops[t].playing=0;r->loops[t].frames=r->loops[t].pos=0;}
     mastering_defaults(&r->mastering);perf_sequence_init(&r->performance);r->perf_manual[0].preset=r->perf_manual[1].preset=-1;r->perf_last_step=-1;
@@ -2258,7 +2267,8 @@ static void *rack_create(const char *dir,const char *defaults) {
         r->track[i]=core_create_instance(dir,defaults);
         if(!r->track[i]){
             for(int j=0;j<i;j++)core_destroy_instance(r->track[j]);
-            for(int b=0;b<2;b++)gm_rev_destroy(r->return_rev[b]);free(r->return_state);free(r->grey_state);
+            for(int b=0;b<2;b++)gm_rev_destroy(r->return_rev[b]);
+            free(r->return_state);free(r->grey_state);
             core_destroy_instance(r->preview);core_destroy_instance(r->browse_undo);free(r->insert_state);free(r->delay_l);free(r->delay_r);gm_rev_destroy(r->reverb);free(r);return NULL;
         }
         r->track[i]->engine_mode=i<2?0:9;r->track[i]->key_layout=i>=2?4:0;
@@ -2729,7 +2739,8 @@ static void rack_set(void *instance,const char *key,const char *value){
         }return;
     }
     if(!strcmp(key,"groove")||!strcmp(key,"full_velocity")){
-      for(int t=0;t<RACK_TRACKS;t++)core_set_param(r->track[t],key,value);return;
+      for(int t=0;t<RACK_TRACKS;t++)core_set_param(r->track[t],key,value);
+      return;
     }
     if(!strcmp(key,"arp_mode")||!strcmp(key,"arp_rate")){
       core_set_param(r->track[r->focus],key,value);return;
@@ -3071,31 +3082,38 @@ static int rack_live_ui(const rack_t *r,char *buf,int len){
     if(n<0||n>=len)return -1;
     for(int i=0;i<PARAM_COUNT;i++){
         unsigned q=(mask&(UINT64_C(1)<<i))?(unsigned)(clamp01(s->seq_lock[step][i])*255+.5f):0;
-        int w=snprintf(buf+n,(size_t)(len-n),"%02x",q);if(w<0||n+w>=len)return -1;n+=w;
+        int w=snprintf(buf+n,(size_t)(len-n),"%02x",q);if(w<0||n+w>=len)return -1;
+        n+=w;
     }
-    int w=snprintf(buf+n,(size_t)(len-n),"|%x|",pm);if(w<0||n+w>=len)return -1;n+=w;
+    int w=snprintf(buf+n,(size_t)(len-n),"|%x|",pm);if(w<0||n+w>=len)return -1;
+        n+=w;
     for(int i=0;i<PAD_FIELDS;i++){
         unsigned q=(pm&(1u<<i))?(unsigned)(clamp01(s->pad_lock[step][s->drum_focus][i])*255+.5f):0;
-        w=snprintf(buf+n,(size_t)(len-n),"%02x",q);if(w<0||n+w>=len)return -1;n+=w;
+        w=snprintf(buf+n,(size_t)(len-n),"%02x",q);if(w<0||n+w>=len)return -1;
+        n+=w;
     }
-    w=snprintf(buf+n,(size_t)(len-n),"|%x|",dm);if(w<0||n+w>=len)return -1;n+=w;
+    w=snprintf(buf+n,(size_t)(len-n),"|%x|",dm);if(w<0||n+w>=len)return -1;
+        n+=w;
     for(int i=0;i<DRUM_PARAM_COUNT;i++){
         unsigned q=(dm&(1u<<i))?(unsigned)(clamp01(s->drum_lock[step][i])*255+.5f):0;
-        w=snprintf(buf+n,(size_t)(len-n),"%02x",q);if(w<0||n+w>=len)return -1;n+=w;
+        w=snprintf(buf+n,(size_t)(len-n),"%02x",q);if(w<0||n+w>=len)return -1;
+        n+=w;
     }
     w=snprintf(buf+n,(size_t)(len-n),"|%d,%d,%d,%d,%d,%d,%d,%d",
         atomic_load(&r->meter_readout[0]),atomic_load(&r->meter_readout[1]),
         atomic_load(&r->meter_readout[2]),atomic_load(&r->meter_readout[3]),
         atomic_load(&r->meter_hold_readout[0]),atomic_load(&r->meter_hold_readout[1]),
         atomic_load(&r->meter_hold_readout[2]),atomic_load(&r->meter_hold_readout[3]));
-    if(w<0||n+w>=len)return -1;return n+w;
+    if(w<0||n+w>=len)return -1;
+    return n+w;
 }
 static int rack_meter_detail(const rack_t *r,char *buf,int len){
     int n=0;
     for(int i=0;i<6;i++){
       int w=snprintf(buf+n,(size_t)(len-n),"%s%d,%d,%d",i?"|":"",
         atomic_load(&r->precision[i].peak_db),atomic_load(&r->precision[i].rms_db),atomic_load(&r->precision[i].hold_db));
-      if(w<0||n+w>=len)return -1;n+=w;
+      if(w<0||n+w>=len)return -1;
+        n+=w;
     }
     return n;
 }
@@ -3170,76 +3188,102 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
         perf_event_t pv=r->perf_manual[1];
         if(pv.preset<0&&r->running)pv=r->performance.step[1][ps];
         int mxw=snprintf(buf+used,(size_t)(len-used),",\"project_startup\":\"%d\",\"mixer_data\":\"",r->startup_last);
-        if(mxw<0||used+mxw>=len)return -1;used+=mxw;
+        if(mxw<0||used+mxw>=len)return -1;
+        used+=mxw;
         for(int t=0;t<RACK_TRACKS;t++){
           mxw=snprintf(buf+used,(size_t)(len-used),"%s%.3f,%d,%d",t?"|":"",(double)r->mixer_pan[t],r->mixer_solo[t],r->mixer_output[t]);
-          if(mxw<0||used+mxw>=len)return -1;used+=mxw;
+          if(mxw<0||used+mxw>=len)return -1;
+        used+=mxw;
         }
-        if(used+2>=len)return -1;buf[used++]='"';buf[used]=0;
+        if(used+2>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         int loopw=snprintf(buf+used,(size_t)(len-used),",\"loop_data\":\"");
-        if(loopw<0||used+loopw>=len)return -1;used+=loopw;
+        if(loopw<0||used+loopw>=len)return -1;
+        used+=loopw;
         for(int t=0;t<RACK_TRACKS;t++){
           loop_track_t *l=&r->loops[t];loopw=snprintf(buf+used,(size_t)(len-used),"%s%d,%d,%d,%d,%u",t?"|":"",l->mode,l->source,l->recording,l->playing,l->frames);
-          if(loopw<0||used+loopw>=len)return -1;used+=loopw;
+          if(loopw<0||used+loopw>=len)return -1;
+        used+=loopw;
         }
-        if(used+2>=len)return -1;buf[used++]='"';buf[used]=0;
+        if(used+2>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         int mkw=snprintf(buf+used,(size_t)(len-used),",\"mastering_data\":\"");
-        if(mkw<0||used+mkw>=len)return -1;used+=mkw;
-        for(int i=0;i<MK_KEYS;i++){mkw=snprintf(buf+used,(size_t)(len-used),"%s%.3f",i?",":"",(double)r->mastering.p[i]);if(mkw<0||used+mkw>=len)return -1;used+=mkw;}
+        if(mkw<0||used+mkw>=len)return -1;
+        used+=mkw;
+        for(int i=0;i<MK_KEYS;i++){mkw=snprintf(buf+used,(size_t)(len-used),"%s%.3f",i?",":"",(double)r->mastering.p[i]);if(mkw<0||used+mkw>=len)return -1;
+        used+=mkw;}
         mkw=snprintf(buf+used,(size_t)(len-used),"\",\"mastering_extra\":\"%.3f,%.3f,%.3f,%.3f",(double)r->mastering.extra[0],(double)r->mastering.extra[1],(double)r->mastering.extra[2],(double)r->mastering.extra[3]);
-        if(mkw<0||used+mkw>=len)return -1;used+=mkw;
+        if(mkw<0||used+mkw>=len)return -1;
+        used+=mkw;
         mkw=snprintf(buf+used,(size_t)(len-used),"\",\"mastering_meter\":\"%d,%d,%d,%d,%d,%d\"",atomic_load(&r->mastering.meter[0]),atomic_load(&r->mastering.meter[1]),atomic_load(&r->mastering.meter[2]),atomic_load(&r->mastering.meter[3]),atomic_load(&r->mastering.meter[4]),atomic_load(&r->mastering.meter[5]));
-        if(mkw<0||used+mkw>=len)return -1;used+=mkw;
+        if(mkw<0||used+mkw>=len)return -1;
+        used+=mkw;
         int pw=snprintf(buf+used,(size_t)(len-used),",\"perf_visual\":\"%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\",\"perf_grid\":\"",
           (int)pv.preset,(double)pv.macro[0],(double)pv.macro[1],(double)pv.macro[2],(double)pv.macro[3],(double)pv.macro[4],(double)pv.macro[5],(double)pv.macro[6],(double)pv.macro[7]);
-        if(pw<0||used+pw>=len)return -1;used+=pw;
+        if(pw<0||used+pw>=len)return -1;
+        used+=pw;
         for(int t=0;t<2;t++)for(int j=0;j<PERF_STEPS;j++){
           pw=snprintf(buf+used,(size_t)(len-used),"%s%d",t||j?",":"",(int)r->performance.step[t][j].preset);
-          if(pw<0||used+pw>=len)return -1;used+=pw;
+          if(pw<0||used+pw>=len)return -1;
+        used+=pw;
         }
-        if(used+3>=len)return -1;buf[used++]='"';buf[used]=0;
+        if(used+3>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         int step=r->track[0]->seq_step;
         int vn=snprintf(buf+used,(size_t)(len-used),",\"visual_clear_rev\":\"%u\",\"record_armed\":\"%d\",\"video_locks\":\"",r->visual_clear_rev,r->record_armed);
-        if(vn<0||used+vn>=len)return -1;used+=vn;
+        if(vn<0||used+vn>=len)return -1;
+        used+=vn;
         for(int k=0;k<16;k++){
             int idx=k<8?10+k:39+k-8;
             aftertime_state_t *v=r->track[0];
             float val=(v->seq_mask[step]&(UINT64_C(1)<<idx))?v->seq_lock[step][idx]:-1;
             vn=snprintf(buf+used,(size_t)(len-used),k?",%.3f":"%.3f",(double)val);
-            if(vn<0||used+vn>=len)return -1;used+=vn;
+            if(vn<0||used+vn>=len)return -1;
+        used+=vn;
         }
         vn=snprintf(buf+used,(size_t)(len-used),"\"}");if(vn<0||used+vn>=len)return -1;
 
         used+=vn-1;
         int tw=snprintf(buf+used,(size_t)(len-used),",\"trig_data\":\"");
-        if(tw<0||used+tw>=len)return -1;used+=tw;
+        if(tw<0||used+tw>=len)return -1;
+        used+=tw;
         for(int lane=0;lane<2;lane++)for(int j=0;j<SEQ_STEPS;j++){
             unsigned char *q=s->trig[lane][j];
             tw=snprintf(buf+used,(size_t)(len-used),"%02x%02x%02x",q[0]+1,100-q[1],q[2]);
-            if(tw<0||used+tw>=len)return -1;used+=tw;
+            if(tw<0||used+tw>=len)return -1;
+        used+=tw;
         }
-        if(used+2>=len)return -1;buf[used++]='"';buf[used]=0;
+        if(used+2>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         {int ew=snprintf(buf+used,(size_t)(len-used),",\"trig_extra\":\"");
-         if(ew<0||used+ew>=len)return -1;used+=ew;
+         if(ew<0||used+ew>=len)return -1;
+        used+=ew;
          for(int l=0;l<2;l++)for(int j=0;j<SEQ_STEPS;j++){
            unsigned char *q=s->trig_ex[l][j];ew=snprintf(buf+used,(size_t)(len-used),"%02x%02x%02x",q[0],q[1],q[2]);
-           if(ew<0||used+ew>=len)return -1;used+=ew;
+           if(ew<0||used+ew>=len)return -1;
+        used+=ew;
          }
-         if(used+2>=len)return -1;buf[used++]='"';buf[used]=0;
+         if(used+2>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         }
         { int sw=snprintf(buf+used,(size_t)(len-used),",\"spectrum_mode\":%d,\"spectrum_data\":\"",r->spectrum_mode);
-        if(sw<0||used+sw>=len)return -1;used+=sw;
+        if(sw<0||used+sw>=len)return -1;
+        used+=sw;
         for(int i=0;i<SP_BANDS;i++){
             sw=snprintf(buf+used,(size_t)(len-used),"%02x",(unsigned)atomic_load_explicit(&r->spectrum.bands[i],memory_order_relaxed));
-            if(sw<0||used+sw>=len)return -1;used+=sw;
+            if(sw<0||used+sw>=len)return -1;
+        used+=sw;
         }
         sw=snprintf(buf+used,(size_t)(len-used),"\",\"scope_hd\":\"");
-        if(sw<0||used+sw>=len)return -1;used+=sw;
+        if(sw<0||used+sw>=len)return -1;
+        used+=sw;
         for(int i=0;i<64;i++){
             sw=snprintf(buf+used,(size_t)(len-used),"%02x",(unsigned)atomic_load_explicit(&r->spectrum.wave[i],memory_order_relaxed));
-            if(sw<0||used+sw>=len)return -1;used+=sw;
+            if(sw<0||used+sw>=len)return -1;
+        used+=sw;
         }
-        if(used+2>=len)return -1;buf[used++]='"';buf[used]=0; }
+        if(used+2>=len)return -1;
+        buf[used++]='"';buf[used]=0; }
         int band_len=snprintf(buf+used,(size_t)(len-used),
             ",\"band_low\":\"%.3f\",\"band_mid\":\"%.3f\",\"band_high\":\"%.3f\"}",
             (double)r->band_env[0],(double)r->band_env[1],(double)r->band_env[2]);
@@ -3247,19 +3291,23 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
         used+=band_len-1;
         if(used+DRUM_PADS+24>=len)return -1;
         int pitches=snprintf(buf+used,(size_t)(len-used),",\"pad_pitches\":\"");
-        if(pitches<0||used+pitches+SEQ_STEPS*2+4>=len)return -1;used+=pitches;
+        if(pitches<0||used+pitches+SEQ_STEPS*2+4>=len)return -1;
+        used+=pitches;
         for(int i=0;i<SEQ_STEPS;i++)used+=snprintf(buf+used,(size_t)(len-used),"%02x",(unsigned)(s->pad_pitches[i][s->drum_focus]+36));
         buf[used++]='"';buf[used++]=',';buf[used]=0;used--;
         int folds=snprintf(buf+used,(size_t)(len-used),",\"fold_data\":\"");
-        if(folds<0||used+folds+8*DRUM_PADS+40>=len)return -1;used+=folds;
+        if(folds<0||used+folds+8*DRUM_PADS+40>=len)return -1;
+        used+=folds;
         const char *fh="0123456789abcdef";
         for(int j=0;j<4;j++){unsigned q=(unsigned)(clamp01(s->drum_fold[s->drum_focus][j])*255+.5f);buf[used++]=fh[q>>4];buf[used++]=fh[q&15];}
         buf[used++]='"';buf[used++]=',';buf[used]=0;used--;
-        folds=snprintf(buf+used,(size_t)(len-used),",\"fold_bank\":\"");if(folds<0)return -1;used+=folds;
+        folds=snprintf(buf+used,(size_t)(len-used),",\"fold_bank\":\"");if(folds<0)return -1;
+        used+=folds;
         for(int i=0;i<DRUM_PADS;i++)for(int j=0;j<4;j++){unsigned q=(unsigned)(clamp01(s->drum_fold[i][j])*255+.5f);buf[used++]=fh[q>>4];buf[used++]=fh[q&15];}
         buf[used++]='"';buf[used++]=',';buf[used]=0;used--;
         int variants=snprintf(buf+used,(size_t)(len-used),",\"pad_variants\":\"");
-        if(variants<0)return -1;used+=variants;
+        if(variants<0)return -1;
+        used+=variants;
         for(int i=0;i<DRUM_PADS;i++)buf[used++]=(char)('0'+s->drum_ext.variant[i]);
         buf[used++]='"';buf[used++]='}';buf[used]=0;used--;
         for(int i=0;i<22;i++){
@@ -3286,79 +3334,103 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
         }
         buf[used++]='"';buf[used]=0;
         int side=snprintf(buf+used,(size_t)(len-used),",\"side_levels\":\"%.3f,%.3f,%.3f,%.3f\",\"side_routes\":\"",(double)r->side_env[0],(double)r->side_env[1],(double)r->side_env[2],(double)r->side_env[3]);
-        if(side<0||used+side>=len)return -1;used+=side;
+        if(side<0||used+side>=len)return -1;
+        used+=side;
         for(int j=0;j<4;j++){
             side_route_t *q=&r->side_routes[j];
             int w=snprintf(buf+used,(size_t)(len-used),"%s%d,%d,%d,%d,%.4f,%.4f,%.4f",j?"|":"",q->source,q->pad,q->destination,q->target,(double)q->depth,(double)q->attack,(double)q->release);
-            if(w<0||used+w>=len)return -1;used+=w;
+            if(w<0||used+w>=len)return -1;
+        used+=w;
         }
-        if(used+3>=len)return -1;buf[used++]='"';buf[used]=0;
+        if(used+3>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         int ins=snprintf(buf+used,(size_t)(len-used),",\"insert_configs\":\"");
-        if(ins<0||used+ins>=len)return -1;used+=ins;
+        if(ins<0||used+ins>=len)return -1;
+        used+=ins;
         for(int t=0;t<RACK_TRACKS;t++)for(int j=0;j<INSERT_COUNT;j++){
             insert_config_t *q=&r->inserts[t][j];
             int w=snprintf(buf+used,(size_t)(len-used),"%s%d,%.3f,%.3f,%.3f,%.3f,%.3f",(t||j)?"|":"",q->type,(double)q->mix,(double)q->amount,(double)q->tone,(double)q->rate,(double)q->feedback);
-            if(w<0||used+w>=len)return -1;used+=w;
+            if(w<0||used+w>=len)return -1;
+        used+=w;
         }
-        if(used+3>=len)return -1;buf[used++]='"';buf[used]=0;
+        if(used+3>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         int ow=snprintf(buf+used,(size_t)(len-used),",\"oracle_returns\":\"");
-        if(ow<0||used+ow>=len)return -1;used+=ow;
+        if(ow<0||used+ow>=len)return -1;
+        used+=ow;
         for(int j=0;j<2;j++){oracle_return_cfg_t *q=&r->oracle_fx.returns[j];
             ow=snprintf(buf+used,(size_t)(len-used),"%s%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f",j?"|":"",q->mode,(double)q->level,(double)q->time,(double)q->feedback,(double)q->grain,(double)q->pitch,(double)q->scatter,(double)q->tone,(double)q->width);
-            if(ow<0||used+ow>=len)return -1;used+=ow;
+            if(ow<0||used+ow>=len)return -1;
+        used+=ow;
         }
         ow=snprintf(buf+used,(size_t)(len-used),"\",\"oracle_sends\":\"%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\",\"oracle_grey\":\"%.3f,%.3f,%.3f\"",
             (double)r->oracle_fx.sends[0][0],(double)r->oracle_fx.sends[0][1],(double)r->oracle_fx.sends[1][0],(double)r->oracle_fx.sends[1][1],
             (double)r->oracle_fx.sends[2][0],(double)r->oracle_fx.sends[2][1],(double)r->oracle_fx.sends[3][0],(double)r->oracle_fx.sends[3][1],
             (double)r->oracle_fx.grey.amount,(double)r->oracle_fx.grey.time,(double)r->oracle_fx.grey.feedback);
-        if(ow<0||used+ow>=len)return -1;used+=ow;
+        if(ow<0||used+ow>=len)return -1;
+        used+=ow;
         ow=snprintf(buf+used,(size_t)(len-used),",\"oracle_colors\":\"%.3f,%.3f,%.3f|%.3f,%.3f,%.3f\"",
             (double)r->oracle_fx.color[0][0],(double)r->oracle_fx.color[0][1],(double)r->oracle_fx.color[0][2],
             (double)r->oracle_fx.color[1][0],(double)r->oracle_fx.color[1][1],(double)r->oracle_fx.color[1][2]);
-        if(ow<0||used+ow>=len)return -1;used+=ow;
+        if(ow<0||used+ow>=len)return -1;
+        used+=ow;
         int sw=snprintf(buf+used,(size_t)(len-used),",\"sample_status\":\"%d\",\"sample_catalog\":\"",r->sample_status);
-        if(sw<0||used+sw>=len)return -1;used+=sw;
+        if(sw<0||used+sw>=len)return -1;
+        used+=sw;
         for(int i=0;i<SAMPLE_SLOTS;i++){
             int w=snprintf(buf+used,(size_t)(len-used),"%s%s",i?"|":"",r->sample_names[i]);
-            if(w<0||used+w>=len)return -1;used+=w;
+            if(w<0||used+w>=len)return -1;
+        used+=w;
         }
         if(used+40>=len)return -1;
         sw=snprintf(buf+used,(size_t)(len-used),"\",\"sample_map\":\"");
-        if(sw<0||used+sw>=len)return -1;used+=sw;
+        if(sw<0||used+sw>=len)return -1;
+        used+=sw;
         for(int i=0;i<DRUM_PADS;i++){
             sw=snprintf(buf+used,(size_t)(len-used),"%s%d",i?"|":"",(int)r->sample_map[r->focus][i]);
-            if(sw<0||used+sw>=len)return -1;used+=sw;
+            if(sw<0||used+sw>=len)return -1;
+        used+=sw;
         }
-        if(used+3>=len)return -1;buf[used++]='"';buf[used]=0;
+        if(used+3>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         for(int i=0;i<FILTER_KEYS;i++){
             int w=snprintf(buf+used,(size_t)(len-used),",\"%s\":\"%.3f\"",filter_names[i],(double)r->master_filter[i]);
-            if(w<0||used+w>=len)return -1;used+=w;
+            if(w<0||used+w>=len)return -1;
+        used+=w;
         }
         int w=snprintf(buf+used,(size_t)(len-used),",\"master_sources\":\"");
-        if(w<0||used+w>=len)return -1;used+=w;
+        if(w<0||used+w>=len)return -1;
+        used+=w;
         for(int i=0;i<MOD_SOURCES;i++){
             master_source_t *q=&r->master_mod.source[i];
             w=snprintf(buf+used,(size_t)(len-used),"%s%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f",i?"|":"",(double)q->rate,(double)q->shape,(double)q->sync,(double)q->attack,(double)q->decay,(double)q->sustain,(double)q->release);
-            if(w<0||used+w>=len)return -1;used+=w;
+            if(w<0||used+w>=len)return -1;
+        used+=w;
         }
         w=snprintf(buf+used,(size_t)(len-used),"\",\"master_routes\":\"");
-        if(w<0||used+w>=len)return -1;used+=w;
+        if(w<0||used+w>=len)return -1;
+        used+=w;
         for(int i=0;i<MOD_ROUTES;i++){
             master_route_t *q=&r->master_mod.route[i];
             w=snprintf(buf+used,(size_t)(len-used),"%s%d,%d,%.3f,%.3f",i?"|":"",q->source,q->target,(double)q->depth,(double)q->slew);
-            if(w<0||used+w>=len)return -1;used+=w;
+            if(w<0||used+w>=len)return -1;
+        used+=w;
         }
         w=snprintf(buf+used,(size_t)(len-used),"\",\"master_signals\":\"");
-        if(w<0||used+w>=len)return -1;used+=w;
+        if(w<0||used+w>=len)return -1;
+        used+=w;
         for(int i=0;i<21;i++){
             w=snprintf(buf+used,(size_t)(len-used),"%s%.3f",i?"|":"",(double)r->mod_runtime.signals[i]);
-            if(w<0||used+w>=len)return -1;used+=w;
+            if(w<0||used+w>=len)return -1;
+        used+=w;
         }
-        if(used+3>=len)return -1;buf[used++]='"';buf[used]=0;
+        if(used+3>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         char live[512];int ln=rack_live_ui(r,live,sizeof(live));if(ln<0)return -1;
         char detail[256];if(rack_meter_detail(r,detail,sizeof(detail))<0)return -1;
         int gw=snprintf(buf+used,(size_t)(len-used),",\"groove\":\"%.3f\",\"arp_mode\":\"%d\",\"arp_rate\":\"%d\",\"full_velocity\":\"%d\",\"click_on\":\"%d\",\"click_level\":\"%.3f\"",s->groove,s->arp_mode,s->arp_rate,s->full_velocity,r->click_on,r->click_level);
-        if(gw<0||used+gw>=len)return -1;used+=gw;
+        if(gw<0||used+gw>=len)return -1;
+        used+=gw;
         int lw=snprintf(buf+used,(size_t)(len-used),",\"live_ui\":\"%s\",\"meter_detail\":\"%s\"}",live,detail);
         if(lw<0||used+lw>=len)return -1;
         return used+lw;
@@ -3381,7 +3453,8 @@ static void rack_midi(void *instance,const uint8_t *msg,int len,int source){
       int status=msg[0]&0xf0,pad=(msg[1]>=21?msg[1]-21:msg[1])%DRUM_PADS;
       if(status==0x90&&msg[2]>0){
         if(s->arp_mode){s->drum_held[pad]=1;s->drum_velocity[pad]=msg[2];}
-        else trigger_drum(s,pad,msg[2]/127.0f);return;
+        else trigger_drum(s,pad,msg[2]/127.0f);
+        return;
       }
       if(status==0x80||(status==0x90&&msg[2]==0)){s->drum_held[pad]=0;return;}
     }
@@ -3543,6 +3616,28 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
         int target=(q->target>=0&&q->target<=6)?side_targets[q->target]:-1;
         if(target>=0&&q->destination>=0&&q->destination<RACK_TRACKS)
             r->track[q->destination]->side_mod[target]+=r->side_env[j]*q->depth;
+    }
+    /* Momentary synth pads modulate the selected track without changing its patch. */
+    int ps_step=r->track[0]->seq_step%PERF_STEPS;
+    perf_event_t synthpad=r->perf_manual[0];
+    if(synthpad.preset<0&&r->running)synthpad=r->performance.step[0][ps_step];
+    int target_track=synthpad.preset>=112?(int)(clamp01(synthpad.macro[7])*3.999f):-1;
+    float rate=synthpad.preset>=120?.25f+synthpad.macro[2]*12.0f:0;
+    float wave=rate>0?sinf(r->perf_synth_phase):1.0f;
+    r->perf_synth_phase+=MOVEFORGE_TWO_PI*rate*frames/SAMPLE_RATE;
+    if(r->perf_synth_phase>=MOVEFORGE_TWO_PI)r->perf_synth_phase=fmodf(r->perf_synth_phase,MOVEFORGE_TWO_PI);
+    if(rate==0)r->perf_synth_phase=0;
+    for(int t=0;t<RACK_TRACKS;t++){
+      int mode=synthpad.preset>=112?synthpad.preset%8:-1;
+      float depth=target_track==t?clamp01(synthpad.macro[0])*clamp01(synthpad.macro[1])*wave:0;
+      for(int j=0;j<9;j++){
+        float goal=0;
+        if(target_track==t&&j==mode)goal=depth;
+        float *v=&r->perf_synth_smooth[t][j];*v+=(goal-*v)*.35f;
+      }
+      static const int targets[8]={1,-1,2,3,18,15,4,19};
+      for(int j=0;j<8;j++)if(targets[j]>=0)r->track[t]->side_mod[targets[j]]+=r->perf_synth_smooth[t][j];
+      r->track[t]->performance_resonance=r->perf_synth_smooth[t][1];
     }
     int any_solo=0;for(int t=0;t<RACK_TRACKS;t++)any_solo|=r->mixer_solo[t];
     for(int t=0;t<RACK_TRACKS;t++){

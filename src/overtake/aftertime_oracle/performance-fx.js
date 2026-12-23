@@ -13,7 +13,14 @@
     bank.className=steps.className='mix-buttons';grid.className='performance-grid';mac.className='master-controls';
     section.append(bank,grid,mac);
     let b=0,selected=0,held=new Map(),inputs=[];
-    const macros=Array.from({length:128},(_,i)=>banks.preset(kind,i).macro);
+    const storageKey='aftertime-perf-'+kind+'-v2';
+    let config={enabled:{},macros:{}};
+    try{config={...config,...JSON.parse(localStorage.getItem(storageKey)||'{}')};}catch(_){}
+    const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(config));}catch(_){}};
+    const macrosDefault=Array.from({length:128},(_,i)=>banks.preset(kind,i).macro);
+    const enabled=key=>config.enabled[key]!==false;
+    const macros=macrosDefault.map((m,i)=>Array.isArray(config.macros[i])&&config.macros[i].length===8?config.macros[i].map(v=>clamp(Number(v)||0)):m.slice());
+    function remember(id){config.macros[id]=macros[id].slice();save();}
     function transmit(){
       const last=[...held.values()].pop(),data=last===undefined?'-1':[last,...macros[last]].join(',');
       if(kind){local=last===undefined?null:{id:last,m:macros[last].slice()};if(last===undefined)lastRelease=performance.now();}
@@ -27,7 +34,7 @@
     function renderPads(){
       grid.replaceChildren();
       for(let j=0;j<32;j++){
-        const id=b*32+j,button=el('button',banks.preset(kind,id).name);button.type='button';
+        const id=b*32+j,button=el('button',banks.displayName(kind,id,macros[id]));button.type='button';
         button.classList.toggle('active',selected===id);
         button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);down(id,e.pointerId);button.classList.add('held');};
         button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{up(e.pointerId);button.classList.remove('held');};
@@ -38,10 +45,15 @@
     }
     function renderMacros(){
       mac.replaceChildren();inputs=[];
-      (kind?banks.visualLabels:banks.audioLabels).forEach((label,i)=>{
-        const w=el('label',label),r=el('input');r.type='range';r.min=0;r.max=1;r.step=.01;r.value=macros[selected][i];
+      const labels=kind?banks.visualLabels:selected>=112?['DEPTH','MIX','LFO RATE','RESERVE','RESERVE','RESERVE','RESERVE','TRACK']:selected>=96?['DIVISION','WET','EXTRA STAGES','FEEDBACK','CUTOFF','DRIVE / GATE','DELAY / BITS','OUTPUT']:selected>=64?['DIVISION','WET','SWEEP','RESONANCE','CUTOFF','DRIVE','DELAY / BITS','OUTPUT']:banks.audioLabels;
+      labels.forEach((label,i)=>{
+        const w=el('label',label),r=el(!kind&&selected>=112&&i===7?'select':'input');
+        if(r.tagName==='SELECT'){
+          for(let t=0;t<4;t++){const opt=el('option','Track '+(t+1));opt.value=t/4;r.append(opt);}
+        }else{r.type='range';r.min=0;r.max=1;r.step=!kind&&selected>=96&&selected<112&&i===2?1/15:.01;}
+        r.value=macros[selected][i];
         w.append(r);mac.append(w);inputs.push(r);
-        r.oninput=()=>{macros[selected][i]=+r.value;if([...held.values()].includes(selected))transmit();};
+        r.oninput=()=>{macros[selected][i]=+r.value;remember(selected);if(!kind&&selected>=96&&selected<112)renderPads();if([...held.values()].includes(selected))transmit();};
       });
     }
     function renderSteps(){
@@ -59,8 +71,42 @@
     const arm=el('button','RECORD LOCKS'),clear=el('button','CLEAR LANE');tools.append(arm,clear);
     arm.onclick=()=>send('record_armed',Number(values.record_armed)?0:1);
     clear.onclick=()=>send('perf_clear',kind);
-    section.append(el('p','Click a step to place the selected effect. Shift-click to erase a step.'));
-    function renderBank(){bank.replaceChildren();banks.banks.forEach((name,i)=>{
+    if(!kind){
+      const library=el('details'),title=el('summary','RANDOM PAD LIBRARY');library.append(title);
+      const list=el('div');list.className='master-controls';library.append(list);
+      let group='';
+      for(const f of banks.families){
+        if(group!==f.group){group=f.group;list.append(el('strong',group));}
+        const label=el('label'),check=el('input');check.type='checkbox';check.checked=enabled(f.key);
+        check.onchange=()=>{config.enabled[f.key]=check.checked;save();};
+        label.append(check,document.createTextNode(' '+f.name));list.append(label);
+      }
+      const random=el('button','RANDOM ENABLED PAD'),stack=el('button','RANDOM FX STACK'),reset=el('button','RESET PAD');
+      library.append(random,stack,reset);section.append(library);
+      const choose=a=>a[Math.floor(Math.random()*a.length)];
+      function randomize(id){
+        release();selected=id;b=Math.floor(id/32);
+        const base=macrosDefault[id];
+        macros[id]=base.map((v,i)=>id>=112&&i===7?Math.floor(Math.random()*4)/4:clamp(v+(Math.random()-.5)*.65));
+        if(!kind&&id>=96&&id<112){
+          let extra=0;for(let j=0;j<4;j++)if(enabled('stage'+(j+4))&&Math.random()<.5)extra|=1<<j;
+          if(id===96&&!extra)extra=1;
+          macros[id][2]=extra/15;
+        }
+        remember(id);renderBank();renderPads();renderMacros();
+      }
+      random.onclick=()=>{const ids=Array.from({length:128},(_,i)=>i).filter(id=>banks.familyKeys(id).every(enabled));if(ids.length)randomize(choose(ids));};
+      stack.onclick=()=>{
+        const bits=Array.from({length:8},(_,i)=>i).filter(i=>enabled('stage'+i));
+        if(!bits.length)return;
+        let mask=0;for(const i of bits)if(Math.random()<.65)mask|=1<<i;
+        if(!mask)mask=1<<choose(bits);
+        const id=96+(mask&15);randomize(id);macros[id][2]=(mask>>4)/15;remember(id);renderMacros();
+      };
+      reset.onclick=()=>{macros[selected]=macrosDefault[selected].slice();remember(selected);renderMacros();};
+    }
+    section.append(el('p','Click a step to place the selected effect. Shift-click to erase a step. Synth pads modulate the chosen track while held.'));
+    function renderBank(){bank.replaceChildren();(kind?banks.visualBanks:banks.banks).forEach((name,i)=>{
       const button=el('button',name);button.classList.toggle('active',i===b);
       button.onclick=()=>{release();b=i;selected=b*32;renderBank();renderPads();renderMacros();};bank.append(button);
     });}

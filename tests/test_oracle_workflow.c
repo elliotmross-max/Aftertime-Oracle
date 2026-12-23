@@ -25,6 +25,25 @@ int main(void){
   rack_set(r,"drum_release","4");assert(!r->track[2]->drum_held[4]);
   rack_set(r,"trig_1_3","4,65,20,2,75,90");rack_set(r,"quantize_clip","1");
   assert(r->track[2]->trig[1][3][2]==0&&r->track[2]->trig[1][3][0]==3);
+  /* Momentary synth pads target one track and release without altering the patch. */
+  float cutoff=r->track[0]->cutoff;
+  rack_set(r,"perf_audio","112,0.8,1,0.3,0.2,0.5,0.4,0.5,0");
+  for(int b=0;b<20;b++)rack_render_input(r,out,128,in,0);
+  assert(r->perf_synth_smooth[0][0]>.7f&&r->perf_synth_smooth[1][0]==0);
+  assert(r->track[0]->cutoff==cutoff);
+  rack_set(r,"perf_audio","-1");
+  for(int b=0;b<40;b++)rack_render_input(r,out,128,in,0);
+  assert(r->perf_synth_smooth[0][0]<.001f);
+  /* Filter and stack pads remain finite and differ on the same input. */
+  int16_t a[256],b[256];
+  for(int j=0;j<30;j++)rack_render_input(r,a,128,in,1);
+  rack_set(r,"perf_audio","64,0.5,1,0,0.2,0.1,0.5,0.5,0.8");
+  for(int j=0;j<30;j++)rack_render_input(r,a,128,in,1);
+  rack_set(r,"perf_audio","65,0.5,1,0,0.2,0.1,0.5,0.5,0.8");
+  for(int j=0;j<30;j++)rack_render_input(r,b,128,in,1);
+  assert(memcmp(a,b,sizeof(a))!=0);
+  rack_set(r,"perf_audio","104,0.5,0.8,0.3,0.4,0.5,0.4,0.5,0.8");
+  rack_render_input(r,b,128,in,1);rack_set(r,"perf_audio","-1");
   project_capture(r);project_apply(r);
   assert(r->track[2]->arp_mode==2&&fabsf(r->track[0]->groove-.65f)<.001f);
   char *state=malloc(1024*1024);assert(state);
