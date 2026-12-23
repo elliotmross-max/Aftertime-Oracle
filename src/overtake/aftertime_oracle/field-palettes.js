@@ -130,8 +130,12 @@
     return [a,b,mix(b,tint(c,24),.62),c,tint(mix(c,d,.55),-18),d,mix(d,e,.56),e];
   }
   const colors=presets.map(p=>expand(p[1]).map(rgbColor));
+  let morphColors=null,morphRevision=0,uploadedMorph=-1;
+  function setMorphPalette(value){morphColors=value;morphRevision++;}
+
   function rgbColor(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);}
   function fadeState(now){
+    if(morphColors)return {base:morphColors,b:morphColors,c:morphColors,phase:0,count:2,auto:false,amount:0,spread:0};
     return {base:colors[state.preset],b:colors[state.fadeB],c:colors[state.fadeC],
       phase:state.fade?fadeClock.tick(now,state.fadeAuto?state.fadeRate*colors.length:state.fadeSeconds):0,
       count:state.fadeAuto?colors.length:state.fadeCount,auto:state.fadeAuto,amount:state.fade?(window.aftertimeVideoMod?.value('palette_fade',state.fadeIntensity)??state.fadeIntensity):0,spread:window.aftertimeVideoMod?.value('palette_spread',state.fadeSpread)??state.fadeSpread};
@@ -186,7 +190,7 @@
         }`));
       gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('link');
       buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-      paletteWidth=1;while(paletteWidth<colors.length)paletteWidth*=2;
+      paletteWidth=1;while(paletteWidth<colors.length+1)paletteWidth*=2;
       paletteTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,paletteTexture);
       const data=new Uint8Array(paletteWidth*8*4);
       colors.forEach((palette,i)=>palette.forEach((color,k)=>{const n=(k*paletteWidth+i)*4;for(let c=0;c<3;c++)data[n+c]=Math.round(color[c]*255);data[n+3]=255;}));
@@ -199,8 +203,15 @@
   }
   let fallback,fc;
   function grade(ctx,w,h){
-    if(!state.lock||!state.strength)return;
+    if((!state.lock&&!morphColors)||!state.strength)return;
     const fade=fadeState(performance.now());init();
+    if(gl&&morphColors&&uploadedMorph!==morphRevision){
+      const data=new Uint8Array(8*4);
+      morphColors.forEach((c,i)=>{for(let j=0;j<3;j++)data[i*4+j]=Math.round(c[j]*255);data[i*4+3]=255;});
+      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,paletteTexture);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,colors.length,0,1,8,gl.RGBA,gl.UNSIGNED_BYTE,data);
+      uploadedMorph=morphRevision;
+    }
     if(gl)try{
       if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h;}
       gl.viewport(0,0,w,h);gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -208,7 +219,7 @@
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,paletteTexture);gl.uniform1i(gl.getUniformLocation(program,'paletteTex'),1);
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ctx.canvas);
-      for(const [name,value] of [['baseIndex',state.preset],['bIndex',state.fadeB],['cIndex',state.fadeC]])
+      for(const [name,value] of [['baseIndex',morphColors?colors.length:state.preset],['bIndex',state.fadeB],['cIndex',state.fadeC]])
         gl.uniform1f(gl.getUniformLocation(program,name),value);
       for(const [name,value] of [['amount',fade.amount],['phase',fade.phase],['spread',fade.spread],['count',fade.count],['strength',state.strength],['automatic',fade.auto?1:0],['dissolveType',state.dissolveType],['dissolveStrength',state.dissolveStrength],['dissolveWidth',state.dissolveWidth],['colorSpread',state.colorSpread],['palWidth',paletteWidth]])
         gl.uniform1f(gl.getUniformLocation(program,name),value);
@@ -311,5 +322,5 @@
     }
     fadeClock.reset();notify();
   }
-  window.aftertimePalettes={state,presets,draw,grade,mount,mountQuick,selectName,snapshot:()=>({...state}),restore};
+  window.aftertimePalettes={state,presets,colors,setMorphPalette,draw,grade,mount,mountQuick,selectName,snapshot:()=>({...state}),restore};
 })();

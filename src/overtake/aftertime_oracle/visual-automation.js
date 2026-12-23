@@ -112,7 +112,7 @@
     if(!root)return;
     root.innerHTML='<h3>Visual sequencer</h3><p class="source-note">Browser playback follows Move transport. Lock values per step or record a touch gesture over the loop.</p>'+
       '<div class="visual-seq-tools"><label><input data-follow type="checkbox"> FOLLOW MIDI LENGTH</label><select data-length aria-label="Visual loop length">'+[4,8,12,16,32,64].map(n=>'<option>'+n+'</option>').join('')+'</select>'+
-      '<label><input data-play type="checkbox"> PLAY AUTOMATION</label><button data-record>RECORD OFF</button><button data-clear>EXPLICIT CLEAR</button></div>'+
+      '<label><input data-play type="checkbox"> PLAY AUTOMATION</label><button data-record>RECORD OFF</button><button data-clear>CLEAR VISUAL AUTOMATION</button></div>'+
       '<div class="visual-seq-tools"><button data-prev>◀</button><span data-bank></span><button data-next>▶</button></div><div class="visual-step-grid" data-grid></div>'+
       '<div class="visual-seq-tools"><select data-key aria-label="Visual parameter"></select><input data-value type="range" min="0" max="1" step=".01" value=".5"><button data-lock>LOCK SELECTED STEP</button><button data-unlock>REMOVE STEP LOCKS</button></div>'+
       '<div class="visual-seq-tools"><button data-clear-touch>CLEAR TOUCH LOOP</button><button data-save>EXPORT AUTOMATION</button><label>IMPORT <input data-load type="file" accept="application/json"></label></div><small data-status></small>'+
@@ -144,5 +144,6 @@
     q('route').onclick=()=>{if(state.routes.length>=16)return;state.routes.push({from:q('from').value,to:q('to').value,depth:clamp(q('depth').value),lag:Math.max(.001,Math.min(2,Number(q('lag').value)/1000))});save();routes();};
     routes();refresh();
   }
-  window.aftertimeVisualAutomation={mount,attach,observe,tick,recordParam,clock:()=>({beat:absolute(performance.now())/4,bpm,running})};
+  function clear(){record=false;capturing.clear();state.locks={};state.gestures=[];releaseAll();save();refresh();}
+  window.aftertimeVisualAutomation={clear,mount,attach,observe,tick,recordParam,clock:()=>({beat:absolute(performance.now())/4,bpm,running})};
 })();

@@ -152,6 +152,12 @@
     }
   }
   const voiceKeys=['waveform','level','attack','decay','sustain','release','cutoff','resonance','vibrato','fifth','sub','drive','fm_depth','fm_ratio','pulse_width','noise','osc2_shape','osc2_interval','osc2_mix','osc2_width','filter_env','filter_decay','velocity','spread','table_mix','table_x','table_y','orbit_depth','orbit_rate','orbit_shape','spectral_mix','spectral_x','spectral_y','spectral_motion','spectral_rate'];
+  const impactNames=['Dry Room / Close','Dry Room / Driven','Industrial / Press','Industrial / Furnace',
+    'Alloy / Shards','Alloy / Cymbals','Heavy Circuit / Body','Heavy Circuit / Crush',
+    'Broken Radio / Static','Broken Radio / Burst','Cavern / Hollow','Cavern / Space',
+    'Digital Grit / Scatter','Digital Grit / Clip','Soft Machine / Brush','Soft Machine / Dust'];
+  // Keep the display indices aligned with the factory DSP bank.
+  impactNames.forEach((name,i)=>{kits[i][0]=name;});
   const kitKeys=['drum_level','drum_tune','drum_body','drum_air','drum_decay','drum_snap','drum_noise'];
   function read(key){try{return JSON.parse(localStorage.getItem(key)||'[]');}catch(_){return [];}}
   function save(key,item){const list=read(key);list.push(item);localStorage.setItem(key,JSON.stringify(list));}

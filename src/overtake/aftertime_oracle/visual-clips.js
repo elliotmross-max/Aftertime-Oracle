@@ -125,7 +125,7 @@
     root.innerHTML='<p class="source-note">Twelve visual clips store a scene and step automation. Select a slot to launch it. Arrange slots in the 16-position chain.</p>'+
       '<div class="visual-clip-grid" data-slots></div><div class="visual-seq-tools"><label>NAME <input data-name maxlength="32"></label>'+
       '<label>BARS <select data-bars><option>1</option><option>2</option><option>3</option><option>4</option></select></label>'+
-      '<button data-capture>CAPTURE CURRENT SCENE</button><button data-delete>DELETE SLOT</button><button data-record>RECORD CLIP OFF</button></div>'+
+      '<button data-capture>CAPTURE CURRENT SCENE</button><button data-delete>DELETE SLOT</button><button data-clear-locks>CLEAR CLIP AUTOMATION</button><button data-record>RECORD CLIP OFF</button></div>'+
       '<div class="visual-seq-tools"><label><input data-quant type="checkbox"> LAUNCH ON NEXT BAR</label>'+
       '<label>FADE BEATS <input data-fade type="range" min="0" max="4" step=".25"></label><button data-stop>STOP CLIPS</button></div>'+
       '<h4>Clip sequence</h4><div class="visual-clip-grid" data-arr></div><div class="visual-seq-tools"><button data-start>PLAY CHAIN</button>'+
@@ -138,6 +138,9 @@
     ui.bars.onchange=()=>{if(slots[selected]){slots[selected].bars=Number(ui.bars.value);save();refresh();}};
     q('capture').onclick=()=>{const old=slots[selected];slots[selected]={name:ui.name.value.trim()||'Clip '+(selected+1),bars:Number(ui.bars.value)||1,scene:validScene(adapter.capture()),locks:old?.locks||{}};save();refresh();};
     q('delete').onclick=()=>{if(slots[selected]&&confirm('Delete this visual clip?')){slots[selected]=null;if(active===selected)stop();save();refresh();}};
+    q('clear-locks').onclick=()=>{if(slots[selected]&&confirm('Clear automation from this clip? Its scene and name stay.')){
+      slots[selected].locks={};record=false;save();refresh();
+    }};
     ui.rec.onclick=()=>{if(active<0){if(!slots[selected])return;activate(selected,clock().beat);}record=!record;refresh();};
     q('stop').onclick=stop;q('start').onclick=start;
     q('save').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='stargate-clips.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};

@@ -42,31 +42,35 @@
     const external=sourceSelect.value==='device';find.hidden=!external;device.hidden=!external;
   }
   sourceSelect.onchange=sourceMode;sourceMode();
-  function closeMix(){
-    if(!mix)return;
-    mix.events?.close();mix.dest?.stream.getTracks().forEach(t=>t.stop());
-    mix.ctx?.close().catch(()=>{});mix=null;
+  function closeResource(resource){
+    if(!resource)return;
+    resource.events?.close();resource.dest?.stream.getTracks().forEach(t=>t.stop());
+    resource.ctx?.close().catch(()=>{});
   }
-  // Schwung's authenticated /stream-auto endpoint provides interleaved stereo PCM
-  // of the capture mix. The display server must be enabled on the Move.
-  async function schwungAudio(){
+  function closeMix(){closeResource(mix);mix=null;}
+  // The host mirror carries the whole capture mix before Move master volume.
+  // Monitoring is opt-in and uses the same PCM format as MP4 capture.
+  async function openSchwungAudio(monitor=false,onLost=()=>{}){
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC)throw Error('Audio context unavailable');
     const ctx=new AC({latencyHint:'interactive'}),dest=ctx.createMediaStreamDestination();
-    mix={ctx,dest,events:null};await ctx.resume();
+    const resource={ctx,dest,events:null};
+    const gain=monitor?ctx.createGain():null;
+    if(gain){gain.gain.value=0.7;gain.connect(ctx.destination);resource.gain=gain;}
+    try{await ctx.resume();}catch(e){closeResource(resource);throw e;}
     return new Promise((resolve,reject)=>{
-      const events=new EventSource('/stream-auto?v=2&audio=1');mix.events=events;
-      let received=false,next=0,expected=-1;
-      const fail=()=>{if(received)return;clearTimeout(timeout);closeMix();reject(Error('Schwung audio unavailable'));};
+      const events=new EventSource('/stream-auto?v=2&audio=1');resource.events=events;
+      let received=false,next=0,expected=-1,failed=false;
+      const fail=()=>{if(failed)return;failed=true;clearTimeout(timeout);closeResource(resource);
+        if(received)onLost();else reject(Error('Schwung audio unavailable'));};
       const timeout=setTimeout(fail,7000);
-      events.onerror=()=>{if(!received)fail();else if(recorder?.state==='recording'){
-        status.textContent='SCHWUNG STREAM LOST / RECORDING STOPPED';recorder.stop();
-      }};
+      events.onerror=fail;
       events.addEventListener('pcm',e=>{
-        let p;try{p=JSON.parse(e.data);}catch(_){return;}
-        const raw=atob(p.d||''),n=raw.length>>2,rate=Number(p.rate)||44100;
+        if(failed)return;
+        let p,raw;try{p=JSON.parse(e.data);raw=atob(p.d||'');}catch(_){return;}
+        const n=raw.length>>2,rate=Number(p.rate)||44100;
         if(!n||rate<8000||rate>192000)return;
-        if(!received){received=true;clearTimeout(timeout);resolve(dest.stream);}
+        if(!received){received=true;clearTimeout(timeout);resolve(resource);}
         const now=ctx.currentTime;
         if(expected>=0&&p.pos!==expected){
           const gap=p.pos-expected;next=gap>0&&gap<rate/2?next+gap/rate:0;
@@ -78,9 +82,42 @@
           let a=raw.charCodeAt(o)|(raw.charCodeAt(o+1)<<8),b=raw.charCodeAt(o+2)|(raw.charCodeAt(o+3)<<8);
           if(a&0x8000)a-=65536;if(b&0x8000)b-=65536;l[i]=a/32768;r[i]=b/32768;
         }
-        const player=ctx.createBufferSource();player.buffer=buffer;player.connect(dest);player.start(next);next+=n/rate;
+        const player=ctx.createBufferSource();player.buffer=buffer;player.connect(dest);
+        if(gain)player.connect(gain);player.start(next);next+=n/rate;
       });
     });
+  }
+  const output=document.getElementById('audio-output-mode'),level=document.getElementById('audio-monitor-level');
+  const monitorStatus=document.getElementById('audio-monitor-status');
+  let monitor=null,monitorRequest=0;
+  function stopMonitor(){monitorRequest++;closeResource(monitor);monitor=null;level.hidden=true;}
+  output?.addEventListener('change',async()=>{
+    stopMonitor();
+    if(output.value==='move'){monitorStatus.textContent='MOVE OUTPUT / BROWSER MONITOR OFF';return;}
+    const request=monitorRequest;
+    monitorStatus.textContent='CONNECTING / ENABLE MIRROR DISPLAY ON MOVE';
+    try{
+      const resource=await openSchwungAudio(true,()=>{
+        if(request!==monitorRequest)return;
+        stopMonitor();output.value='move';monitorStatus.textContent='MONITOR DISCONNECTED / CHECK MOVE LINK';
+      });
+      if(request!==monitorRequest){closeResource(resource);return;}
+      monitor=resource;level.hidden=false;monitor.gain.gain.value=Number(level.value);
+      monitorStatus.textContent=output.value==='browser'
+        ?'TURN MOVE MASTER VOLUME TO ZERO FOR BROWSER ONLY'
+        :'MOVE + BROWSER / NETWORK DELAY EXPECTED';
+    }catch(_){
+      if(request!==monitorRequest)return;
+      output.value='move';monitorStatus.textContent='NO AUDIO STREAM / ENABLE MIRROR DISPLAY AND CHECK MOVE LINK';
+    }
+  });
+  level?.addEventListener('input',()=>{if(monitor)monitor.gain.gain.setTargetAtTime(Number(level.value),monitor.ctx.currentTime,.02);});
+  window.addEventListener('pagehide',()=>{stopMonitor();closeMix();});
+  async function schwungAudio(){
+    mix=await openSchwungAudio(false,()=>{
+      if(recorder?.state==='recording'){status.textContent='SCHWUNG STREAM LOST / RECORDING STOPPED';recorder.stop();}
+    });
+    return mix.dest.stream;
   }
   find.addEventListener('click',async()=>{
     if(!navigator.mediaDevices?.getUserMedia){status.textContent='AUDIO INPUT REQUIRES LOCALHOST. START THE INCLUDED AFTERTIME RELAY.';return;}

@@ -68,8 +68,8 @@
   }
   window.addEventListener('resize',fitField);
   const shares={mini:0,compact:.36,balanced:.60,large:.73,hidden:0};
-  let size='balanced';
-  try{const saved=localStorage.getItem('aftertime-preview-size');if(saved in shares&&saved!=='mini')size=saved;}catch(_){}
+  let size='mini';
+  try{const saved=localStorage.getItem('aftertime-preview-size-v2');if(saved in shares)size=saved;}catch(_){}
   const field=dock.querySelector('.canvas-wrap'),topbar=studio.querySelector('.topbar');
   const miniHost=document.createElement('div');miniHost.className='mini-aperture';miniHost.hidden=true;
   miniHost.setAttribute('aria-label','Mini Stargate preview');topbar.append(miniHost);
@@ -79,6 +79,12 @@
   const enlarge=document.createElement('button');enlarge.type='button';enlarge.textContent='LARGER PREVIEW';
   enlarge.onclick=()=>{size='balanced';apply();};
   miniQuick.append(enlarge);
+  const monitorActions=document.createElement('div');monitorActions.className='monitor-actions';
+  for(const [label,id] of [['FULL SCREEN','preview-fullscreen'],['POP OUT','preview-popout']]){
+    const button=document.createElement('button');button.type='button';button.textContent=label;
+    button.onclick=()=>document.getElementById(id)?.click();monitorActions.append(button);
+  }
+  topbar.append(monitorActions);
   const pin=document.getElementById('pin-preview');
   if(pin){const fresh=pin.cloneNode(true);pin.replaceWith(fresh);fresh.onclick=()=>{size=size==='hidden'?'balanced':'hidden';apply();};}
   function apply(){
@@ -86,7 +92,7 @@
     miniHost.hidden=size!=='mini';miniQuick.hidden=size!=='mini';
     if(size==='mini'){
       caption.hidden=true;
-      if(quickNav)miniQuick.append(quickNav);
+      if(quickNav)document.getElementById('page-video')?.prepend(quickNav);
       if(touchQuick)miniQuick.append(touchQuick);
       miniQuick.append(fieldSettings);
     }else{
@@ -98,12 +104,48 @@
     if(size==='mini')miniHost.append(field);
     else if(field.parentElement!==dock)dock.prepend(field);
     topbar.classList.toggle('has-mini-preview',size==='mini');
+    monitorActions.hidden=size!=='mini';
     area.style.setProperty('--share',shares[size]*100+'%');
     area.style.setProperty('--share-factor',String(shares[size]||.55));
     select.value=size;
     const button=document.getElementById('pin-preview');
     if(button){button.textContent=size==='hidden'?'SHOW PREVIEW':'HIDE PREVIEW';button.setAttribute('aria-pressed',String(size!=='hidden'));}
-    try{localStorage.setItem('aftertime-preview-size',size);}catch(_){}
+    try{localStorage.setItem('aftertime-preview-size-v2',size);}catch(_){}
   }
   select.onchange=()=>{size=select.value;apply();};apply();
+
+  // Preset and bus controls belong to the device workspace, leaving the
+  // track selector and navigation visible without horizontal overflow.
+  const rackTools=document.createElement('section');rackTools.className='rack-device-tools';
+  const card=panel.querySelector('.controls-card'),rack=bar.querySelector('.rack-controls');
+  for(const selector of ['#synth-preset','#kit-row','#drum-bus-panel']){
+    const node=selector==='#synth-preset'?document.querySelector(selector)?.closest('.preset-row'):document.querySelector(selector);
+    if(node)rackTools.append(node);
+  }
+  if(card&&rackTools.childElementCount)card.prepend(rackTools);
+  if(rack)rack.setAttribute('aria-label','Instrument tracks');
+  // Device-style pages keep large routing panels within the available workspace.
+  function bankDevice(host,entries,label){
+    if(!host)return;
+    const nav=document.createElement('nav');nav.className='device-bank-nav';nav.setAttribute('aria-label',label);
+    const content=document.createElement('div');content.className='device-bank-content';
+    const panels=[];
+    for(const [name,node] of entries){
+      if(!node)continue;
+      const section=document.createElement('section');section.className='device-bank-panel';section.append(node);
+      const button=document.createElement('button');button.type='button';button.textContent=name;
+      const activate=()=>panels.forEach(([b,p])=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));p.hidden=b!==button;});
+      button.onclick=activate;panels.push([button,section]);nav.append(button);content.append(section);
+    }
+    host.prepend(nav,content);
+    if(panels.length)panels[0][0].click();
+  }
+  const master=document.querySelector('.master-fx-panel');
+  if(master){
+    const title=master.querySelector(':scope > h3');title?.remove();
+    bankDevice(master,[['MASTER FX',master.querySelector('#master-fx')],['TRACK INSERTS',master.querySelector('#track-inserts')],['RETURNS',master.querySelector('#oracle-returns')]],'Audio effect sections');
+    master.classList.add('banked-device');master.open=true;
+  }
+  const matrix=document.getElementById('page-matrix');
+  if(matrix)bankDevice(matrix,[['MASTER MOD',matrix.querySelector('#master-mod')],['SIDECHAIN',matrix.querySelector('#sidechain-panel')],['VIDEO ROUTING',matrix.querySelector('#video-mod-matrix')]],'Modulation sections');
 })();

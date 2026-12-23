@@ -1,8 +1,53 @@
 # AFTERTIME ORACLE
 ## Performance manual
-Moongriffin · Version 0.19.0 · Ableton Move / Schwung Overtake
+Moongriffin · Version 0.19.1 · Ableton Move / Schwung Overtake
 
 AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based visual instrument. Each track can be a polyphonic synth or a drum machine. The Move provides pads, steps, encoders and transport. Remote Studio provides detailed editors, visual performance and capture.
+
+## Start here · your first ten minutes
+1. Connect Move to your network and open the Schwung Manager. Select Remote UI, then Tools and AFTERTIME ORACLE. If requested, complete the host sign-in on Move. Keep the Move and browser connected.
+2. Start with a new project from Project. The initial rack has two synths and two drums. Select Track 1, then open Synth and choose a named section such as Oscillators or Filter. Turn a control and play a pad to hear the change.
+3. Open Patches or the preset selector. Browse names silently, select one and press Load Preset. Select Track 3, choose a kit and press Load Kit. Play the lower drum pads. Adjust track levels in Mixer if needed.
+4. Open Sequencer and select the track you want to edit. Choose notes on the keyboard, then tap a step. On a drum track select a pad and tap steps. Press Play All and watch the playhead. Change Lane Length on one track to hear the loops drift.
+5. Open Stargate. Choose a World and Color Palette, then drag in the preview with a touch effect selected. Keep the preview visible using View Settings. Change visual sections using their names.
+6. Open Morph to blend sounds or visual scenes. Fill the instrument bank from factory or capture your own settings, then drag the XY surface. Play a note or start the sequence to hear the blend.
+7. Save the project in Project. For a video, select Schwung Live Mix in the capture controls, enable Mirror Display on Move, and press Record MP4. Stop Recording and choose Save File or Download. Check a short test file before a long performance.
+
+## Move walkthrough · playing and navigation
+1. Enter Overtake through Schwung with Shift + Volume + Jog click. Use the same host combination to leave. Volume alone is reserved for output volume. The System section also provides Exit to Move.
+2. Select one of the four track buttons. Click the jog to open Sections, turn to highlight a section and click to enter. Turn the jog to move through pages. Back returns to the previous view.
+3. Open Mixer to see meters. Encoders 1–4 adjust the four levels. Hold a track button and turn an encoder for that track’s level. Use the mixer’s mute controls to isolate a track.
+4. Open Sound for the selected instrument. Synth pages group oscillators, filter, amplitude, modulation, spectral and wavetable controls. Drum pages provide pad, kit, wave, fold and bus editing. Each page maps up to eight encoders.
+5. Open Sequencer or Play. For a synth, use pads to choose notes and tap steps to place them. Hold a step and tap pads to edit its notes. For drums, select a pad and toggle its steps. The bottom row follows the selected lane.
+6. Press Play to run all tracks. Record arms parameter locks. Turn an encoder during playback, or hold a step while turning it. Watch the step indicator and parameter readouts. Press Record again to disarm.
+7. Use Sequence Settings to change the selected lane length. Shift + Step 5 opens tempo and Shift + Step 6 toggles the metronome. Shift + Step 9 opens key layout. Shift + Step 12 generates a sound. The host retains its own global shortcuts outside Overtake.
+
+## Move walkthrough · morph and clear
+1. Select a synth or drum track, open Sound and choose Morph. Encoder 1 moves X and encoder 2 moves Y. Encoder 3 selects a slot and encoder 4 selects Capture, Recall or Factory.
+2. Choose Capture and click the jog to store the current sound in the selected slot. Choose Factory and click to populate that slot from a spread of factory presets. Repeat for other slots. Recall moves to that slot’s corner.
+3. Move X or Y to blend the available snapshots. Save the project to retain the track’s morph bank. Morphing changes the sound and its inserts while keeping notes and locks.
+4. To clear recorded locks, hold Shift and press Delete. Turn the jog to choose Synth, Drums, Stargate or All Track Locks. Click to review, then click again to clear. Back cancels. Save before clearing important work.
+
+## Remote Studio walkthrough · sounds and sequences
+1. Select a track using the rack at the top. Use its instrument selector to change between synth and drums. Select the named editor section for the controls you need.
+2. In Synth, open oscillator and wavetable sections. Choose a source and adjust its blend. Open Spectral to draw or import an image, then move the scan controls while playing a note. Use Filter and Amplitude to shape the result.
+3. For drums, select a pad and open its sound controls. Use the category browser to choose a kick, snare, hat or percussion sound. Press the load or apply button explicitly. Shape it with waves, fold and pad controls. Drum Bus provides EQ, saturation, compression and output.
+4. In Sequencer choose the lane length, add notes or drum hits, then press Play All. Enable Record Locks and move a supported control during playback. Turn recording off before editing other settings.
+5. Clear Track Automation removes locks on the focused synth or drum lane while retaining notes. Clear Stargate Automation removes native visual locks and browser visual automation. Clip locks have their own Clear Clip Automation button. Confirm the scope before clearing.
+6. Open Master FX for shared effects and Track Inserts for the four serial slots per track. Raise an individual send and return gradually. Open Mod Matrix to assign a source, destination and depth, or Sidechain to follow a drum or track.
+
+## Remote Studio walkthrough · morph
+1. Select the instrument track you want to edit and open Morph. Fill 8 From Factory creates a spread of snapshots for that instrument type. Alternatively select a factory sound and Load Selected into a slot, or Capture Current.
+2. Drag the instrument XY surface or tap a numbered point. Arrow keys move the focused surface. The nearest snapshot supplies discrete choices such as waveform or effect type. Continuous controls blend between snapshots.
+3. For visuals, capture scenes into the Stargate slots. Change the world, palette or effects between captures. Drag the visual surface to blend values and palette colors. The nearest scene selects the world and media with a short crossfade.
+4. Release Morph returns control to the current scene settings. Visual slots are stored in this browser. Imported media references work during the current session and need to be captured again after reopening. Instrument banks are saved with the Move project.
+
+## Remote Studio walkthrough · audio and capture
+1. Open Audio Output. Move Only keeps browser monitoring off. Move + Browser plays the Schwung stream on both devices. Browser requires turning the physical Move master volume down to zero for silent hardware output.
+2. Enable Mirror Display in Schwung and keep the Manager session authenticated. The stream contains the complete captured mix before the hardware volume. Network monitoring can lag. This control does not independently mute stock Move tracks.
+3. Choose File Deck to play an audio file locally. Set A and B and enable Loop for a repeating excerpt. Select File Deck as the capture source to include its audio.
+4. In the capture controls choose Save Still for a PNG. For video choose Schwung Live Mix, Computer Audio Input or File Deck. Press Record MP4, perform, then Stop Recording and save. Browser encoding and permissions determine availability.
+5. If the embedded frame blocks saving, use Schwung’s Pop out control. The browser or operating system chooses the download location. For USB input, use a secure context and grant audio permission.
 
 ## Install and open
 Install the aftertime-oracle module through Schwung Manager’s Overtake module installer, or use the supplied module tarball with the installer for your Schwung version. The archive contains the aftertime-oracle directory. Keep a backup of your existing module and projects before replacing it. Select AFTERTIME ORACLE in Overtake. Shift + Volume + Jog click enters or exits Overtake through Schwung. Volume alone remains a volume control.
@@ -14,11 +59,11 @@ Click the jog wheel on Move to open the sections. Turn to choose a section and c
 
 ## Move sections
 Tracks selects one of the four instruments. Mixer gives track levels and mutes. Patches opens the sound browser. Sound contains oscillator, filter, amplitude, modulation, spectral and wavetable pages for synths, or drum, sound browser, waves, fold, kit, bank and bus pages for drums. Sequencer contains playing and sequence settings. Visuals controls the shared visual parameters. Effects contains master processing, modulation and track inserts. System contains layout, project, settings and exit.
-Page availability depends on the selected instrument. Use the jog menu to reach the pages instead of treating the 16 steps as a page selector. Shift + Step 1 opens Project, Shift + 5 opens tempo, Shift + 6 toggles the metronome, Shift + 8 toggles drum pitch mode, Shift + 9 opens key layout, and Shift + 10 toggles full velocity. Other Shift shortcuts remain available to the host or unassigned.
+Page availability depends on the selected instrument. Use the jog menu to reach the pages instead of treating the 16 steps as a page selector. Shift + Step 1 opens Project, Shift + 5 opens tempo, Shift + 6 toggles the metronome, Shift + 8 toggles drum pitch mode, Shift + 9 opens key layout, and Shift + 10 toggles full velocity. Shift + Step 12 generates a new sound for the selected track. Shift + Delete opens Clear Automation. Turn the jog to choose the scope, click once to review and click again to confirm. Back cancels. Other Shift shortcuts remain available to the host or unassigned.
 
 ## Playing and keyboard layouts
 In Play, the 32 pads play the selected instrument. For synths choose Key Layout and select Chromatic, In Key, fourths or another available layout. Set the root and scale there. C is the starting root. Up and Down change octave. Layout changes affect played notes and leave existing recorded notes intact.
-For drums, the lower 16 pads select and play the current bank. Up and Down change banks. The upper pads can play the selected drum at pitches when the pitch layout is enabled. Each drum can have an independent pitch pattern. The drum grid is arranged with kicks toward the bottom. Sound Browser lets you select a category and audition a sound before applying it.
+For drums, the lower 16 pads select and play the current bank. Up and Down change banks. The upper pads can play the selected drum at pitches when the pitch layout is enabled. Each drum can have an independent pitch pattern. The drum grid is arranged with kicks toward the bottom. Sound Browser lets you select a category and sound. Click the jog to apply it, then tap the pad to hear it.
 
 ## Enter notes and steps
 Select a track, then open Sequencer. Choose a step length with the sequence length control. For a synth, choose notes on the pads and tap a step to place them. Hold a step and tap pads to add or remove notes from that step. The step row shows the current pattern and play position. For drums, tap the sound you want to edit, then toggle its steps. Selecting another sound changes the displayed steps.
@@ -45,10 +90,10 @@ The Drum Waves page selects source waves and scan position. Drum Fold has drive,
 
 ## Drum processing and custom samples
 Drum Bus provides low and high EQ, saturation, compression and output. Adjust output after adding drive or compression. Factory kits include bus settings and selected track inserts. Save User Kit to retain the pad settings, wavefold bank, bus and insert stack in the browser.
-For a sample-based pad, use the sample import controls when available and choose a compatible WAV from your device. The Move-side sample library is separate from browser media. Imported samples remain associated with their pad and project. Keep the original files available when moving projects between devices.
+This build’s drum browser selects synthesized voices. Browser media imports for Stargate and File Deck remain on the browser device. A general Move sample-library browser for drum pads is not included in this build.
 
 ## Presets and audition
-Choose a synth preset or drum kit in Patches or Remote Studio. Selecting an item auditions the factory sound where preview is available. Use Load Preset or Load Kit to commit. For an individual drum, choose a category and sound, audition, then apply it to the selected pad. Save User Preset and Save User Kit store browser presets locally. Factory presets can include serial track effects and drum-bus processing. User presets saved in the browser include their current insert configuration when available.
+Choose a synth preset or drum kit in Patches or Remote Studio. Browsing a name stays silent. Select a name and press Load Preset or Load Kit to apply it. On Move, click the jog wheel to load the highlighted item. Use Load Preset or Load Kit to commit. For an individual drum, choose a category and sound, then apply it to the selected pad. Play the pad to hear it. Save User Preset and Save User Kit store browser presets locally. Factory presets can include serial track effects and drum-bus processing. User presets saved in the browser include their current insert configuration when available.
 Generate Sound creates a new sound on the selected track. Randomize Kit generates a kit, while the kick variation and pad mutation controls change selected aspects of a drum kit. Save a useful result before generating again.
 
 ## Mixer and inserts
@@ -64,7 +109,7 @@ Open Mod Matrix or Mod Routes to assign a source and destination, depth and pola
 A route changes a target around its base value. If the target seems stuck, check the source level, depth and any active step locks. Disable a route to compare the unmodulated sound. MIDI mapping is available for supported video controls in the mapping panel.
 
 ## Remote Studio layout
-The top bar contains preview size, help and the optional Info view. Toggle Info and hover a control to read its explanation. Select Synth, Sequencer, Stargate, Mod Matrix, Scope, Master FX or Project to open a section. Synth subsections mirror the Move’s parameter banks. The preview stays pinned while the lower parameter area scrolls.
+The top bar contains preview size, help and the optional Info view. Toggle Info and hover a control to read its explanation. Select Play, File Deck, Synth, Sequencer, Stargate, Morph, Mod Matrix, Scope, Master FX or Project to open a section. Synth subsections mirror the Move’s parameter banks. The preview stays pinned while the lower parameter area scrolls.
 Open Field Settings and View Settings for fullscreen and pop-out controls. Pop-out may require Schwung’s own Pop out button if the interface is embedded. Use the browser’s normal window controls to return. On smaller screens choose a comfortable preview size and use the named sections to navigate.
 
 ## Stargate worlds

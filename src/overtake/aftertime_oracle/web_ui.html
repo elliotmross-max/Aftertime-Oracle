@@ -13,7 +13,12 @@
   <main class="studio">
     <header class="topbar">
       <div class="brand"><span class="sigil">◉</span><div><p>AFTERTIME FIELD EQUIPMENT · SERIES 01</p><h1>AFTERTIME <i>ORACLE</i></h1></div></div>
-      <div class="header-actions"><button id="info-toggle" type="button" aria-pressed="false">INFO OFF</button><button id="global-play" type="button">PLAY ALL</button><button id="pin-preview" type="button" aria-pressed="true">FIXED PREVIEW</button><div class="link-state"><b></b><span id="link-state">AWAITING INSTRUMENT LINK</span></div></div>
+      <div class="header-actions"><button id="info-toggle" type="button" aria-pressed="false">INFO OFF</button><button id="global-play" type="button">PLAY ALL</button><button id="pin-preview" type="button" aria-pressed="true">FIXED PREVIEW</button><details class="audio-output-settings"><summary>AUDIO OUTPUT</summary>
+        <label>ROUTE <select id="audio-output-mode"><option value="move">MOVE ONLY</option><option value="both">MOVE + BROWSER</option><option value="browser">BROWSER / MOVE VOLUME DOWN</option></select></label>
+        <label>MONITOR LEVEL <input id="audio-monitor-level" type="range" min="0" max="1" step=".01" value=".7" hidden></label>
+        <small id="audio-monitor-status" role="status">MOVE OUTPUT / BROWSER MONITOR OFF</small>
+        <small>Enable Mirror Display in Schwung. Browser monitoring receives the entire Schwung capture mix. For browser-only listening, turn the physical Move master volume to zero.</small>
+      </details><div class="link-state"><b></b><span id="link-state">AWAITING INSTRUMENT LINK</span></div></div>
     </header>
     <section class="hero">
       <div class="hero-copy"><p class="eyebrow">RESTRICTED INTERFACE · FIELD 01</p><h2>Signal<br><em>console.</em></h2><p>Control sound, images, and time.</p>
@@ -37,7 +42,7 @@
           <h3>Project</h3><p id="project-status" class="source-note">Waiting for Move</p>
           <div class="seq-toolbar"><button class="button" id="project-new">NEW PROJECT</button><button class="button secondary" id="project-load">LOAD LAST</button><button class="button secondary" id="project-save">SAVE</button></div>
         </section>
-        <section class="rack-controls" aria-label="Instrument tracks"><h3>Instrument rack</h3><div id="rack-tracks" class="track-tabs"></div><div class="rack-options"><label>INSTRUMENT <select id="rack-mode"><option value="0">SYNTH</option><option value="1">DRUMS</option></select></label><label id="drum-engine-label" hidden>DRUM ENGINE <select id="drum-engine"><option value="0">CIRCUIT</option><option value="1">MODAL</option><option value="2">WAVETABLE</option></select></label><button id="generate-sound" type="button">GENERATE SOUND</button><label>LEVEL <input id="rack-gain" type="range" min="0" max="1" step=".01"></label><button id="rack-mute">MUTE</button></div><div id="rack-drumpads" class="track-tabs" hidden></div></section>
+        <section class="rack-controls" aria-label="Instrument tracks"><h3>Instrument rack</h3><div id="rack-tracks" class="track-tabs"></div><div class="rack-options"><label>INSTRUMENT <select id="rack-mode"><option value="0">SYNTH</option><option value="1">DRUMS</option></select></label><label id="drum-engine-label" hidden>DRUM ENGINE <select id="drum-engine"><option value="0">CIRCUIT</option><option value="1">MODAL</option><option value="2">WAVETABLE</option><option value="3">NOISE BURST</option><option value="4">FM MEMBRANE</option><option value="5">RING METAL</option><option value="6">GRAIN CLOUD</option><option value="7">PULSE TRAIN</option><option value="8">IMPACT / NOISE</option></select></label><button id="generate-sound" type="button">GENERATE SOUND</button><label>LEVEL <input id="rack-gain" type="range" min="0" max="1" step=".01"></label><button id="rack-mute">MUTE</button></div><div id="rack-drumpads" class="track-tabs" hidden></div></section>
         <nav class="studio-pages" aria-label="Studio pages"><button data-jump="rack">RACK</button><button data-page="play" class="active">PLAY</button><button data-page="synth">SYNTH</button><button data-page="sequence">SEQUENCER</button><button data-page="video">VIDEO</button><button data-page="scope">SCOPE</button><button data-jump="fx">MASTER FX</button></nav>
         <div class="studio-page" id="page-play"><div class="octave-control"><button data-octave="-1">OCT −</button><output id="octave-readout">OCT 0</output><button data-octave="1">OCT +</button><span>SELECT A PAD LAYOUT</span></div><div class="keyboard" id="keyboard" aria-label="Four rows of eight chromatic notes, C3 to G5"></div><p class="source-note">Pads follow the Move grid from bottom-left to top-right. Hold a pad to play; use OCT − / + to transpose.</p></div>
         <div class="studio-page" id="page-synth" hidden>
@@ -121,7 +126,7 @@
   <script src="./video-mod-matrix.js"></script><script src="./sidechain.js"></script><script src="./track-inserts.js"></script><script src="./oracle-returns-ui.js"></script>
   <script src="./boot-identity.js"></script><script src="./boot-effects.js"></script>
   <script src="./stargate-pages.js"></script>
-  <script src="./remote-studio.js"></script>
+  <script src="./morph-studio.js"></script><script src="./remote-studio.js"></script>
   <script src="./workspace-layout.js"></script><script src="./info-view.js"></script>
 </body>
 </html>
