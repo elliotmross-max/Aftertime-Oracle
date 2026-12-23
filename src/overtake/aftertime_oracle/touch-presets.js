@@ -1,6 +1,9 @@
 (() => {
   'use strict';
   const presets=[
+    ['Burning Film','CIRCLE','OUTWARD','SCREEN','THERMAL','NONE',.65,.85,.7],
+    ['Cold Fracture','SHARD','OUTWARD','SCREEN','ICE SIGNAL','NONE',.6,.8,.65],
+    ['Ink Exposure','CIRCLE','OUTWARD','NORMAL','UV','NONE',.7,.8,.7],
     ['Quartz Garden','CRYSTAL GROWTH','RISE','SCREEN','ICE SIGNAL','TRAIL',.65,.8,.65],
     ['Event Horizon','WORMHOLE','VORTEX','ADD','UV','CHROMATIC',.7,.8,.8],
     ['Radar Bloom','RADAR','PULSE','SCREEN','ICE SIGNAL','NONE',.6,.7,.45],
@@ -19,7 +22,7 @@
   function apply(p){
     const t=window.aftertimeTouch,a=window.aftertimeActions;if(!t||!a)return;
     const [name,shape,motion,blend,colors,bleed,size,power,decay]=p;
-    const action=a.modes.indexOf(name==='Lightning Lace'?'LIGHTNING':name==='Liquid Echo'?'WAVES':name==='Ink Garden'?'SMOKE':name==='Ember Shards'?'FIRE':name==='Event Horizon'?'PORTAL':name==='Signal Lattice'?'GLITCH':name==='Solar Corona'?'BURST':name==='Glass Fracture'?'ROCKFALL':name==='Plasma Coil'?'SPELL':name==='Alien Spores'?'SMOKE':name==='Glyph Engine'?'SPELL':name==='Shock Aperture'?'SHOCK RING':name==='Radar Bloom'?'PORTAL':'BURST');
+    const action=a.modes.indexOf(name==='Burning Film'?'BURN DISSOLVE':name==='Cold Fracture'?'FROST DISSOLVE':name==='Ink Exposure'?'INK DISSOLVE':name==='Lightning Lace'?'LIGHTNING':name==='Liquid Echo'?'WAVES':name==='Ink Garden'?'SMOKE':name==='Ember Shards'?'FIRE':name==='Event Horizon'?'PORTAL':name==='Signal Lattice'?'GLITCH':name==='Solar Corona'?'BURST':name==='Glass Fracture'?'ROCKFALL':name==='Plasma Coil'?'SPELL':name==='Alien Spores'?'SMOKE':name==='Glyph Engine'?'SPELL':name==='Shock Aperture'?'SHOCK RING':name==='Radar Bloom'?'PORTAL':'BURST');
     t.configure({mode:13+Math.max(0,action),radius:size,strength:power,decay,action:{shape,motion:motion==='RICHOCHET'?'RICOCHET':motion,blend,colors,bleed,size,power,decay}});
     notify(name);
   }

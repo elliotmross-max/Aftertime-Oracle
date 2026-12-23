@@ -36,7 +36,7 @@
         <p class="source-note" id="source-note">Images and videos are loaded locally in your browser.</p>
       </div>
         <div class="controls-card"><div class="section-title"><div><p class="eyebrow">CONTROL ARRAY / 02</p><h3>Interrogate the signal</h3></div><div class="section-actions"><span class="move-tag" id="musical-state">MIDI / WAITING</span><a class="button secondary" id="capture-view" target="_blank" rel="opener">16:9 RECORD VIEW</a><a class="button secondary" href="./manual.html" target="_blank" rel="noopener">FIELD MANUAL</a></div></div>
-        <section class="capture-tools"><button class="button secondary" id="still-capture">SAVE STILL</button><select id="capture-audio-source" aria-label="Recording audio source"><option value="schwung">SCHWUNG LIVE MIX</option><option value="device">COMPUTER AUDIO INPUT</option><option value="deck">FILE DECK</option></select><button class="button secondary" id="audio-input">FIND AUDIO INPUT</button><select id="audio-device" aria-label="Recording audio input"><option value="">SELECT AUDIO INPUT</option></select><label><input type="checkbox" id="capture-stems"> INCLUDE SEPARATE VIDEO + WAV ZIP</label><button class="button" id="record-toggle">RECORD MP4</button><span id="capture-status" role="status">1920 × 1080 / PNG OR MP4</span></section>
+        <section class="capture-tools"><button class="button secondary" id="still-capture">SAVE STILL</button><select id="capture-audio-source" aria-label="Recording audio source"><option value="schwung">SCHWUNG LIVE MIX</option><option value="device">COMPUTER AUDIO INPUT</option><option value="deck">FILE DECK</option><option value="location">LOCATION AMBIENCE</option></select><button class="button secondary" id="audio-input">FIND AUDIO INPUT</button><select id="audio-device" aria-label="Recording audio input"><option value="">SELECT AUDIO INPUT</option></select><label><input type="checkbox" id="capture-stems"> INCLUDE SEPARATE VIDEO + WAV ZIP</label><button class="button" id="record-toggle">RECORD MP4</button><span id="capture-status" role="status">1920 × 1080 / PNG OR MP4</span></section>
         <details class="master-fx-panel"><summary>MASTER AUDIO FX / FILTER + ECHO + SPACE</summary><div id="master-fx"></div><div id="track-inserts"></div><h3>Oracle send effects</h3><div id="oracle-returns"></div></details>
         <section class="rack-controls" id="project-controls" aria-label="Project controls">
           <h3>Project</h3><p id="project-status" class="source-note">Waiting for Move</p>
@@ -109,6 +109,8 @@
   <script src="./modulation.js"></script>
   <script src="./browser-performance-audio.js"></script><script src="./capture-zip.js"></script><script src="./capture.js"></script><script src="./file-deck.js"></script>
   <script src="./text-overlay.js"></script>
+  <script src="./gesture-matrix.js"></script>
+  <script src="./dissolve-touch.js"></script>
   <script src="./field-action-fx.js"></script>
   <script src="./field-touch.js"></script>
   <script src="./touch-presets.js"></script>
@@ -120,7 +122,7 @@
   <script src="./synth-editor.js"></script>
   <script src="./spectral-editor.js"></script>
   <script src="./world-locations.js"></script>
-  <script src="./earth-coastlines.js"></script><script src="./flight-console.js"></script><script src="./move-mirror.js"></script>
+  <script src="./earth-coastlines.js"></script><script src="./exploration-world.js"></script><script src="./vehicle-console.js"></script><script src="./travel-creatures.js"></script><script src="./travel-aquatic.js"></script><script src="./map-explorer.js"></script><script src="./location-audio.js"></script><script src="./flight-console.js"></script><script src="./move-mirror.js"></script>
   <script src="./time-travel.js"></script><script src="./startup-library.js"></script>
   <script src="./visual-automation.js"></script>
   <script src="./clip-follow.js"></script><script src="./field-transition.js"></script>

@@ -2031,6 +2031,15 @@ static void factory_synth_apply(aftertime_state_t *t,unsigned index){
         snprintf(value,sizeof(value),"%.6f",(double)factory_synth[index][k]);
         core_set_param(t,factory_synth_keys[k],value);
     }
+    memset(t->lfo,0,sizeof(t->lfo));
+    if(index>=116u){
+        const float *q=factory_profile[index-116u];
+        t->spectral.mix=q[0];t->spectral.x=q[1];t->spectral.y=q[2];
+        t->spectral.motion=q[3];t->spectral.rate=q[4];
+        t->lfo[0]=(lfo_t){.rate=q[5],.depth=q[6],.target=(int)q[7],.shape=(int)q[8],.sync=(int)q[9]};
+        t->rev++;
+        return;
+    }
     /* Factory patches blend the oscillator, AKWF surface and partial frames. */
     t->extra[16]=.12f+(float)(index%7)*.105f;
     t->extra[17]=(float)((index*5)%8)/7.0f;

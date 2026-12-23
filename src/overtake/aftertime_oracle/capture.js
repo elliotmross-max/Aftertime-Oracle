@@ -151,7 +151,10 @@
     }
     let video,combined;starting=true;
     try{
-      if(sourceSelect.value==='deck'){
+      if(sourceSelect.value==='location'){
+        stream=window.aftertimeLocationAudio?.stream();
+        if(!stream){status.textContent='PLAY LOCATION AMBIENCE FIRST';return;}
+      }else if(sourceSelect.value==='deck'){
         stream=window.aftertimeFileDeck?.stream();
         if(!stream){status.textContent='PLAY A FILE IN THE FILE DECK FIRST';return;}
       }else if(sourceSelect.value==='schwung'){

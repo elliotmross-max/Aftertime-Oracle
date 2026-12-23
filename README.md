@@ -4,11 +4,11 @@ An audiovisual performance instrument for Ableton Move and Schwung, by Moongriff
 
 Four independent synth or drum tracks meet Stargate’s visual clips, modulation and browser-based capture.
 
-## Test build 0.20.1
+## Test build 0.20.2
 
-[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.1.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.1.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
+[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.2.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.2.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
 
-[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.1.tar.gz) follows the final Move mix on compatible Schwung builds.
+[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.2.tar.gz) follows the final Move mix on compatible Schwung builds.
 
 Install with the Overtake installer for your Schwung version. Back up existing projects and the previous module first. The manual covers setup, controls and recording requirements.
 

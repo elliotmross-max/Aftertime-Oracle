@@ -1,6 +1,6 @@
 # AFTERTIME ORACLE
 ## Performance manual
-Moongriffin · Version 0.20.1 · Ableton Move / Schwung Overtake
+Moongriffin · Version 0.20.2 · Ableton Move / Schwung Overtake
 
 AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based visual instrument. Each track can be a polyphonic synth or a drum machine. The Move provides pads, steps, encoders and transport. Remote Studio provides detailed editors, visual performance and capture.
 
@@ -95,7 +95,7 @@ The Drum Waves page selects source waves and scan position. Drum Fold has drive,
 
 ## Drum processing and custom samples
 Drum Bus provides low and high EQ, saturation, compression and output. Adjust output after adding drive or compression. Factory kits include bus settings and selected track inserts. Save User Kit to retain the pad settings, wavefold bank, bus and insert stack in the browser.
-This build’s drum browser selects synthesized voices. Browser media imports for Stargate and File Deck remain on the browser device. A general Move sample-library browser for drum pads is not included in this build.
+The drum browser selects synthesized voices. Travel / Location Sound can transfer a short WAV to a selected Move drum pad through the optional localhost SSH relay. Browser media imports for Stargate and File Deck remain on the browser device.
 
 ## Presets and audition
 Choose a synth preset or drum kit in Patches or Remote Studio. Browsing a name stays silent. Select a name and press Load Preset or Load Kit to apply it. On Move, click the jog wheel to load the highlighted item. Use Load Preset or Load Kit to commit. For an individual drum, choose a category and sound, then apply it to the selected pad. Play the pad to hear it. Save User Preset and Save User Kit store browser presets locally. Factory presets can include serial track effects and drum-bus processing. User presets saved in the browser include their current insert configuration when available.
@@ -143,6 +143,8 @@ In Stargate choose FX, then Projection. Select a Look for liquid light, a planet
 Color LUT selects a built-in grade. LUT strength blends the grade with the image. Import a standard 0–1 domain 3D .cube file with 2 to 64 points per axis for a custom grade. Imported LUTs remain in the current browser session and must be reimported after a reload. Built-in projection settings are captured in visual scenes. Imported LUT data is not embedded in scene exports. WebGL support is required for this lab.
 
 ## Touch performance
+
+Choose the Dissolves group in the Touch selector for Burn, Ember, Ash, Ink, Frost, Pixel, Liquid and Spectral brushes. Drag over Stargate to paint a temporary dissolving edge. The image returns as the effect fades. Adjust Size, Power and Time in Action settings, then use Spread, Edge Width, Smoke and Return Time in Dissolve Brush. The brush works with mouse, touch and pen pressure. Burning Film, Cold Fracture and Ink Exposure are ready-made touch presets.
 Choose a touch effect beside the preview. Click, drag or use a touchscreen to paint into the field. Size, Power and Time control the live response. Gesture Routing can map movement to visual or sound parameters. Pen pressure and hover are available on compatible devices. Edit Touch opens the deeper controls. Browser and device support determine multitouch and pen behavior.
 
 ## Visual clips
@@ -192,8 +194,36 @@ Start with modest wet and feedback values. Filter pads offer cutoff, resonance, 
 Design references include the public descriptions of [The Finger](https://www.native-instruments.com/products/the-finger), [SP-404MKII effects](https://static.roland.com/assets/media/pdf/SP-404MK2_v4_reference_eng02_W.pdf), [IrakliyMOD](https://github.com/imd1982-hub/IrakliyMOD), [SP-ETC](https://github.com/tracelistener/SP-ETC) and [stutter editing](https://en.wikipedia.org/wiki/Stutter_edit). The performance processors use original implementations. No firmware or commercial plugin code is included.
 Open Audio Performance from Effects or Visual Performance from Visuals on Move. The jog changes banks. Hold a pad to engage its effect and turn encoders to shape the eight macros. Release the pad to stop the live effect. In Studio, use Master FX for audio pads and Stargate / FX / Performance for visual pads. Record Locks while the sequence runs to capture hits on the 16-step performance lane. Click a step to place the selected effect or Shift-click to erase it. Clear Lane removes that lane’s events. Performance effects can also be recorded while a loop plays.
 
-## Stargate flight and scope
-Open Stargate / Location / Time for Flight Console. Enable flight, choose a movement mode and set coordinates. Automatic travel advances the viewpoint. The optional cockpit overlays instruments on the preview. Weather lookup is opt-in and sends the selected coordinates to Open-Meteo. Terrain and space are procedural illustrations. Move Mirror can overlay the hardware screen when Schwung’s display stream is reachable. Adjust position, size and opacity and choose whether it passes through global FX.
+## Factory voices and gesture routing
+
+The synth browser contains 260 factory voices grouped by sound family. Select a voice and hold to audition. Load Selected applies it to the track. The Move browser uses the same family groups and preset indices. Expanded voices include spectral and modulation settings.
+
+In Stargate / Touch, open Gesture Matrix. Enable a route, choose a gesture and target, and set its amount. Drag X and Y, distance, hold, pressure, wheel, pinch and twist can control size, power, time, hue or rotation. Two simultaneous touch points are needed for pinch and twist. Pressure depends on the input device. Dissolve brushes include Burn, Ember, Ash, Ink, Frost, Pixel, Liquid and Spectral. Adjust spread, edge, smoke and return time in the touch settings.
+
+## Travel and recovered navigation
+
+Open Stargate, then WORLD / TRAVEL. Enable Navigation, choose Flying, Driving, Riding, Underwater, Underground or Exploring, and select a craft or creature. Set a location by clicking the map or entering coordinates in Global 3D Map. Autopilot advances the position. Advance moves a short distance manually. Heading, speed, altitude or depth, year and weather control the journey. Live weather is optional and sends coordinates to Open-Meteo.
+
+Flying includes aircraft, spacecraft, birds, dragons, griffins and sky mantas. Driving includes cars and horse-drawn wagons and stagecoaches. Riding includes horses, mules, camels and elephants. Underwater includes divers, mermaids, sharks, whales, squid, sea dragons and submersibles. Underground includes drills, moles, worms and crystal wyrms. Use Rider / Pilot or Creature / Vehicle for the point of view. Follow Figure and Survey Above change the camera pose. Pitch, roll, zoom and scene detail adjust the composition. Detail and Signal show navigation markings. Reset Camera restores the default view.
+
+Vehicle Interior / Window FX offers craft and automobile interiors, clean views and an open-window view. Choose a vehicle, adjust frame width, opacity, instrument color and glass tint. In Open Window view, tap the preview or choose Throw. Choose an object and adjust throw force. Shatter Glass breaks the windshield into animated shards. Repair Glass restores it. These elements are rendered into the Stargate image before global effects.
+
+The recovered navigation HUD can be switched off. Ocean, cavern, creature and space scenes are artistic simulations. The procedural terrain is not a survey of the selected coordinates. Move Mirror can overlay the hardware screen when Schwung’s display stream is reachable. Adjust its position, size and opacity and choose whether it passes through global FX.
+
+## Global 3D map
+
+In Travel, expand Global 3D Map / Google. Enter a Google Maps JavaScript API key configured for the required APIs and permitted website origin, then select Open 3D Map. The Google Cloud project may require billing. Enter latitude and longitude or search a place name. Use Map Center to adopt the position after moving the map. Coverage and detail vary by region. The key stays in the current page session.
+
+The Google view is a separate attributed map element. Return to Stargate before recording or saving a still. The map is not copied into the Stargate canvas or processed by its effects. The procedural travel view remains available without a key. Check Google Maps Platform terms before using imagery in other outputs.
+
+## Location sound and field samples
+
+Expand Location Sound / Field Sampler in Travel. Play Ambience starts a synthesized soundscape. Auto follows the travel mode and available weather information. Select ocean, rain, wind, forest, traffic, cavern or space for a fixed sound. Volume controls playback. The sound feeds visual analysis and can be selected as Location Ambience in the MP4 recording source menu.
+
+For real field recordings, enter a Freesound API key, search a radius around the current coordinates and preview a CC0 result. Availability depends on contributors and the network. These are past recordings, not live microphones. Source and creator information appears in the status line. Keep that information with exported work. Check Freesound’s API terms for your use.
+
+Download WAV saves up to 2.5 seconds from the current playback position as mono PCM. To assign the same segment to a Move drum pad, run the included localhost relay with AFTERTIME_SSH_TARGET=ableton@move.local node aftertime-relay.mjs http://move.local:7700. This requires working SSH key authentication and permission to write the Oracle sample folder. Open the localhost address printed by the relay, select the drum track and pad, then choose Assign to Move Pad. The chosen pad is replaced with the sample. The relay transfers a new uniquely named WAV into /data/UserData/schwung/aftertime-oracle-samples and requests a load on the selected pad. Check the drum pad and sequence it normally. The relay must be running with the SSH target configured. A failed load can leave the transferred WAV in that folder.
+
 In Stargate / Display / Scope Overlay, enable the perspective oscilloscope. Adjust opacity, size, XY position, color, depth, perspective and glow. The trace interpolates the available waveform samples and retains short visual trails. Scope settings are stored in this browser.
 
 ## Floating preview and recording

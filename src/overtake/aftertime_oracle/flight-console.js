@@ -1,8 +1,19 @@
 (() => {
   'use strict';
   const rad=Math.PI/180, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=(v,m)=>((v%m)+m)%m;
-  const modes={walk:1.4,bicycle:5,drive:24,aircraft:240,submarine:4,underground:3,space:7800};
-  const state={enabled:false,auto:false,mode:'aircraft',lat:35.68,lon:139.69,heading:90,speed:1,altitude:1800,year:2025,weather:'procedural',cockpit:false};
+  const modes={walk:1.4,bicycle:5,drive:24,aircraft:240,submarine:4,underground:3,space:7800,
+    bird:18,dragon:42,griffin:35,sky_manta:20,horse:10,mule:7,camel:8,elephant:5,
+    wagon:5,stagecoach:8,steam_carriage:10,
+    diver:1.1,mermaid:2.2,shark:7,whale:5,squid:3,sea_dragon:9,bathyscaphe:4,
+    drill:3,mole:2,earth_worm:1.5,crystal_wyrm:6};
+  const activities={Flying:['aircraft','space','bird','dragon','griffin','sky_manta'],
+    Driving:['drive','wagon','stagecoach','steam_carriage'],Riding:['horse','mule','camel','elephant','bicycle'],
+    Underwater:['submarine','bathyscaphe','diver','mermaid','shark','whale','squid','sea_dragon'],
+    Underground:['underground','drill','mole','earth_worm','crystal_wyrm'],Exploring:['walk']};
+  const underwater=['submarine','bathyscaphe','diver','mermaid','shark','whale','squid','sea_dragon'];
+  const underground=['underground','drill','mole','earth_worm','crystal_wyrm'];
+  const creatureModes=['bird','dragon','griffin','sky_manta','horse','mule','camel','elephant','wagon','stagecoach'];
+  const state={enabled:false,auto:false,mode:'aircraft',lat:35.68,lon:139.69,heading:90,speed:1,altitude:1800,year:2025,weather:'procedural',cockpit:true,travel:0,pose:'cockpit',view:'cinema',pitch:0,roll:0,zoom:1,detail:.65,perspective:'rider'};
   let last=0,cell='',map=null,texture=null,earth=null,earthKey='',status=null,mapCanvas=null,readout=null,weatherName='',weatherKey='',weatherTime=0,weatherBusy=false,updateScene=()=>{},updateWeather=()=>{},yearChange=()=>{},controlSync=()=>{};
   function advance(lat,lon,heading,meters){
     const d=meters/6371000,b=heading*rad,a=lat*rad,l=lon*rad;
@@ -23,10 +34,12 @@
   }
   function isLand(lat,lon){prepare();const x=clamp(Math.floor((lon+180)*2),0,719),y=clamp(Math.floor((90-lat)*2),0,359);return texture[(y*720+x)*4]>75;}
   function layer(){
-    if(['aircraft','space','submarine','underground'].includes(state.mode)){
+    if(underwater.includes(state.mode))return 'submarine';
+    if(underground.includes(state.mode))return 'underground';
+    if(['aircraft','space','submarine','underground','bird','dragon','griffin','sky_manta'].includes(state.mode)){
       if(state.altitude>=100000)return 'space';
       if(state.altitude<0)return state.mode==='submarine'?'submarine':'underground';
-      return state.altitude>300?'aircraft':'walk';
+      return state.altitude>300?'aircraft':(creatureModes.includes(state.mode)?state.mode:'walk');
     }
     return state.mode;
   }
@@ -61,7 +74,7 @@
   function tick(now){
     if(!state.enabled){last=0;return;}
     const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
-    if(state.auto&&dt){[state.lat,state.lon]=advance(state.lat,state.lon,state.heading,dt*modes[state.mode]*state.speed);}
+    if(state.auto&&dt){state.travel+=dt*modes[state.mode]*state.speed/100;[state.lat,state.lon]=advance(state.lat,state.lon,state.heading,dt*modes[state.mode]*state.speed);}
     scene();weather();
   }
   function mapDraw(){
@@ -90,6 +103,7 @@
   function draw(c,w,h,frame){
     if(!state.enabled)return;
     const t=frame/60,mode=layer();
+    if(window.aftertimeExploration?.draw(c,w,h,frame,state,mode))return;
     c.save();
     if(mode==='space'){
       c.fillStyle='#030713';c.fillRect(0,0,w,h);
@@ -125,43 +139,56 @@
     c.restore();
   }
   function cockpit(c,w,h){
-    if(!state.cockpit)return;
-    const unit=Math.min(w,h),s=unit/1080,accent='#74d6cf',amber='#e3aa66';
-    c.save();c.scale(s,s);const W=w/s,H=h/s;
-    // Open-center canopy framing and sparse instrument markings.
-    c.fillStyle='#071014b8';c.beginPath();c.moveTo(0,0);c.lineTo(W*.15,0);c.lineTo(W*.09,24);c.lineTo(25,95);c.lineTo(0,220);c.closePath();c.fill();
-    c.beginPath();c.moveTo(W,0);c.lineTo(W*.85,0);c.lineTo(W*.91,24);c.lineTo(W-25,95);c.lineTo(W,220);c.closePath();c.fill();
-    c.beginPath();c.moveTo(0,H);c.lineTo(0,H-110);c.lineTo(105,H-40);c.lineTo(W*.33,H-22);c.lineTo(W*.67,H-22);c.lineTo(W-105,H-40);c.lineTo(W,H-110);c.lineTo(W,H);c.closePath();c.fill();
-    c.strokeStyle=accent+'a0';c.lineWidth=2;
-    for(const side of [0,1]){
-      const X=x=>side?W-x:x;
-      c.beginPath();c.moveTo(X(0),210);c.lineTo(X(25),95);c.lineTo(X(100),26);c.lineTo(X(W*.15),0);c.stroke();
-      const x=X(82),y=H*.72,r=40;
-      c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();
-      c.beginPath();c.arc(x,y,r-7,-Math.PI*.8,-Math.PI*.8+Math.PI*1.6*state.speed/4);c.strokeStyle=amber;c.stroke();c.strokeStyle=accent+'a0';
-      c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(state.heading*rad)*28,y-Math.cos(state.heading*rad)*28);c.stroke();
-    }
-    c.font='15px monospace';c.fillStyle=accent;c.fillText('AT / NAV   '+state.mode.toUpperCase(),34,36);
-    c.textAlign='right';c.fillText(state.year+' / '+state.lat.toFixed(2)+'  '+state.lon.toFixed(2),W-34,36);
-    c.textAlign='center';c.font='13px monospace';c.fillText('HDG '+Math.round(state.heading)+'°  /  '+Math.round(state.altitude)+' M',W/2,H-7);
-    c.restore();
+    if(!state.enabled||!state.cockpit)return;
+    const s=Math.min(w,h)/540;c.save();c.scale(s,s);
+    const W=w/s,H=h/s;c.fillStyle='#74d6cf';c.strokeStyle='#74d6cf99';c.lineWidth=1;
+    c.font='12px monospace';c.fillText('AT / RECOVERED NAV ARRAY',18,22);
+    c.textAlign='right';c.fillText(state.lat.toFixed(2)+'°  '+state.lon.toFixed(2)+'°',W-18,22);
+    c.textAlign='center';c.fillText('HDG '+Math.round(state.heading)+'° / '+Math.round(state.altitude)+' M',W/2,H-12);
+    c.beginPath();c.moveTo(W/2-8,H/2);c.lineTo(W/2+8,H/2);c.moveTo(W/2,H/2-8);c.lineTo(W/2,H/2+8);c.stroke();c.restore();
   }
   function mount(root,callbacks={}){
     if(!root)return;updateScene=callbacks.scene||updateScene;updateWeather=callbacks.weather||updateWeather;yearChange=callbacks.year||yearChange;
-    root.innerHTML='<h3>Flight console</h3><p class="source-note">Navigate the offline geographic map. Travel changes the procedural scene by region. Space, ocean and underground views are artistic simulations.</p><div class="flight-console"><div><canvas data-map width="720" height="360" aria-label="World map, select a location"></canvas><small data-read role="status"></small></div><div class="flight-controls"><label><input data-enable type="checkbox"> ENABLE NAVIGATION</label><label><input data-auto type="checkbox"> AUTOPILOT</label><label><input data-cockpit type="checkbox"> COCKPIT OVERLAY</label><label>VEHICLE <select data-mode></select></label><label>HEADING <input data-heading type="range" min="0" max="359" step="1"></label><label>SPEED × <input data-speed type="range" min=".25" max="4" step=".25"></label><label>ALTITUDE / DEPTH M <input data-alt type="number" min="-12000" max="1000000" step="100"></label><label>YEAR <input data-year type="number" min="1800" max="2100"></label><label>WEATHER <select data-weather><option value="procedural">PROCEDURAL</option><option value="live">LIVE / OPEN-METEO</option></select></label></div></div>';
+    root.innerHTML='<h3>Travel console</h3><p class="source-note">Navigate the offline geographic map. Travel changes the procedural scene by region. Space, ocean and underground views are artistic simulations. Select a camera pose and a detail or signal view for deep travel.</p><div class="flight-console"><div><canvas data-map width="720" height="360" aria-label="World map, select a location"></canvas><small data-read role="status"></small></div><div class="flight-controls"><label><input data-enable type="checkbox"> ENABLE NAVIGATION</label><label><input data-auto type="checkbox"> AUTOPILOT</label><label><input data-cockpit type="checkbox"> NAVIGATION HUD</label><label>TRAVEL <select data-activity></select></label><label>VEHICLE / CREATURE <select data-mode></select></label><label>POINT OF VIEW <select data-perspective><option value="rider">RIDER / PILOT</option><option value="creature">CREATURE / VEHICLE</option></select></label><label>VIEW <select data-view><option value="cinema">CINEMA</option><option value="detail">DETAIL / SURVEY</option><option value="signal">SIGNAL / SONAR</option></select></label><label>CAMERA POSE <select data-pose><option value="cockpit">FIRST PERSON</option><option value="chase">FOLLOW FIGURE</option><option value="survey">SURVEY ABOVE</option></select></label><label>PITCH <input data-pitch type="range" min="-55" max="55" step="1"></label><label>ROLL <input data-roll type="range" min="-40" max="40" step="1"></label><label>ZOOM <input data-zoom type="range" min=".65" max="2.2" step=".05"></label><label>SCENE DETAIL <input data-detail type="range" min=".1" max="1" step=".05"></label><button type="button" data-forward>ADVANCE</button><button type="button" data-reset>RESET CAMERA</button><label>HEADING <input data-heading type="range" min="0" max="359" step="1"></label><label>SPEED × <input data-speed type="range" min=".25" max="4" step=".25"></label><label>ALTITUDE / DEPTH M <input data-alt type="number" min="-12000" max="1000000" step="100"></label><label>YEAR <input data-year type="number" min="1800" max="2100"></label><label>WEATHER <select data-weather><option value="procedural">PROCEDURAL</option><option value="live">LIVE / OPEN-METEO</option></select></label></div></div>';
     const q=k=>root.querySelector('[data-'+k+']');mapCanvas=q('map');readout=q('read');
-    for(const name of Object.keys(modes)){const o=document.createElement('option');o.value=name;o.textContent=name.toUpperCase();q('mode').append(o);}
+    const activityFor=mode=>Object.keys(activities).find(k=>activities[k].includes(mode))||'Flying';
+    for(const name of Object.keys(activities))q('activity').add(new Option(name,name));
+    function fillModes(){
+      const group=activityFor(state.mode);q('activity').value=group;
+      if(q('mode').dataset.group===group)return;
+      q('mode').replaceChildren();q('mode').dataset.group=group;
+      for(const name of activities[group])q('mode').add(new Option(name.replaceAll('_',' ').toUpperCase(),name));
+    }
+    fillModes();
     function sync(){
+      fillModes();q('perspective').value=state.perspective;
       q('enable').checked=state.enabled;q('auto').checked=state.auto;q('cockpit').checked=state.cockpit;
-      for(const [k,v] of Object.entries({mode:state.mode,heading:state.heading,speed:state.speed,alt:state.altitude,year:state.year,weather:state.weather}))if(document.activeElement!==q(k))q(k).value=String(v);
+      for(const [k,v] of Object.entries({mode:state.mode,heading:state.heading,speed:state.speed,alt:state.altitude,year:state.year,weather:state.weather,view:state.view,pose:state.pose,pitch:state.pitch,roll:state.roll,zoom:state.zoom,detail:state.detail}))if(document.activeElement!==q(k))q(k).value=String(v);
       readout.textContent=state.lat.toFixed(3)+'°, '+state.lon.toFixed(3)+'° / '+Math.round(state.heading)+'° / '+(state.weather==='live'?(weatherName||'LIVE WEATHER PENDING'):'PROCEDURAL WEATHER');
       mapDraw();
     }
+    window.aftertimeVehicles?.mount(root,kind=>{
+      const mode=({ship:'space',air:'aircraft',car:'drive',water:'submarine',earth:'underground'})[kind];
+      if(mode){state.mode=mode;fillModes();q('mode').value=mode;q('mode').onchange();}
+      state.enabled=true;cell='';sync();
+    });
+    window.aftertimeMap?.mount(root);
     controlSync=sync;
     q('enable').onchange=()=>{state.enabled=q('enable').checked;cell='';last=0;sync();};
     q('auto').onchange=()=>{state.auto=q('auto').checked;sync();};
     q('cockpit').onchange=()=>{state.cockpit=q('cockpit').checked;};
-    q('mode').onchange=()=>{state.mode=q('mode').value;state.altitude=({walk:0,bicycle:0,drive:0,aircraft:1800,submarine:-200,underground:-80,space:200000})[state.mode];cell='';sync();};
+    q('activity').onchange=()=>{state.mode=activities[q('activity').value][0];q('mode').dataset.group='';fillModes();q('mode').value=state.mode;q('mode').onchange();};
+    q('mode').onchange=()=>{
+      state.mode=q('mode').value||state.mode;state.travel=0;
+      state.altitude=state.mode==='space'?200000:underwater.includes(state.mode)?-200:underground.includes(state.mode)?-80:
+        ['aircraft','bird','dragon','griffin','sky_manta'].includes(state.mode)?1800:0;
+      window.aftertimeVehicles?.selectForMode(state.mode);cell='';sync();
+    };
+    q('perspective').onchange=()=>{state.perspective=q('perspective').value;sync();};
+    for(const k of ['view','pose'])q(k).onchange=()=>{state[k]=q(k).value;sync();};
+    for(const k of ['pitch','roll','zoom','detail'])q(k).oninput=()=>{state[k]=Number(q(k).value);sync();};
+    q('forward').onclick=()=>{state.enabled=true;state.travel+=3;[state.lat,state.lon]=advance(state.lat,state.lon,state.heading,modes[state.mode]*state.speed*3);cell='';scene();sync();};
+    q('reset').onclick=()=>{Object.assign(state,{pose:'cockpit',view:'cinema',pitch:0,roll:0,zoom:1,detail:.65,perspective:'rider'});sync();};
     q('heading').oninput=()=>{state.heading=Number(q('heading').value);sync();};
     q('speed').oninput=()=>{state.speed=Number(q('speed').value);sync();};
     q('alt').onchange=()=>{state.altitude=clamp(Number(q('alt').value)||0,-12000,1000000);cell='';sync();};
@@ -173,5 +200,5 @@
     });
     setInterval(sync,500);sync();
   }
-  window.aftertimeFlight={state,mount,tick,draw,cockpit,advance};
+  window.aftertimeFlight={state,mount,tick,draw,cockpit,advance,isLand,underwater,underground,weatherName:()=>weatherName};
 })();

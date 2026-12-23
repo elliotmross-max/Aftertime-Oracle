@@ -8,7 +8,8 @@
     const hero=take('.hero-copy');
     const groups=[
       ['WORLD',[take('.environment-panel')]],
-      ['LOCATION / TIME',[take('#world-locations'),take('#flight-console'),take('#time-travel')]],
+      ['TRAVEL',[take('#flight-console')]],
+      ['LOCATION / TIME',[take('#world-locations'),take('#time-travel')]],
       ['SOURCES',[take('.source-card'),take('#web-video'),take('.capture-tools')]],
       ['SCENE MODES',[take('#scene-tabs')]],
       ['LAYERS',[take('#video-layers'),take('#move-mirror')]],
@@ -29,7 +30,7 @@
       ['INTERFACE',[take('.shell-panel:not(.environment-panel)')]]
     ].filter(([,nodes])=>nodes.some(Boolean));
     const sections=[
-      ['WORLD',['WORLD','LOCATION / TIME','PLAYLIST']],
+      ['WORLD',['WORLD','TRAVEL','LOCATION / TIME','PLAYLIST']],
       ['MEDIA',['SOURCES','SCENE MODES','LAYERS']],
       ['COLOR',['COLOR','IMAGE FINISH']],
       ['FX',['PROJECTION','GLOBAL FX','TOUCH','PERFORMANCE']],

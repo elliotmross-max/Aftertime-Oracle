@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const modes=['BURST','PORTAL','SMOKE','SPELL','LIGHTNING','GLITCH','FIRE','FLOOD','EARTHQUAKE','ERUPTION','LAVA','ROCKFALL','EROSION','WAVES','RAIN','SHOCK RING','PRISM SHOWER','INK BLOOM','AURORA','DUST DEVIL','CRYSTAL GROWTH','STARFIELD','VAPOR RING','WATER SPLASH'];
+  const modes=['BURST','PORTAL','SMOKE','SPELL','LIGHTNING','GLITCH','FIRE','FLOOD','EARTHQUAKE','ERUPTION','LAVA','ROCKFALL','EROSION','WAVES','RAIN','SHOCK RING','PRISM SHOWER','INK BLOOM','AURORA','DUST DEVIL','CRYSTAL GROWTH','STARFIELD','VAPOR RING','WATER SPLASH',...(window.aftertimeDissolve?.modes||[])];
   const shapeGroups={
     'Geometry':['CIRCLE','TRIANGLE','HEXAGON','DIAMOND','SQUARE','OCTAGON','CUBE','CROSS'],
     'Rings':['RING','DOUBLE RING','CONCENTRIC','ARC','CRESCENT','SHOCK WAVE'],
@@ -31,7 +31,11 @@
     ['HEXAGON','RISE'],['STAR','OUTWARD'],['RING','RISE'],['CIRCLE','OUTWARD']
   ];
   const settings={shape:'AUTO',motion:'AUTO',blend:'SCREEN',colors:'ELEMENT',bleed:'NONE',tint:'#62d9e8',size:.55,power:.7,decay:.55};
-  const value=k=>window.aftertimeVideoMod?.value('action_'+k,settings[k])??settings[k];
+  const value=k=>{
+    const base=window.aftertimeVideoMod?.value('action_'+k,settings[k])??settings[k];
+    const target={size:'Size',power:'Power',decay:'Time'}[k];
+    return target?(window.aftertimeGestures?.value(target,base)??base):base;
+  };
   const elemental=[
     ['#ee7043','#ffab58','#ffe5a1','#fff6d4'],['#473fab','#4c98dc','#85f6eb','#e6eaff'],
     ['#454950','#717782','#a8aeb4','#d4d7d6'],['#8039bb','#c75cf3','#67dbe9','#f9e8ff'],
@@ -69,6 +73,15 @@
     const d=defaults[mode]||defaults[0];
     return [settings.shape==='AUTO'?d[0]:settings.shape,settings.motion==='AUTO'?d[1]:settings.motion];
   }
+  function shiftHue(hex,amount){
+    if(!amount||!/^#[0-9a-f]{6}$/i.test(hex))return hex;
+    const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),max=Math.max(...rgb),min=Math.min(...rgb),d=max-min;
+    if(!d)return hex;
+    let h=max===rgb[0]?(rgb[1]-rgb[2])/d:max===rgb[1]?2+(rgb[2]-rgb[0])/d:4+(rgb[0]-rgb[1])/d;
+    h=((h+amount*6)%6+6)%6;
+    const x=d*(1-Math.abs(h%2-1)),parts=[[d,x,0],[x,d,0],[0,d,x],[0,x,d],[x,0,d],[d,0,x]][Math.floor(h)];
+    return '#'+parts.map(v=>Math.round((v+min)*255).toString(16).padStart(2,'0')).join('');
+  }
   function emit(p,mode,count){
     const palettes={
       'THERMAL':['#55235d','#d33e47','#ff932f','#fff1a8'],
@@ -80,15 +93,17 @@
       settings.colors==='CUSTOM'?['#101820',settings.tint,settings.tint,'#ffffff',settings.tint]:
       palettes[settings.colors]?['#101820',...palettes[settings.colors]]:palette();
     const now=performance.now(),[shape,motion]=style(mode),power=value('power');
+    const gesture=window.aftertimeGestures?.sample()||{},zoomFactor=clamp(1+(gesture.Size||0)*.5,.4,3);
+    const turn=(gesture.Rotation||0)*Math.PI;
     for(let j=0;j<count&&particles.length<760;j++){
       const angle=random(0,Math.PI*2),speed=random(.025,.23)*(.4+power)*zoom;
       let vx=Math.cos(angle)*speed,vy=Math.sin(angle)*speed*1.65;
       if(motion==='RISE'){vx*=.45;vy=-Math.abs(vy)-.025;}
       if(motion==='FALL'){vx*=.5;vy=Math.abs(vy)+.03;}
       particles.push({x:clamp(p.x+random(-.012,.012)),y:clamp(p.y+random(-.02,.02)),vx,vy,
-        originX:p.x,originY:p.y,angle:random(0,6.283),spin:random(-3,3),age:0,
-        life:random(.55,1.65)*(.4+value('decay')*2),size:random(1.2,7)*(.35+value('size')*1.8)*zoom,
-        color:colors[1+Math.floor(Math.random()*4)],shape:morphShape(shape,now),motion,mode,seed:Math.random()*1000});
+        originX:p.x,originY:p.y,angle:random(0,6.283)+turn,spin:random(-3,3),age:0,
+        life:random(.55,1.65)*(.4+value('decay')*2),size:random(1.2,7)*(.35+value('size')*1.8)*zoom*zoomFactor,
+        color:shiftHue(colors[1+Math.floor(Math.random()*4)],gesture.Hue||0),shape:morphShape(shape,now),motion,mode,seed:Math.random()*1000});
     }
     if([1,3,4,5,7,8,13,15,18,22].includes(mode)&&events.length<80){
       events.push({x:p.x,y:p.y,mode,age:0,life:(.6+value('decay')*2)*random(.8,1.3),
@@ -100,7 +115,11 @@
     const p={x,y,pressure:clamp(pressure||.5,.2,1),mode,time:now,lastEmit:old?.lastEmit??0,
       angle:old?Math.atan2(y-old.y,x-old.x):0};
     active.set(id,p);
-    if(down||!old||now-p.lastEmit>30){emit(p,mode,down?18:Math.round(2+value('power')*5));p.lastEmit=now;}
+    if(down||!old||now-p.lastEmit>30){
+      if(mode>=24)window.aftertimeDissolve?.stroke(x,y,mode-24,pressure);
+      else emit(p,mode,down?18:Math.round(2+value('power')*5));
+      p.lastEmit=now;
+    }
     if(down&&active.size===1)zoom=1;
   }
   function release(id){active.delete(id);if(!active.size)zoom=1;}
@@ -229,6 +248,7 @@
     }ctx.restore();
   }
   function draw(ctx,w,h){
+    window.aftertimeDissolve?.draw(ctx,w,h,{radius:value('size'),strength:value('power'),decay:value('decay')});
     const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(lastFrame||now))/1000));lastFrame=now;
     if(!active.size&&!particles.length&&!events.length)return;
     if(active.size>=2){
@@ -237,7 +257,11 @@
       for(const p of active.values())p.angle=Math.atan2(b.y-a.y,b.x-a.x);
       for(const e of events)if(e.age<.08)e.scale=pinch;
     }
-    for(const p of active.values())if(now-p.lastEmit>55){emit(p,p.mode,Math.round(1+value('power')*3));p.lastEmit=now;}
+    for(const p of active.values())if(now-p.lastEmit>55){
+      if(p.mode>=24)window.aftertimeDissolve?.stroke(p.x,p.y,p.mode-24,p.pressure);
+      else emit(p,p.mode,Math.round(1+value('power')*3));
+      p.lastEmit=now;
+    }
     ctx.save();ctx.scale(w/960,h/540);ctx.globalCompositeOperation=composite[blends.indexOf(settings.blend)]||'screen';
     const t=now/1000;
     const distort=events.filter(e=>[5,7,8,13].includes(e.mode)).slice(-3);
@@ -312,6 +336,8 @@
   }
   function mount(root){
     if(!root)return;
+    window.aftertimeGestures?.mount(root);
+    window.aftertimeDissolve?.mount(root);
     function select(key,name,items){
       const l=document.createElement('label'),s=document.createElement('select');l.textContent=name+' ';s.dataset.actionSetting=key;
       if(key==='shape'){for(const [group,names] of [['Brush',['AUTO']],...Object.entries(shapeGroups)]){const g=document.createElement('optgroup');g.label=group;for(const item of names){const o=document.createElement('option');o.value=item;o.textContent=item;g.append(o);}s.append(g);}}

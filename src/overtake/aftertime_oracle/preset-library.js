@@ -151,6 +151,52 @@
         models.map((m,j)=>[m,clamp(.16+j*.19+(v-1.5)*.055),clamp(tail*.7+v*.07-j*.065),clamp(tone*.65+j*.09+v*.04)])]);
     }
   }
+  // Role-specific recipes for the extended factory library.
+  // wave, ADSR, cutoff, resonance, sub, drive, FM, table, spectral, LFO target
+  const expanded=[
+    ['Sub Bass','Bedrock|Pressure Well|Deep Coil|Ocean Floor|Core Pulse|Basalt Sub',0,.008,.24,.78,.12,.23,.15,.86,.22,.08,.12,.05,1],
+    ['Acid Bass','Copper Acid|Resin Bite|Acid Rail|Liquid Coil|Rubber Acid|Chrome Squash',2,.004,.28,.35,.18,.33,.72,.52,.48,.14,.22,.1,1],
+    ['FM Bass','Reactor Bass|Ion Thrust|Rumble Cell|Metal Core|Flux Engine|Phase Fuel',0,.005,.32,.58,.18,.5,.25,.52,.38,.83,.1,.35,2],
+    ['Piano Keys','Felt Wire|Glass Upright|Prepared Key|Soft Hammer|Tine Room|Copper Piano',0,.003,.54,.08,.35,.73,.16,.08,.15,.48,.12,.34,1],
+    ['Electric Keys','Reed Tines|Velvet EP|Bell Reed|Dusk Keys|Copper Tremolo|Glass Current',0,.006,.45,.25,.32,.68,.18,.12,.23,.7,.2,.2,0],
+    ['Clavinets','Wire Snap|Muted Clavi|Nylon Clack|Funk Coil|Short Reed|Bright Clack',3,.004,.22,.12,.15,.65,.3,.1,.34,.2,.22,.06,1],
+    ['Synth Brass','Solar Section|Bronze Horn|Brass Swell|Low Fanfare|Copper Stack|Signal Trumpet',2,.08,.3,.75,.24,.53,.28,.26,.34,.1,.2,.12,1],
+    ['Reeds & Winds','Bamboo Air|Reed Pipe|Breath Tube|Hollow Flute|Oboe Coil|Wind Chamber',1,.13,.44,.7,.4,.54,.18,.07,.12,.28,.18,.3,0],
+    ['Plucked Strings','Nylon Pin|Wire Harp|Muted Lute|Glass Pluck|Silver Zither|Wood String',1,.003,.26,.06,.2,.78,.22,.03,.16,.38,.12,.22,1],
+    ['Mallets','Maple Bar|Ceramic Tap|Glass Marimba|Steel Plate Resonance|Soft Vibra|Stone Gong',0,.003,.36,.04,.36,.75,.22,.03,.13,.67,.18,.52,2],
+    ['Bowed Strings','Rosin Low|Glass Bow|Chamber Wire|Silk Section|Cello Air|Bowed Alloy',2,.28,.55,.78,.68,.55,.22,.08,.12,.22,.32,.42,1],
+    ['Vocal Forms','Vowel Reed|Oxygen Mouth|Choir Formant|Alien Syllable|Throat Glass|Breath Choir',1,.17,.5,.72,.55,.52,.38,.06,.13,.38,.36,.85,15],
+    ['Ambient Pads','Polar Shelf|Cloud Atlas|Dawn Layer|Lunar Fog|Ocean Halo|Soft Horizon',1,.62,.76,.83,.88,.56,.12,.18,.08,.22,.72,.45,15],
+    ['Motion Pads','Orbit Veil|Folded Sky|Ribbon Drift|Rotating Halo|Tidal Glass|Slow Vector',3,.42,.72,.74,.79,.64,.18,.12,.19,.2,.95,.64,18],
+    ['Spectral Glass','Partial Crystal|Prism Choir|Glass Spiral|Harmonic Ice|Crystal Array|Silver Spectrum',0,.018,.64,.32,.7,.81,.13,.03,.12,.46,.32,.97,15],
+    ['Spectral Motion','Partial Orbit|Spectrum Sail|Harmonic Tide|Frame Scanner|Vector Ribbon|Spectrum Bloom',0,.18,.55,.7,.65,.7,.18,.07,.14,.35,.63,1,15],
+    ['Wavetable Bass','Table Furnace|Morph Sub|Vector Bender|Frame Bass|Wired Rift|Scan Pressure',3,.009,.28,.6,.2,.36,.3,.68,.35,.18,1,.18,18],
+    ['Wavetable Leads','Vector Torch|Ribbon Edge|Table Pilot|Scan Solo|Morph Torch|Frame Lead',3,.018,.34,.74,.3,.68,.28,.12,.25,.2,.94,.3,18],
+    ['Pulse Sequences','Clock Teeth|Relay Run|Copper Steps|Gate Beacon|Pulse Lattice|Rotor Tick',3,.005,.18,.36,.16,.55,.33,.2,.22,.15,.44,.22,1],
+    ['Arp Tones','Glass Sequence|Bell Steps|Quartz Run|Clock Harp|Crystal Relay|Felt Circuit',0,.004,.26,.08,.23,.74,.18,.05,.12,.52,.25,.44,15],
+    ['Cinematic Drones','Deep Vessel|Dark Meridian|Ancient Engine|Vacuum Floor|Under Ice|Hollow Orbit',1,.68,.82,.79,.95,.37,.28,.35,.19,.4,.64,.75,15],
+    ['Metallic FX','Steel Shower|Iron Bloom|Alloy Chime|Titanium Dust|Rail Harmonics|Coil Shards',0,.012,.72,.08,.7,.79,.43,.03,.25,.92,.18,.84,2],
+    ['Noise FX','Radio Snow|Dust Front|Static Wake|Plasma Burst|Ion Wind|Crackle Bloom',3,.045,.48,.36,.65,.45,.4,.04,.14,.62,.35,.3,4],
+    ['Rhythmic Textures','Phase Rain|Rotor Wash|Pulse Dust|Signal Ripple|Broken Halo|Tick Field',1,.06,.47,.55,.55,.52,.24,.15,.21,.42,.8,.55,1]
+  ];
+  expanded.forEach(([family,names,w,a,d,s,r,cut,res,sub,drive,fm,table,spec,target],f)=>{
+    names.split('|').forEach((name,i)=>{
+      const u=i/5,clamp=x=>Math.max(0,Math.min(1,x));
+      const data={waveform:w,level:.56+u*.06,attack:clamp(a*(.65+u*.7)),decay:clamp(d+u*.08),
+        sustain:clamp(s-u*.09),release:clamp(r+u*.12),cutoff:clamp(cut-u*.12),resonance:clamp(res+u*.16),
+        sub,drive:clamp(drive+u*.12),fm_depth:clamp(fm+u*.12),fm_ratio:[.16,.25,.38,.5,.62,.75][i],
+        pulse_width:.19+u*.6,noise:family==='Noise FX'?.58+u*.3:.015+u*.035,
+        fifth:[0,.22,.22,.48,.48,.65][i],vibrato:.04+u*.22,
+        osc2_shape:((w+i+1)%4)/3,osc2_interval:[0,.25,.5,.5,.75,1][i],osc2_mix:.08+u*.24,osc2_width:.25+u*.5,
+        filter_env:.08+u*.32,filter_decay:.2+u*.5,velocity:.72+u*.2,spread:.42+u*.5,
+        table_mix:clamp(table*(.8+u*.3)),table_x:u,table_y:((i*3+f)%6)/5,
+        orbit_depth:clamp(table*.7+u*.15),orbit_rate:.1+u*.65,orbit_shape:(i%4)/3};
+      data._profile=[clamp(spec*(.78+u*.3)),u,((i+f)%6)/5,clamp(.15+u*.7),.12+u*.7,
+        .12+u*.7,.08+u*.5,target,i%4, f>=18?1:0];
+      voices.push([family+' / '+name,data]);
+    });
+  });
+
   const voiceKeys=['waveform','level','attack','decay','sustain','release','cutoff','resonance','vibrato','fifth','sub','drive','fm_depth','fm_ratio','pulse_width','noise','osc2_shape','osc2_interval','osc2_mix','osc2_width','filter_env','filter_decay','velocity','spread','table_mix','table_x','table_y','orbit_depth','orbit_rate','orbit_shape','spectral_mix','spectral_x','spectral_y','spectral_motion','spectral_rate'];
   const impactNames=['Dry Room / Close','Dry Room / Driven','Industrial / Press','Industrial / Furnace',
     'Alloy / Shards','Alloy / Cymbals','Heavy Circuit / Body','Heavy Circuit / Crush',
@@ -165,5 +211,13 @@
     const r=()=>Math.random();
     return ['Random '+Math.floor(r()*10000),[.65,.25+r()*.5,r(),r(),r()*.8,r(),r()],Array.from({length:4},()=>[Math.floor(r()*4),r(),r(),r()])];
   }
-  window.aftertimePresets={voices,kits,voiceKeys,kitKeys,read,save,randomKit};
+  function voiceCategory(i){
+    const original=['Signals','Bass','Bells','Pads','Pulse','Bells','Metal','Pads','Noise','Brass','Synth Keys','Choirs'];
+    const recipes=['Subsurface','Glass','Pulse','Brass','Cloud','Metal','Organ','Noise'];
+    if(i<12)return original[i]||'Signals';
+    if(i<44)return recipes[Math.floor((i-12)/4)]||'Signals';
+    if(i<52)return 'Wavetable';
+    const name=voices[i]?.[0]||'';return name.includes(' / ')?name.split(' / ')[0]:'Signals';
+  }
+  window.aftertimePresets={voices,kits,voiceKeys,kitKeys,read,save,randomKit,voiceCategory};
 })();
