@@ -4,7 +4,7 @@
   const biomes=Object.fromEntries(atlas.biomes.map(b=>[b.id,b.palette]));
   const styles=atlas.engines.flatMap(g=>g[1]);
   const elements=['mountains','city','aliens','vegetation','water','clouds','rings','particles','structures','roads','crystals','portals','fauna','vehicles','satellites','glyphs'];
-  const artStyles=['Natural pigment','Pulp ink','Cinematic matte','Thermal plate','Copper engraving','Blueprint','Watercolor wash','Silver gelatin','Retro print','Infrared survey','Graphite study','Holographic foil'];
+  const artStyles=['Natural pigment','Pulp ink','Cinematic matte','Thermal plate','Copper engraving','Blueprint','Watercolor wash','Silver gelatin','Retro print','Infrared survey','Graphite study','Holographic foil',...(window.aftertimeCinematic?.movements||[])];
   const config={accentSpread:.75,art:'Natural pigment',biome:'xenobiome',style:'PIGMENT',weather:'Ground Mist',weather2:'Clear sky',density:.55,strength:.6,wind:.5,keep:false,
     elements:Object.fromEntries(elements.map((n,i)=>[n,[0,2,3,5,6,7].includes(i)]))};
   let refreshWorld=()=>{},syncControls=()=>{};
@@ -27,6 +27,11 @@
   function blendAccent(a,b,t){return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*t+parseInt(b.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,'0')).join('');}
   function make(seed){
     const w=960,h=540,out=canvas(w*2,h*2),c=out.getContext('2d'),r=rng((Number(seed)||1)^atlas.hash(config.biome)),p=biomes[config.biome].map((v,i)=>i<5?v:blendAccent(v,biomes[config.biome][2],config.accentSpread)),e=config.elements,d=.25+config.density*1.5;
+    if(window.aftertimeCinematic?.state.enabled){
+      const base=window.aftertimeCinematic.render(p,Number(seed)||1,atlas.biomes.find(b=>b.id===config.biome)?.family);
+      if(styles.indexOf(config.style)>=8)return base;
+      return stylize(base,config.style,r);
+    }
     c.scale(2,2);
     const detail=rng((Number(seed)||1)^0x7c1b5);
     // Blend accent colors toward the local midtone as spread is reduced.
@@ -111,6 +116,7 @@
   }
   const artCache=new Map();
   function artDirection(src,style){
+    if(window.aftertimeCinematic?.movements.includes(style))return window.aftertimeCinematic.paint(src,style);
     if(style==='Natural pigment')return src;
     const out=canvas(640,360),c=out.getContext('2d',{willReadFrequently:true});c.drawImage(src,0,0,640,360);
     const im=c.getImageData(0,0,640,360),a=im.data,orig=new Uint8ClampedArray(a);
@@ -138,7 +144,7 @@
     c.putImageData(im,0,0);return out;
   }
   function draw(c,w,h,options){
-    const key=JSON.stringify([Number(options.seed)||1,config.biome,config.style,config.art,config.accentSpread,config.density,config.elements]);
+    const key=JSON.stringify([Number(options.seed)||1,config.biome,config.style,config.art,config.accentSpread,config.density,config.elements,window.aftertimeCinematic?.state.revision]);
     let base=bases.get(key);if(!base){base=make(options.seed);if(bases.size>=4)bases.delete(bases.keys().next().value);bases.set(key,base);}
     let image=base;
     if(styles.indexOf(config.style)>=8){
@@ -229,5 +235,12 @@
       group.querySelectorAll('input').forEach((el,i)=>el.checked=config.elements[elements[i]]);apply(true);
     };
   }
-  window.aftertimeWorld={draw,mount,snapshot,restore,randomize:()=>refreshWorld(),signature:seed=>(atlas.hash(JSON.stringify([seed,config.biome,config.style,config.art,config.weather,config.weather2,config.elements]))%1000000)+1};
+  function direction(d){
+    const lat=Math.abs(d.lat),text=d.prompt||'';
+    const family=/city|urban|street|skyline|tokyo|subway/i.test(text)?'City':/ocean|underwater|reef|sea/i.test(text)?'Ocean':/alien|xeno/i.test(text)?'Alien':/space|orbit|planet/i.test(text)?'Orbit':/desert|dune/i.test(text)?'Desert':/forest|jungle|rainforest/i.test(text)?'Jungle':/cavern|cave|underground/i.test(text)?'Cavern':/snow|ice|arctic/i.test(text)?'Tundra':lat>62?'Tundra':lat<17?'Jungle':lat<32?'Desert':'Alpine';
+    const choices=atlas.biomes.filter(b=>b.family===family);
+    if(choices.length){config.biome=choices[atlas.hash(d.lat+','+d.lon+','+d.year)%choices.length].id;if(!config.keep)biomeElements(config.biome);}
+    syncControls();return config.biome;
+  }
+  window.aftertimeWorld={draw,mount,snapshot,restore,direction,randomize:()=>refreshWorld(),signature:seed=>(atlas.hash(JSON.stringify([seed,config.biome,config.style,config.art,config.weather,config.weather2,config.elements]))%1000000)+1};
 })();

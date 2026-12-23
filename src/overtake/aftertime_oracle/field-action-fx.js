@@ -1,7 +1,24 @@
 (() => {
   'use strict';
   const modes=['BURST','PORTAL','SMOKE','SPELL','LIGHTNING','GLITCH','FIRE','FLOOD','EARTHQUAKE','ERUPTION','LAVA','ROCKFALL','EROSION','WAVES','RAIN','SHOCK RING','PRISM SHOWER','INK BLOOM','AURORA','DUST DEVIL','CRYSTAL GROWTH','STARFIELD','VAPOR RING','WATER SPLASH'];
-  const shapes=['AUTO','CIRCLE','TRIANGLE','HEXAGON','DIAMOND','STAR','SHARD','SQUARE','CROSS','RING','PETAL','LINE','SPIRAL','OCTAGON','CRESCENT','ARROW','DROPLET','RAYS','ARC','CUBE','BLOOM','RIBBON','INK SPLASH','HALFTONE','SPEED LINES','SPLINTER','SHOCK WAVE','GLYPH','LENS FLARE','CIRCUIT','CROSSHAIR','FOAM','HELIX'];
+  const shapeGroups={
+    'Geometry':['CIRCLE','TRIANGLE','HEXAGON','DIAMOND','SQUARE','OCTAGON','CUBE','CROSS'],
+    'Rings':['RING','DOUBLE RING','CONCENTRIC','ARC','CRESCENT','SHOCK WAVE'],
+    'Crystals':['SHARD','CRYSTAL GROWTH','CRYSTAL CLUSTER','FACET','SPLINTER'],
+    'Celestial':['STAR','STARBURST','CRESCENT MOON','ECLIPSE','CONSTELLATION'],
+    'Botanical':['PETAL','BLOOM','FERN','VINE','SEED POD'],
+    'Fluid':['DROPLET','FOAM','RIPPLE POOL','INK SPLASH','LIQUID SHEET'],
+    'Energy':['RAYS','LIGHTNING FORK','PLASMA FILAMENT','CORONA','ARC FLASH'],
+    'Machinery':['CIRCUIT','GEAR','CROSSHAIR','RETICLE','VENT'],
+    'Optics':['LENS FLARE','PRISM','APERTURE','SPECTRAL FAN','HALO'],
+    'Motion':['LINE','RIBBON','HELIX','SPEED LINES','WAVE PACKET'],
+    'Patterns':['HALFTONE','LATTICE','WOVEN GRID','TESSELLATION','CONTOUR'],
+    'Organic':['BLOOM','TENDRIL','CELL','MEMBRANE','SPORE'],
+    'Signals':['GLYPH','RADAR','WAVEFORM','SCAN BARS','SINE LOOP'],
+    'Debris':['SPLINTER','SHARD','FRACTURE','ASH','METEOR'],
+    'Portal':['RING','WORMHOLE','GATE','VORTEX','MANDALA']
+  };
+  const shapes=['AUTO',...new Set(Object.values(shapeGroups).flat())];
   const motions=['AUTO','OUTWARD','RISE','FALL','ORBIT','VORTEX','WAVE','DRIFT','PULSE','BOUNCE','JITTER','ATTRACT','SPRING','SPIRAL','SWIRL','FAN','TURBULENCE','FALLING ARC','BREATH','RICOCHET','STREAM','MAGNETIC'];
   const blends=['SCREEN','ADD','NORMAL','LIGHTEN','DIFFERENCE','OVERLAY','MULTIPLY','SOFT LIGHT','HARD LIGHT','COLOR DODGE','COLOR BURN','EXCLUSION','HUE','COLOR'];
   const composite=['screen','lighter','source-over','lighten','difference','overlay','multiply','soft-light','hard-light','color-dodge','color-burn','exclusion','hue','color'];
@@ -26,6 +43,22 @@
     ['#416d99','#7eacc8','#b9d9e8','#e5f6ff']
   ];
   const active=new Map(),particles=[],events=[];
+  const morph={enabled:false,seconds:4,fade:.65,family:'All families',random:false};
+  let morphStart=0,morphOrder=[],morphKey='';
+  function morphShape(fallback,now){
+    if(!morph.enabled)return fallback;
+    const key=morph.family+'|'+morph.random;
+    if(key!==morphKey||!morphOrder.length){
+      morphKey=key;morphStart=now;
+      morphOrder=morph.family==='All families'?[...new Set(Object.values(shapeGroups).flat())]:[...(shapeGroups[morph.family]||[])];
+      if(morph.random)for(let i=morphOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[morphOrder[i],morphOrder[j]]=[morphOrder[j],morphOrder[i]];}
+    }
+    if(!morphOrder.length)return fallback;
+    const phase=Math.max(0,now-morphStart)/(Math.max(1,morph.seconds)*1000),i=Math.floor(phase),u=phase-i;
+    // Blend the distribution of newly emitted particles during the end of each cycle.
+    const f=Math.max(.01,morph.fade),t=Math.max(0,Math.min(1,(u-(1-f))/f)),smooth=t*t*(3-2*t);
+    return morphOrder[(i+(Math.random()<smooth?1:0))%morphOrder.length];
+  }
   let serial=0,lastFrame=0,zoom=1,scratch,sc;
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
   const random=(a,b)=>a+Math.random()*(b-a);
@@ -55,7 +88,7 @@
       particles.push({x:clamp(p.x+random(-.012,.012)),y:clamp(p.y+random(-.02,.02)),vx,vy,
         originX:p.x,originY:p.y,angle:random(0,6.283),spin:random(-3,3),age:0,
         life:random(.55,1.65)*(.4+value('decay')*2),size:random(1.2,7)*(.35+value('size')*1.8)*zoom,
-        color:colors[1+Math.floor(Math.random()*4)],shape,motion,mode,seed:Math.random()*1000});
+        color:colors[1+Math.floor(Math.random()*4)],shape:morphShape(shape,now),motion,mode,seed:Math.random()*1000});
     }
     if([1,3,4,5,7,8,13,15,18,22].includes(mode)&&events.length<80){
       events.push({x:p.x,y:p.y,mode,age:0,life:(.6+value('decay')*2)*random(.8,1.3),
@@ -74,6 +107,49 @@
   function wheel(delta){if(!active.size)return false;zoom=clamp(zoom*Math.exp(-delta*.0015),.4,3);return true;}
   function polygon(ctx,shape,r,t){
     ctx.beginPath();
+    // Additional brush forms are generated in local coordinates.
+    const line=(pts,close=false)=>{pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(close)ctx.closePath();};
+    const ring=(rad,x=0,y=0)=>{ctx.moveTo(x+rad,y);ctx.arc(x,y,rad,0,Math.PI*2);};
+    const polar=(n,fn)=>{const pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rr=r*fn(a,i);pts.push([Math.cos(a)*rr,Math.sin(a)*rr]);}line(pts,true);};
+    if(['DOUBLE RING','CONCENTRIC','HALO','ECLIPSE','RIPPLE POOL'].includes(shape)){
+      const n=shape==='CONCENTRIC'?5:shape==='RIPPLE POOL'?4:2;
+      for(let i=0;i<n;i++)ring(r*(1-i/(n+1)));return;
+    }
+    if(['CRYSTAL GROWTH','CRYSTAL CLUSTER'].includes(shape)){
+      for(let i=0;i<5;i++){
+        const x=(i-2)*r*.32,y=r*.48,top=-r*(.45+.55*Math.abs(Math.sin(i*2.4+.8))),ww=r*.22;
+        line([[x-ww,y],[x-ww,top+r*.28],[x,top],[x+ww,top+r*.28],[x+ww,y]],true);
+        line([[x,top],[x+ww*.3,y],[x+ww,top+r*.28]]);
+      }return;
+    }
+    if(['FACET','PRISM','FRACTURE','METEOR'].includes(shape)){
+      line([[-r*.85,r*.55],[-r*.45,-r*.7],[r*.15,-r],[r*.85,-r*.1],[r*.55,r*.75]],true);
+      line([[-r*.45,-r*.7],[0,0],[r*.15,-r]]);line([[0,0],[r*.85,-r*.1]]);line([[0,0],[r*.55,r*.75]]);return;
+    }
+    if(['STARBURST','CORONA','GEAR','APERTURE','MANDALA'].includes(shape)){
+      const n=shape==='GEAR'?32:shape==='MANDALA'?72:48;
+      polar(n,(a,i)=>shape==='GEAR'?(i%4<2?1:.8):.73+.27*Math.cos(a*(shape==='MANDALA'?12:8)));
+      if(shape==='APERTURE'||shape==='GEAR'||shape==='MANDALA')ring(r*.48);
+      if(shape==='MANDALA')for(let i=0;i<12;i++){const a=i*Math.PI/6;line([[Math.cos(a)*r*.48,Math.sin(a)*r*.48],[Math.cos(a+.18)*r*.8,Math.sin(a+.18)*r*.8]]);}
+      return;
+    }
+    if(['FERN','VINE','TENDRIL','SEED POD','CELL','MEMBRANE','SPORE'].includes(shape)){
+      const pts=[];for(let i=0;i<=36;i++){const q=i/36;pts.push([Math.sin(q*5)*r*.35,(q*2-1)*r]);}line(pts);
+      for(let i=2;i<10;i++){const q=i/10,x=Math.sin(q*5)*r*.35,y=(q*2-1)*r;
+        for(const sign of [-1,1]){ctx.moveTo(x,y);ctx.quadraticCurveTo(x+sign*r*.5,y-r*.3,x+sign*r*(.65-q*.35),y-r*.48);}}
+      return;
+    }
+    if(['LIGHTNING FORK','PLASMA FILAMENT','ARC FLASH','SPECTRAL FAN','CONSTELLATION','RADAR','WAVEFORM','SCAN BARS','SINE LOOP','WAVE PACKET','WOVEN GRID','LATTICE','TESSELLATION','CONTOUR','WORMHOLE','GATE','VORTEX','RETICLE','VENT','CRESCENT MOON','LIQUID SHEET','ASH'].includes(shape)){
+      if(['RADAR','WORMHOLE','VORTEX','CONTOUR','RETICLE'].includes(shape)){
+        for(let k=1;k<=5;k++){const pts=[];for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,rr=r*k/5;pts.push([Math.cos(a+k*.15)*rr,Math.sin(a+k*.15)*rr*(shape==='WORMHOLE'?.65:1)]);}line(pts);}
+      }else if(['WOVEN GRID','LATTICE','TESSELLATION','SCAN BARS','VENT'].includes(shape)){
+        for(let i=-3;i<=3;i++){const q=i*r/4;line([[-r,q],[r,q]]);if(shape==='WOVEN GRID'||shape==='LATTICE')line([[q,-r],[q,r]]);}
+      }else if(['LIGHTNING FORK','ARC FLASH','CONSTELLATION','ASH'].includes(shape)){
+        for(let k=0;k<5;k++){const pts=[];for(let i=0;i<=8;i++){const q=i/8;pts.push([(q*2-1)*r,Math.sin(i*4.1+k*2.3)*r*.22+(k-2)*r*.22]);}line(pts);}
+      }else{
+        for(let k=0;k<4;k++){const pts=[];for(let i=0;i<=48;i++){const q=i/48;pts.push([(q*2-1)*r,Math.sin(q*Math.PI*4+k*.7)*r*.3+(k-1.5)*r*.22]);}line(pts);}
+      }return;
+    }
     if(shape==='RIBBON'||shape==='HELIX'){
       for(let i=0;i<=32;i++){const x=(i/16-1)*r,y=Math.sin(i/32*Math.PI*(shape==='HELIX'?5:2)+t)*r*.45;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}return;
     }
@@ -221,7 +297,7 @@
         ctx.stroke();ctx.restore();
       }
       ctx.save();ctx.translate(x,y);ctx.globalAlpha=clamp(a*value('power'));
-      if(settings.shape==='AUTO'&&[2,6,9,10,17].includes(p.mode)){
+      if(p.shape==='CIRCLE'&&[2,6,9,10,17].includes(p.mode)){
         const rad=r*(p.mode===2?3:2),g=ctx.createRadialGradient(0,0,0,0,0,rad);
         g.addColorStop(0,p.color+'bb');g.addColorStop(.45,p.color+'55');g.addColorStop(1,p.color+'00');
         ctx.fillStyle=g;ctx.fillRect(-rad,-rad,rad*2,rad*2);
@@ -229,7 +305,7 @@
         ctx.rotate(p.shape==='LINE'?Math.atan2(p.vy*h,p.vx*w):p.angle);
         ctx.fillStyle=p.color;ctx.strokeStyle=p.color;ctx.lineWidth=Math.max(1,r*.2);
         polygon(ctx,p.shape,p.mode===14?r*1.8:r,p.angle);
-        if(['LINE','RING','SPIRAL','CROSS','ARC','RAYS','CUBE','RIBBON','HELIX','SPEED LINES','LENS FLARE','CROSSHAIR','GLYPH','CIRCUIT'].includes(p.shape))ctx.stroke();else ctx.fill();
+        if(p.shape!=='AUTO'&&!['CIRCLE','TRIANGLE','HEXAGON','DIAMOND','SQUARE','OCTAGON','STAR','SHARD','PETAL','BLOOM','DROPLET'].includes(p.shape))ctx.stroke();else ctx.fill();
       }ctx.restore();
     }
     ctx.restore();
@@ -237,20 +313,52 @@
   function mount(root){
     if(!root)return;
     function select(key,name,items){
-      const l=document.createElement('label'),s=document.createElement('select');l.textContent=name+' ';
-      for(const item of items){const o=document.createElement('option');o.value=item;o.textContent=item;s.append(o);}
+      const l=document.createElement('label'),s=document.createElement('select');l.textContent=name+' ';s.dataset.actionSetting=key;
+      if(key==='shape'){for(const [group,names] of [['Brush',['AUTO']],...Object.entries(shapeGroups)]){const g=document.createElement('optgroup');g.label=group;for(const item of names){const o=document.createElement('option');o.value=item;o.textContent=item;g.append(o);}s.append(g);}}
+      else for(const item of items){const o=document.createElement('option');o.value=item;o.textContent=item;s.append(o);}
       s.value=settings[key];s.onchange=()=>settings[key]=s.value;l.append(s);root.append(l);
     }
     select('shape','ACTION SHAPE',shapes);select('motion','ACTION MOTION',motions);select('blend','ACTION BLEND',blends);select('colors','COLOR SOURCE',['ELEMENT','STARGATE PALETTE','THERMAL','ICE SIGNAL','PULP INK','UV','CUSTOM']);
     select('bleed','ACTION BLEED',['NONE','TRAIL','SMEAR','INK','CHROMATIC']);
-    const tintLabel=document.createElement('label'),tint=document.createElement('input');tintLabel.textContent='CUSTOM COLOR ';tint.type='color';tint.value=settings.tint;tint.oninput=()=>settings.tint=tint.value;tintLabel.append(tint);root.append(tintLabel);
+    const tintLabel=document.createElement('label'),tint=document.createElement('input');tintLabel.textContent='CUSTOM COLOR ';tint.type='color';tint.dataset.actionSetting='tint';tint.value=settings.tint;tint.oninput=()=>settings.tint=tint.value;tintLabel.append(tint);root.append(tintLabel);
     for(const [key,name] of [['size','SIZE'],['power','POWER'],['decay','TIME']]){
       const l=document.createElement('label'),s=document.createElement('input'),o=document.createElement('output');
-      l.textContent=name+' ';s.type='range';s.min=0;s.max=1;s.step=.01;s.value=settings[key];
+      l.textContent=name+' ';s.dataset.actionSetting=key;s.type='range';s.min=0;s.max=1;s.step=.01;s.value=settings[key];
       const refresh=()=>o.textContent=Math.round(settings[key]*100)+'%';
       s.oninput=()=>{settings[key]=Number(s.value);refresh();};refresh();l.append(s,o);root.append(l);
     }
+    const morphTitle=document.createElement('h4');morphTitle.textContent='Automatic shape morph';root.append(morphTitle);
+    const toggle=document.createElement('input');toggle.type='checkbox';toggle.checked=morph.enabled;
+    const toggleLabel=document.createElement('label');toggleLabel.append(toggle,document.createTextNode(' CYCLE SHAPES'));root.append(toggleLabel);
+    toggle.onchange=()=>{morph.enabled=toggle.checked;morphKey='';};
+    const family=document.createElement('select'),familyLabel=document.createElement('label');familyLabel.textContent='SHAPE FAMILY ';
+    for(const name of ['All families',...Object.keys(shapeGroups)]){const o=document.createElement('option');o.value=name;o.textContent=name;family.append(o);}
+    family.value=morph.family;family.onchange=()=>{morph.family=family.value;morphKey='';};familyLabel.append(family);root.append(familyLabel);
+    const shuffle=document.createElement('input');shuffle.type='checkbox';shuffle.checked=morph.random;
+    const sl=document.createElement('label');sl.append(shuffle,document.createTextNode(' SHUFFLE ORDER'));root.append(sl);
+    shuffle.onchange=()=>{morph.random=shuffle.checked;morphKey='';};
+    for(const [key,name,min,max,step] of [['seconds','CYCLE SECONDS',1,20,.5],['fade','MORPH BLEND',.05,1,.01]]){
+      const l=document.createElement('label'),i=document.createElement('input'),o=document.createElement('output');
+      l.textContent=name+' ';i.type='range';i.min=min;i.max=max;i.step=step;i.value=morph[key];
+      const update=()=>o.textContent=key==='seconds'?morph[key].toFixed(1)+' s':Math.round(morph[key]*100)+'%';
+      i.oninput=()=>{morph[key]=Number(i.value);morphKey='';update();};update();l.append(i,o);root.append(l);
+    }
+    const mn=document.createElement('small');mn.textContent='New particles crossfade between forms while you hold or drag. Existing particles finish their trails.';root.append(mn);
     const help=document.createElement('small');help.textContent='Choose an action in TOUCH above the field. Hold or drag to emit. Scroll while holding to change size. Multiple touch points can shape the field.';root.append(help);
   }
-  window.aftertimeActions={modes,input,release,wheel,draw,mount,settings};
+  function configure(data){
+    if(!data||typeof data!=='object')return;
+    const choices={shape:shapes,motion:motions,blend:blends,colors:['ELEMENT','STARGATE PALETTE','THERMAL','ICE SIGNAL','PULP INK','UV','CUSTOM'],bleed:['NONE','TRAIL','SMEAR','INK','CHROMATIC']};
+    for(const k of Object.keys(settings)){
+      const v=data[k];
+      if(choices[k]?.includes(v))settings[k]=v;
+      else if(['size','power','decay'].includes(k)&&Number.isFinite(v))settings[k]=clamp(v);
+      else if(k==='tint'&&typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))settings[k]=v;
+    }
+    document.querySelectorAll('[data-action-setting]').forEach(i=>{
+      const k=i.dataset.actionSetting;i.value=settings[k];
+      i.dispatchEvent(new Event(i.tagName==='SELECT'?'change':'input'));
+    });
+  }
+  window.aftertimeActions={modes,input,release,wheel,draw,mount,settings,configure,morph,choices:{shapes,motions,blends,shapeGroups}};
 })();

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { copyFile, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, cp, readFile, writeFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { commandExists, die, run } from './lib/exec.ts';
 
@@ -14,13 +14,13 @@ const compilerArgs = [
   '-Ivendor', `${source}/dsp/aftertime_oracle_dsp.c`, `${source}/dsp/gematria_reverb.c`, `${source}/dsp/moonivibe.c`, '-lm', '-o', `${buildDir}/dsp.so`
 ];
 
-async function compile(): Promise<void> {
+async function compile(args: string[]): Promise<void> {
   if (await commandExists(compiler)) {
-    await run(compiler, compilerArgs, { cwd: root });
+    await run(compiler, args, { cwd: root });
     return;
   }
   if (await commandExists('zig')) {
-    await run('zig', ['cc', '-target', 'aarch64-linux-gnu', ...compilerArgs.filter(arg => !arg.startsWith('-mtune=') && !arg.startsWith('-march=')), '-lm'], {
+    await run('zig', ['cc', '-target', 'aarch64-linux-gnu', ...args.filter(arg => !arg.startsWith('-mtune=') && !arg.startsWith('-march=')), '-lm'], {
       cwd: root,
       env: { ...process.env, ZIG_GLOBAL_CACHE_DIR: process.env.ZIG_GLOBAL_CACHE_DIR || `${root}/build/zig-cache-global`, ZIG_LOCAL_CACHE_DIR: process.env.ZIG_LOCAL_CACHE_DIR || `${root}/build/zig-cache-local` }
     });
@@ -31,15 +31,22 @@ async function compile(): Promise<void> {
   const image = 'aftertime-overtake-cross:local';
   const inspected = await run('docker', ['image', 'inspect', image], { cwd: root, allowFailure: true, capture: true });
   if (inspected.status !== 0) await run('docker', ['build', '-t', image, '-f', dockerfile, '.'], { cwd: root });
-  await run('docker', ['run', '--rm', '-v', `${root}:/build`, '-w', '/build', image, compiler, ...compilerArgs], { cwd: root });
+  await run('docker', ['run', '--rm', '-v', `${root}:/build`, '-w', '/build', image, compiler, ...args], { cwd: root });
 }
 
 async function main(): Promise<void> {
   await mkdir(buildDir, { recursive: true });
-  await compile();
+  await compile(compilerArgs);
+  await compile(['-DORACLE_VISUAL_ONLY', ...compilerArgs.map(arg =>
+    arg === `${source}/dsp/aftertime_oracle_dsp.c` ? `${source}/dsp/oracle_mix_host.c` :
+    arg === `${buildDir}/dsp.so` ? `${buildDir}/visual-only.so` : arg)]);
   await mkdir(distDir, { recursive: true });
-  for (const file of ['module.json', 'ui.js', 'web_ui.html', 'remote-studio.css', 'remote-studio.js', 'manual.html', 'manual.pdf', 'environment-library.js', 'video-modes.js', 'field-textures.js', 'field-presence.js', 'field-playlist.js', 'field-palettes.js', 'palette-fade.js', 'film-finish.js', 'video-midi-map.js', 'global-video-fx.js', 'video-fx-shader.js', 'field-world.js', 'field-anomalies.js', 'earth-coastlines.js', 'scale-catalog.js', 'performance-banks.js', 'performance-fx.js', 'mastering-ui.js', 'scope-visual.js', 'capture-zip.js', 'flight-console.js', 'move-mirror.js', 'field-shapes.js', 'signal-lab.js', 'film-lab.js', 'master-fx.js', 'master-mod.js', 'field-atlas.js', 'field-weather.js', 'field-synthesis.js', 'preset-library.js', 'modulation.js', 'capture.js', 'file-deck.js', 'text-overlay.js', 'field-touch.js', 'field-action-fx.js', 'key-layouts.js', 'synth-editor.js', 'spectral-editor.js', 'visual-automation.js', 'clip-follow.js', 'field-transition.js', 'visual-clips.js', 'post-fx.js', 'world-locations.js', 'time-travel.js', 'startup-library.js', 'workspace-layout.js', 'workspace-layout.css', 'boot-effects.js', 'video-mod-matrix.js', 'parameter-pages.js', 'live-locks.js', 'akwf-names.js', 'boot-identity.js', 'moongriffin-mark.png', 'stargate-pages.js', 'info-view.js', 'sidechain.js', 'track-inserts.js', 'drum-browser.js', 'projection-lab.js', 'oracle-returns-ui.js', 'morph-studio.js', 'morph-tonal.js']) {
+  for (const file of ['module.json', 'ui.js', 'web_ui.html', 'remote-studio.css', 'remote-studio.js', 'manual.html', 'manual.pdf', 'environment-library.js', 'video-modes.js', 'field-textures.js', 'field-presence.js', 'field-playlist.js', 'field-palettes.js', 'palette-fade.js', 'film-finish.js', 'video-midi-map.js', 'global-video-fx.js', 'video-fx-shader.js', 'cinematic-world.js', 'field-world.js', 'field-anomalies.js', 'earth-coastlines.js', 'scale-catalog.js', 'performance-banks.js', 'performance-fx.js', 'browser-performance-audio.js', 'mastering-ui.js', 'scope-visual.js', 'capture-zip.js', 'flight-console.js', 'move-mirror.js', 'field-shapes.js', 'signal-lab.js', 'film-lab.js', 'master-fx.js', 'master-mod.js', 'field-atlas.js', 'field-weather.js', 'field-synthesis.js', 'preset-library.js', 'modulation.js', 'capture.js', 'file-deck.js', 'text-overlay.js', 'field-touch.js', 'touch-presets.js', 'field-action-fx.js', 'web-video.js', 'spectral-visuals.js', 'key-layouts.js', 'synth-editor.js', 'spectral-editor.js', 'visual-automation.js', 'clip-follow.js', 'field-transition.js', 'visual-clips.js', 'post-fx.js', 'world-locations.js', 'time-travel.js', 'startup-library.js', 'workspace-layout.js', 'workspace-layout.css', 'boot-effects.js', 'visual-evolution.js', 'audio-motion.js', 'video-mod-matrix.js', 'parameter-pages.js', 'live-locks.js', 'akwf-names.js', 'boot-identity.js', 'moongriffin-mark.png', 'stargate-pages.js', 'info-view.js', 'sidechain.js', 'track-inserts.js', 'drum-browser.js', 'projection-lab.js', 'oracle-returns-ui.js', 'morph-studio.js', 'morph-tonal.js']) {
     await copyFile(`${source}/${file}`, `${distDir}/${file}`);
+  }
+  // Include browser assets added by the module, including their local imports.
+  for (const file of await readdir(source)) {
+    if (/\.(js|css)$/.test(file)) await copyFile(`${source}/${file}`, `${distDir}/${file}`);
   }
   await copyFile(`${source}/tools/aftertime-relay.mjs`, `${distDir}/aftertime-relay.mjs`);
   await copyFile(`${buildDir}/dsp.so`, `${distDir}/dsp.so`);
@@ -47,6 +54,18 @@ async function main(): Promise<void> {
   await copyFile(`${source}/dsp/GEMATRIA-LICENSE.txt`, `${distDir}/GEMATRIA-LICENSE.txt`);
   await copyFile(`${source}/dsp/MOONIVIBE-GEMATRIA-LICENSE.txt`, `${distDir}/MOONIVIBE-GEMATRIA-LICENSE.txt`);
   await run('tar', ['-czf', 'aftertime-oracle-module.tar.gz', 'aftertime-oracle'], { cwd: 'dist', env: { ...process.env, COPYFILE_DISABLE: '1' } });
+  // The visual-only overtake uses an end-of-chain FX entry point and the same browser renderer.
+  const visualDir = 'dist/aftertime-stargate';
+  await cp(distDir, visualDir, { recursive: true });
+  for (const file of ['module.json', 'visual-only-ui.js', 'visual-only.css']) {
+    await copyFile(`src/overtake/aftertime_stargate/${file}`, `${visualDir}/${file}`);
+  }
+  await copyFile(`${buildDir}/visual-only.so`, `${visualDir}/visual-only.so`);
+  const html = await readFile(`${visualDir}/web_ui.html`, 'utf8');
+  await writeFile(`${visualDir}/web_ui.html`, html
+    .replace('<body class="preview-pinned">', '<body class="preview-pinned visual-only">')
+    .replace('</head>', '<link rel="stylesheet" href="./visual-only.css"></head>'));
+  await run('tar', ['-czf', 'aftertime-stargate-module.tar.gz', 'aftertime-stargate'], { cwd: 'dist', env: { ...process.env, COPYFILE_DISABLE: '1' } });
   if (await commandExists('file')) {
     const result = await run('file', [`${distDir}/dsp.so`], { cwd: root, capture: true });
     console.log(result.stdout.trim());

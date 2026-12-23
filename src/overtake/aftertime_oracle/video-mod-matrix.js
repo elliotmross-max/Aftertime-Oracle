@@ -83,7 +83,11 @@
     patchMeters.forEach((el,i)=>el.value=signals[i].toFixed(2));
     return out;
   }
-  const value=(key,base)=>clamp(Number(base)+(offsets[key]||0));
+  const value=(key,base)=>{
+    const v=clamp(Number(base)+(offsets[key]||0));
+    const audio=window.aftertimeAudioMotion?.apply(key,v)??v;
+    return window.aftertimeEvolution?.value(key,audio)??audio;
+  };
   let meters=null,patchMeters=[];
   function mount(root,canvas){
     if(!root)return;

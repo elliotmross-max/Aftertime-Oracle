@@ -35,11 +35,11 @@
     if(!root)return;
     for(const [key,name] of [['radius','TOUCH RADIUS'],['strength','TOUCH STRENGTH'],['decay','TRAIL DURATION']]){
       const l=document.createElement('label'),i=document.createElement('input'),o=document.createElement('output');
-      l.textContent=name+' ';i.type='range';i.min=0;i.max=1;i.step=.01;i.value=settings[key];
+      l.textContent=name+' ';i.dataset.touchSetting=key;i.type='range';i.min=0;i.max=1;i.step=.01;i.value=settings[key];
       const refresh=()=>o.textContent=Math.round(settings[key]*100)+'%';
       i.oninput=()=>{settings[key]=Number(i.value);refresh();};refresh();l.append(i,o);root.append(l);
     }
-    const note=document.createElement('small');note.textContent='Choose a touch effect above the preview, then drag across the field. Pen pressure changes the brush size.';root.append(note);window.aftertimeActions?.mount(root);
+    const note=document.createElement('small');note.textContent='Choose a touch effect above the preview, then drag across the field. Pen pressure changes the brush size.';root.append(note);window.aftertimeActions?.mount(root);window.aftertimeTouchPresets?.mount(root);
   }
   function distort(ctx,w,h,m,age,frame){
     if(!canvas)return;
@@ -97,5 +97,16 @@
     for(const p of points.values()){ctx.globalAlpha=.9;ctx.strokeStyle='#e1f9dc';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x*w,p.y*h,unit*.012,0,Math.PI*2);ctx.stroke();}
     ctx.restore();
   }
-  window.aftertimeTouch={modes,settings,mount,mountSettings,draw,inject,release:id=>release('popup-'+id)};
+  function configure(config){
+    if(!config||typeof config!=='object')return;
+    if(Number.isInteger(config.mode)&&config.mode>=0&&config.mode<modes.length){
+      mode=config.mode;const select=document.getElementById('touch-mode');if(select)select.value=String(mode);
+    }
+    for(const k of Object.keys(settings))if(Number.isFinite(config[k]))settings[k]=Math.max(0,Math.min(1,config[k]));
+    if(config.action)window.aftertimeActions?.configure(config.action);
+    document.querySelectorAll('[data-touch-setting]').forEach(i=>{const k=i.dataset.touchSetting;i.value=settings[k];i.dispatchEvent(new Event('input'));});
+    marks.length=0;
+  }
+  function snapshot(){return {mode,...settings,action:{...window.aftertimeActions?.settings}};}
+  window.aftertimeTouch={modes,settings,mount,mountSettings,draw,inject,configure,snapshot,release:id=>release('popup-'+id)};
 })();

@@ -71,8 +71,8 @@
   }
   window.addEventListener('resize',fitField);
   const shares={mini:0,compact:.36,balanced:.60,large:.73,hidden:0};
-  let size='mini';
-  try{const saved=localStorage.getItem('aftertime-preview-size-v2');if(saved in shares)size=saved;}catch(_){}
+  let size='compact';
+  try{const saved=localStorage.getItem('aftertime-preview-size-v3');if(saved in shares)size=saved;}catch(_){}
   const field=dock.querySelector('.canvas-wrap'),topbar=studio.querySelector('.topbar');
   const miniHost=document.createElement('div');miniHost.className='mini-aperture';miniHost.hidden=true;
   miniHost.setAttribute('aria-label','Mini Stargate preview');topbar.append(miniHost);
@@ -113,66 +113,9 @@
     select.value=size;
     const button=document.getElementById('pin-preview');
     if(button){button.textContent=size==='hidden'?'SHOW PREVIEW':'HIDE PREVIEW';button.setAttribute('aria-pressed',String(size!=='hidden'));}
-    try{localStorage.setItem('aftertime-preview-size-v2',size);}catch(_){}
+    try{localStorage.setItem('aftertime-preview-size-v3',size);}catch(_){}
   }
   select.onchange=()=>{size=select.value;apply();};apply();
-  // The floating preview keeps the original canvas and its live event handlers.
-  const floating=document.createElement('section'),handle=document.createElement('header'),grip=document.createElement('button');
-  floating.className='floating-stargate';floating.hidden=true;
-  handle.className='floating-handle';handle.textContent='STARGATE / LIVE PREVIEW';
-  const close=document.createElement('button');close.type='button';close.textContent='CLOSE';handle.append(close);
-  grip.type='button';grip.className='floating-grip';grip.setAttribute('aria-label','Resize Stargate preview');
-  floating.append(handle,grip);document.body.append(floating);
-  const floatButton=document.createElement('button');floatButton.type='button';floatButton.textContent='FLOAT PREVIEW';
-  studio.querySelector('.header-actions').prepend(floatButton);
-  const settingsFloat=document.createElement('button');settingsFloat.type='button';settingsFloat.textContent='FLOAT PREVIEW';
-  settingsPanel?.append(settingsFloat);
-  let floated=false,previousSize=size,rect={x:24,y:80,w:Math.min(640,window.innerWidth-32)};
-  try{const saved=JSON.parse(localStorage.getItem('aftertime-float-rect')||'null');if(saved)rect={...rect,...saved};}catch(_){}
-  function position(){
-    const maxW=Math.max(180,window.innerWidth-12),maxH=Math.max(100,window.innerHeight-12);
-    rect.w=Math.max(Math.min(240,maxW),Math.min(rect.w,maxW,(maxH-36)*16/9));
-    const h=rect.w*9/16+36;
-    rect.x=Math.max(0,Math.min(rect.x,window.innerWidth-rect.w));
-    rect.y=Math.max(0,Math.min(rect.y,window.innerHeight-h));
-    Object.assign(floating.style,{left:rect.x+'px',top:rect.y+'px',width:rect.w+'px',height:h+'px'});
-  }
-  function remember(){try{localStorage.setItem('aftertime-float-rect',JSON.stringify(rect));}catch(_){}}
-  function floatPreview(){
-    if(floated)return;
-    previousSize=size;size='balanced';apply();floated=true;
-    floating.insertBefore(dock,grip);floating.hidden=false;area.dataset.dock='hidden';position();
-    floatButton.textContent=settingsFloat.textContent='DOCK PREVIEW';
-  }
-  function dockPreview(){
-    if(!floated)return;
-    area.prepend(dock);floating.hidden=true;floated=false;size=previousSize;apply();
-    floatButton.textContent=settingsFloat.textContent='FLOAT PREVIEW';remember();
-  }
-  floatButton.onclick=settingsFloat.onclick=()=>floated?dockPreview():floatPreview();close.onclick=dockPreview;
-  window.addEventListener('aftertime-float-preview',floatPreview);
-  window.addEventListener('resize',()=>{if(floated)position();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&floated)dockPreview();});
-  function gesture(node,resize){
-    let start=null;
-    node.addEventListener('pointerdown',e=>{
-      if(e.target===close||e.button!==0)return;
-      e.preventDefault();node.setPointerCapture(e.pointerId);
-      start={id:e.pointerId,x:e.clientX,y:e.clientY,rect:{...rect}};
-    });
-    node.addEventListener('pointermove',e=>{
-      if(!start||e.pointerId!==start.id)return;
-      const dx=e.clientX-start.x,dy=e.clientY-start.y;
-      if(resize)rect.w=start.rect.w+Math.max(dx,dy*16/9);
-      else{rect.x=start.rect.x+dx;rect.y=start.rect.y+dy;}
-      position();
-    });
-    const end=()=>{if(start){start=null;remember();}};
-    node.addEventListener('pointerup',end);node.addEventListener('pointercancel',end);node.addEventListener('lostpointercapture',end);
-  }
-  gesture(handle,false);gesture(grip,true);
-
-
   // Preset and bus controls belong to the device workspace, leaving the
   // track selector and navigation visible without horizontal overflow.
   const rackTools=document.createElement('section');rackTools.className='rack-device-tools';

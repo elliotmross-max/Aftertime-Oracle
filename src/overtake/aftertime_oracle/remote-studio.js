@@ -12,7 +12,7 @@
     bar.className='operator-bar';
     const nav=controls.querySelector('.studio-pages'),rack=controls.querySelector('[aria-label="Instrument tracks"]');
     const pages=controls.querySelectorAll('.studio-page'),video=controls.querySelector('#page-video');
-    nav.innerHTML='<button data-page="play">PLAY</button><button data-page="deck">FILE DECK</button><button data-page="synth" class="active">SYNTH</button><button data-page="sequence">SEQUENCER</button><button data-page="video">STARGATE</button><button data-page="morph">MORPH</button><button data-page="matrix">MOD MATRIX</button><button data-page="scope">SCOPE</button><button data-page="master">MASTER FX</button><button data-page="project">PROJECT</button>';
+    nav.innerHTML='<button data-page="play">PLAY</button><button data-page="deck">FILE DECK</button><button data-page="synth" class="active">SYNTH</button><button data-page="sequence">SEQUENCER</button><button data-page="video">STARGATE</button><button data-page="morph">MORPH</button><button data-page="matrix">MOD MATRIX</button><button data-page="scope">SCOPE</button><button data-page="master">MIXER / MASTER</button><button data-page="project">PROJECT</button>';
     const project=controls.querySelector('#project-controls'),master=controls.querySelector('.master-fx-panel');
     const makePage=(name,child)=>{
       const el=document.createElement('div');el.className='studio-page';el.id='page-'+name;el.hidden=true;el.append(child);controls.append(el);return el;
@@ -76,7 +76,7 @@
     const url=new URL(window.location.href);url.searchParams.set('capture','1');
     url.searchParams.set('schwungStandalone','1');url.searchParams.set('tool','1');
     const popup=window.open(url.toString(),'aftertime-stargate-preview','popup,width=1280,height=720,resizable=yes,scrollbars=no');
-    if(popup)popup.focus();else{window.dispatchEvent(new Event('aftertime-float-preview'));windowHelp.textContent='The preview is floating inside Studio. Use Schwung’s Pop out button to open a separate browser window.';windowHelp.hidden=false;}
+    if(popup)popup.focus();else{windowHelp.textContent='The browser blocked the pop-up. Allow pop-ups for this address or use Schwung’s Pop out button.';windowHelp.hidden=false;}
   });
   if(captureMode){
     const field=document.getElementById('field');
@@ -104,7 +104,7 @@
   ];
   const keys = synthParams.map(item => item[0]);
   const scenes = ['VEIL','TRACE','ECHO','BLOOM','LATTICE','WAVE','PRISM','VORTEX','SPECTRUM','CONTOUR','GLITCH','GHOST','RIPPLE','ORBIT','DUST','FRACTURE'];
-  const values = { mastering_data:'',mastering_meter:'',mixer_data:'',loop_data:'',rack_gains:'',rack_meters:'',oracle_sends:'',project_startup:0,pad_fx_values:'0.5,0.5,0,0',perf_grid:'',perf_visual:'-1', browser_request:0,browser_cursor:0,morph_weights:"",morph_status:"",tempo:120,side_levels:"0,0,0,0",band_low:0,band_mid:0,band_high:0,pad_variants:'',key_layout:0,key_octave:0,key_root:0,key_scale:0, rack_types:'SSDD',rack_mutes:'0000',spectral_mix:0,spectral_x:.5,spectral_y:.5,spectral_motion:0,spectral_rate:.25,spectral_data:'',project_name:'',project_active:0,project_last:0,project_job:0,project_error:0,synth_preset:-1,kit_preset:-1,table_mix:0,table_x:.35,table_y:.5,orbit_depth:0,orbit_rate:.3,orbit_shape:0, master_filter_cut:.95,master_filter_res:.1,master_filter_mode:0,master_filter_mix:0,master_echo:.12,master_time:.38,master_feedback:.35,master_tone:.6,master_width:.75,master_sync:0,master_drive:.1,master_to_space:.15,master_space:.16,master_type:0,master_decay:.38,master_low:.5,master_treble:.5,master_predelay:.04,master_diffusion:.8,master_spread:.75, vfx_mode:0,vfx_amount:.65,vfx_rate:.35,vfx_scale:.5,vfx_feedback:.55,vfx_react:0,vfx_mix:1,vfx_phase:.5,osc2_shape:0,osc2_interval:.25,osc2_mix:0,osc2_width:.5,filter_env:0,filter_decay:.35,velocity:1,spread:1,track_select:0,track_mode:0,track_mute:0,track_gain:1, scene: 0, intensity: 0.62, decay: 0.48, warp: 0.22, blend: 0.7, level:0.72, attack:0.02, sustain:0.78, release:0.35, cutoff:0.78, resonance:0.12, vibrato:0.15, fifth:0.22, trail:0.55,motion:0.45,echo:0.3,hue:0.5,brightness:0.6,waveform_id:0, seq_step:0, seq_running:0, seq_length:16, seq_data:'', drum_step:0, drum_length:16, drum_data:'0000000000000000', drum_level:0.72, drum_tune:0.5, drum_body:0.55, drum_air:0.55, drum_decay:0.42, drum_active_mask:'0', drum_active_locks:'0000000000',active_mask:'00000',active_locks:'', pulse_rev: 0, pulse_pad: 68,
+  const values = { groove:0,click_on:0,click_level:.5,full_velocity:0,arp_mode:0,arp_rate:2,trig_extra:'',meter_detail:'',spectrum_mode:0,spectrum_data:'',scope_hd:'',mastering_data:'',mastering_extra:'',mastering_meter:'',mixer_data:'',loop_data:'',rack_gains:'',rack_meters:'',oracle_sends:'',project_startup:0,pad_fx_values:'0.5,0.5,0,0',perf_grid:'',trig_data:'',perf_visual:'-1', browser_request:0,browser_cursor:0,morph_weights:"",morph_status:"",tempo:120,side_levels:"0,0,0,0",band_low:0,band_mid:0,band_high:0,pad_variants:'',key_layout:0,key_octave:0,key_root:0,key_scale:0, rack_types:'SSDD',rack_mutes:'0000',spectral_mix:0,spectral_x:.5,spectral_y:.5,spectral_motion:0,spectral_rate:.25,spectral_data:'',project_name:'',project_active:0,project_last:0,project_job:0,project_error:0,synth_preset:-1,kit_preset:-1,table_mix:0,table_x:.35,table_y:.5,orbit_depth:0,orbit_rate:.3,orbit_shape:0, master_filter_cut:.95,master_filter_res:.1,master_filter_mode:0,master_filter_mix:0,master_echo:.12,master_time:.38,master_feedback:.35,master_tone:.6,master_width:.75,master_sync:0,master_drive:.1,master_to_space:.15,master_space:.16,master_type:0,master_decay:.38,master_low:.5,master_treble:.5,master_predelay:.04,master_diffusion:.8,master_spread:.75, vfx_mode:0,vfx_amount:.65,vfx_rate:.35,vfx_scale:.5,vfx_feedback:.55,vfx_react:0,vfx_mix:1,vfx_phase:.5,osc2_shape:0,osc2_interval:.25,osc2_mix:0,osc2_width:.5,filter_env:0,filter_decay:.35,velocity:1,spread:1,track_select:0,track_mode:0,track_mute:0,track_gain:1, scene: 0, intensity: 0.62, decay: 0.48, warp: 0.22, blend: 0.7, level:0.72, attack:0.02, sustain:0.78, release:0.35, cutoff:0.78, resonance:0.12, vibrato:0.15, fifth:0.22, trail:0.55,motion:0.45,echo:0.3,hue:0.5,brightness:0.6,waveform_id:0, seq_step:0, seq_running:0, seq_length:16, seq_data:'', drum_step:0, drum_length:16, drum_data:'0000000000000000', drum_level:0.72, drum_tune:0.5, drum_body:0.55, drum_air:0.55, drum_decay:0.42, drum_active_mask:'0', drum_active_locks:'0000000000',active_mask:'00000',active_locks:'', pulse_rev: 0, pulse_pad: 68,
     midi_root: -1, midi_quality: 0, midi_count: 0, midi_velocity: 0, midi_rev: 0, scope_voices: 0, waveform: '', seq_data:'',
     sub:0.08,drive:0.12,fm_depth:0,fm_ratio:0.34,pulse_width:0.5,noise:0,drum_snap:0.6,drum_noise:0.55,drum_voices:'',pad_bank:'',pad_grid:'',pad_data:'0000000000000000',fold_data:'4d800080',fold_bank:'',pad_editor:'',drum_focus:0,
     fx_delay:.38,fx_feedback:.28,fx_space:.18,fx_mix:.12,fx_crush:0,synth_send:.7,drum_send:.35,fx_energy:0 };
@@ -125,7 +125,7 @@
   const keyboard = document.getElementById('keyboard');
   const scopeCanvas = document.getElementById('scope-preview');
   const scopeCtx = scopeCanvas.getContext('2d');
-  let selectedStep = 0, recordLocks = false, sequenceTrack='synth', selectedDrum=0;
+  let selectedStep = 0, recordLocks = false, workflowSync=null, sequenceTrack='synth', selectedDrum=0, trigEditor=null;
   let controlPage = 'SYNTH A';
   let keyboardLayout=0,octaveOffset=0,keyRoot=0,keyScale=0,pendingNotes=[],heldKeyboardNotes=new Set(),heldBrowserStep=-1,heldBrowserStepEdited=false;
   function keyboardNote(index){return mappedKey((3-Math.floor(index/8))*8+index%8,keyboardLayout,octaveOffset,keyRoot,keyScale);}
@@ -202,6 +202,8 @@
   };
   window.aftertimeFileDeck?.setMaster(values);
   window.aftertimeFileDeck?.mount(document.getElementById('file-deck'),send);
+  if(!captureMode)window.aftertimeSpectralVisuals?.mount(document.getElementById('spectrum-display'),send);
+  if(!captureMode)window.aftertimeWebVideo?.mount(document.getElementById('web-video'));
   const environment = { id:'valley', seed:4107 };
   let worldCut=true, sceneRevision=0;
   const startupMediaUrls=[];
@@ -210,6 +212,13 @@
   function manualEnvironment(keepTime=false){sceneRevision++;if(!keepTime)window.aftertimeTimeTravel?.clear();worldCut=true;window.aftertimePlaylist?.manual();showMedia=false;const toggle=document.getElementById('media-overlay');if(toggle)toggle.checked=false;}
   window.aftertimeAnomalies?.mount(document.getElementById('world-anomalies'),()=>{manualEnvironment();environment.id='procedural';envSelect.value='procedural';});
   window.aftertimeWorld?.mount(document.getElementById('field-world'),(reroll)=>{manualEnvironment();environment.id='procedural';envSelect.value='procedural';if(reroll){environment.seed=1+Math.floor(Math.random()*999999);envSeed.value=String(environment.seed);}});
+  if(!captureMode)window.aftertimeCinematic?.mount(document.getElementById('field-world'),d=>{
+    const id=window.aftertimeWorld?.direction(d)||'valley';
+    manualEnvironment(true);environment.id='procedural';
+    environment.seed=window.aftertimeAtlas.hash(d.lat+','+d.lon+','+d.year+','+d.prompt)%999999+1;
+    envSelect.value='procedural';envSeed.value=String(environment.seed);
+    window.aftertimeTimeTravel?.flightYear(d.lat,d.lon,d.year);
+  },()=>showMedia?image:null);
   if(!captureMode){
     const worldPanel=document.getElementById('field-world');
     const generate=document.createElement('button');generate.type='button';generate.textContent='GENERATE TRACK + MOD ROUTES';
@@ -226,6 +235,7 @@
     window.aftertimeStartupLibrary.mount(panel);
   }
   if(!captureMode)window.aftertimeTimeTravel?.mount(document.getElementById('time-travel'),(lat,lon,year,seed,source)=>{
+    window.aftertimeCinematic?.direction({lat,lon,year});
     manualEnvironment(true);environment.id='procedural';environment.seed=seed;envSelect.value='procedural';envSeed.value=String(seed);
     image=source||null;showMedia=Boolean(source);document.getElementById('media-overlay').checked=Boolean(source);
   });
@@ -288,6 +298,13 @@
         environment.seed=1+Math.floor(Math.random()*999999);
       }
       envSeed.value=String(environment.seed);
+      const coordinate=window.aftertimeCinematic?.randomCoordinate('any');
+      if(coordinate){
+        window.aftertimeCinematic.direction(coordinate);
+        window.aftertimeTimeTravel?.flightYear(coordinate.lat,coordinate.lon,coordinate.year);
+        environment.id='procedural';environment.seed=window.aftertimeAtlas.hash(coordinate.lat+','+coordinate.lon+','+coordinate.year)%999999+1;
+        envSelect.value='procedural';envSeed.value=String(environment.seed);
+      }
       const palettes=window.aftertimePalettes;
       palettes.selectName(pick(palettes.presets)[0]);
       palettes.state.fadeCount=2+Math.floor(Math.random()*2);
@@ -330,6 +347,7 @@
         }catch(_){}
       });
     }
+    window.aftertimeEvolution?.mount(document.getElementById('global-video-fx'),randomizeVisual);
     roll.onclick=()=>randomizeVisual({preserveMedia:true});actions.append(label,roll);
     const autoLabel=document.createElement('label'),auto=document.createElement('input');
     auto.type='checkbox';autoLabel.append(auto,document.createTextNode(' AUTO RANDOMIZE'));
@@ -417,6 +435,9 @@
 
   rackGain.oninput=()=>rackSend('track_gain',rackGain.value);
   rackMute.onclick=()=>rackSend('track_mute',Number(values.track_mute)?0:1);
+  const heldBrowserDrums=new Map();
+  const releaseBrowserDrum=e=>{const pad=heldBrowserDrums.get(e.pointerId);if(pad!==undefined){rackSend('drum_release',pad);heldBrowserDrums.delete(e.pointerId);}};
+  window.addEventListener('pointerup',releaseBrowserDrum);window.addEventListener('pointercancel',releaseBrowserDrum);
   function renderPadRack(){
     const host=document.getElementById('pad-rack-controls');if(!host)return;
     const bank=host.querySelector('select'),grid=host.querySelector('.pad-bank-grid');
@@ -429,7 +450,9 @@
         const role=window.aftertimeDrumBrowser?.roles[(3-row)*4+col];
         b.textContent=role||String(i+1).padStart(2,'0');b.disabled=i>=88;
         b.classList.toggle('active',i===selectedDrum);b.title=cats[row]+' / PAD '+(i+1);
-        b.onpointerdown=()=>{choosePad(i);rackSend('drum_trigger',i);if(recordLocks&&values.seq_running)rackSend('live_drum',i);renderPadRack();renderDrumSelectors();renderDrumControls();renderSteps();};
+        b.onpointerdown=e=>{choosePad(i);
+          if(Number(values.arp_mode)){heldBrowserDrums.set(e.pointerId,i);rackSend('drum_hold',i+',0.85');}
+          else rackSend('drum_trigger',i);if(recordLocks&&values.seq_running)rackSend('live_drum',i);renderPadRack();renderDrumSelectors();renderDrumControls();renderSteps();};
         grid.append(b);
       }
     }
@@ -548,6 +571,7 @@
       if(sequenceTrack==='synth'&&stepNotes[i].length)b.title=stepNotes[i].map(noteName).join(' + ');
       b.addEventListener('pointerdown',()=>{if(sequenceTrack==='synth'){heldBrowserStep=i;heldBrowserStepEdited=false;}});b.addEventListener('click',()=>{selectedStep=i;if(sequenceTrack==='synth'){if(heldBrowserStepEdited){heldBrowserStep=-1;renderSteps();return;}if(pendingNotes.length){const notes=pendingNotes.slice(0,8);stepNotes[i]=notes;for(let slot=0;slot<8;slot++)api?.setParam(paramKey(`seq_notes_${i}_${slot}`),String(notes[slot]??0));api?.setParam(paramKey(`seq_count_${i}`),String(notes.length));stepOn[i]=true;api?.setParam(paramKey(`seq_on_${i}`),'1');pendingNotes=[];}else if(stepNotes[i].length){stepNotes[i]=[];stepOn[i]=false;api?.setParam(paramKey(`seq_count_${i}`),'0');api?.setParam(paramKey(`seq_on_${i}`),'0');}heldBrowserStep=-1;}else{const on=padData[i]!=='1';padData=padData.slice(0,i)+(on?'1':'0')+padData.slice(i+1);api?.setParam(paramKey(`padstep_${i}_${selectedDrum}`),on?'1':'0');}renderSteps();});stepGrid.append(b);
     }
+    trigEditor?.(sequenceTrack==='drums'?1:0,selectedStep,values.trig_data,values.trig_extra);
     const playStep=Number(sequenceTrack==='synth'?values.seq_step:values.drum_step)||0;
     const notes=stepNotes[selectedStep].map(noteName).join(' + ')||'EMPTY';
     document.getElementById('seq-readout').textContent=sequenceTrack==='synth'?`SYNTH STEP ${String(selectedStep+1).padStart(2,'0')} · ${notes} · ${length} STEPS`:`DRUM STEP ${String(playStep+1).padStart(2,'0')} · ${'PAD '+String(selectedDrum+1).padStart(2,'0')} · ${length} STEPS`;
@@ -833,7 +857,11 @@
     }
     const clipValues=window.aftertimeVisualClips?.tick(videoBase)||videoBase;
     const automated=window.aftertimeVisualAutomation?.tick(clipValues)||clipValues;
-    const values=window.aftertimeVideoMod?.tick(automated)||automated;
+    window.aftertimeEvolution?.tick(canvas);
+    window.aftertimeAudioMotion?.tick(automated);
+    const modulated=window.aftertimeVideoMod?.tick(automated)||automated;
+    const reacted=window.aftertimeAudioMotion?.renderValues(modulated)||modulated;
+    const values=window.aftertimeEvolution?.renderValues(reacted)||reacted;
     if(api&&window.aftertimeMasterMod?.needsVideo()&&performance.now()-lastVideoModSent>=50){
       const signals=window.aftertimeVideoMod?.signals();if(signals){api.setParam(paramKey('master_video_mod'),signals.map(v=>v.toFixed(4)).join(','));lastVideoModSent=performance.now();}
     }
@@ -930,6 +958,8 @@
       ctx.strokeStyle = `rgba(230, 171, 102, ${pulse * 0.8})`; ctx.lineWidth = 2; ctx.stroke();
       pulse = Math.max(0, pulse - 0.012 - decay * 0.014);
     }
+    window.aftertimeWebVideo?.draw(ctx,w,h);
+    window.aftertimeSpectralVisuals?.draw(ctx,w,h,{frame,spectrum:values.spectrum_data,energy:values.fx_energy});
     window.aftertimePalettes?.draw(ctx,w,h,{frame,energy:Math.max(pulse,Number(values.fx_energy)||0)});
     window.aftertimeSignals?.draw(ctx,w,h,{frame,energy:Math.max(pulse,Number(values.fx_energy)||0),scope:values.waveform});
     window.aftertimeShapes?.draw(ctx,w,h,{frame,hue:178+(hueControl-.5)*180,energy:Math.max(pulse,Number(values.fx_energy)||0)});
@@ -949,6 +979,7 @@
     window.aftertimeText?.draw(ctx,w,h,frame,Math.max(pulse,Number(values.midi_velocity)||0,Number(values.fx_energy)||0));
     window.aftertimeVisualClips?.finish(ctx,w,h,values);
     window.aftertimeMorph?.finish(ctx,w,h);
+    window.aftertimeEvolution?.finish(ctx,w,h);
     if(apertureOpen<1){
       const now=performance.now();
       apertureOpen=Math.min(1,(now-bootStart)/(reducedMotion?350:4200));
@@ -1067,7 +1098,7 @@
     document.querySelectorAll('.studio-page').forEach(p=>p.hidden=p.id!==`page-${page}`);
     scrollToPanel(document.getElementById('page-'+page));
   }
-  document.body.dataset.studioPage='synth';
+  document.body.dataset.studioPage=document.body.classList.contains('visual-only')?'video':'synth';
   document.querySelectorAll('.studio-pages [data-page]').forEach(b=>b.onclick=()=>openStudioPage(b.dataset.page));
   const finder=document.createElement('input');finder.type='search';finder.placeholder='Find synth parameter';finder.setAttribute('aria-label','Find synth or visual parameter');
   const list=document.createElement('datalist');list.id='parameter-index';finder.setAttribute('list',list.id);
@@ -1179,6 +1210,7 @@
   window.aftertimeMasterMod?.mount(document.getElementById('master-mod'),(key,v)=>api?.setParam(paramKey(key),String(v)));
   window.aftertimeOracleReturns?.mount(document.getElementById('oracle-returns'),(key,v)=>api?.setParam(paramKey(key),String(v)));
   const updateMaster=window.aftertimeMasterFx?.mount(document.getElementById('master-fx'),values,send);
+  window.aftertimeAudioMotion?.mount(document.getElementById('global-video-fx'));
   window.aftertimeGlobalFx?.mount(document.getElementById('global-video-fx'),values,(key,val)=>{
     send(key,val);
 
@@ -1206,14 +1238,18 @@
     for(const [key,label] of [['radius','SIZE'],['strength','POWER'],['decay','TIME']]){
       const wrap=document.createElement('label'),input=document.createElement('input'),output=document.createElement('output');
       wrap.textContent=label+' ';input.type='range';input.min=0;input.max=1;input.step=.01;
-      input.value=window.aftertimeTouch?.settings[key]??.5;
+      input.dataset.touchSetting=key;input.value=window.aftertimeTouch?.settings[key]??.5;
       const update=()=>{output.textContent=Math.round(Number(input.value)*100)+'%';if(window.aftertimeTouch)window.aftertimeTouch.settings[key]=Number(input.value);};
       input.oninput=update;update();wrap.append(input,output);quick.append(wrap);
     }
     const more=document.createElement('button');more.type='button';more.textContent='EDIT TOUCH';
     more.onclick=()=>{openStudioPage('video');window.aftertimeStargatePages?.open('TOUCH');};
-    quick.append(more);document.querySelector('.preview-dock').append(quick);
+    quick.append(more);const randomTouch=window.aftertimeTouchPresets?.button();if(randomTouch)quick.append(randomTouch);document.querySelector('.preview-dock').append(quick);
   }
+  workflowSync=window.aftertimeWorkflow?.mount(document.getElementById('workflow-controls'),(key,value)=>api?.setParam(paramKey(key),String(value)));
+  trigEditor=window.aftertimeTrigEditor?.mount(document.getElementById('trig-editor'),(lane,step,data)=>{
+    api?.setParam(paramKey('trig_'+lane+'_'+step),data.join(','));
+  });
   renderSteps();renderDrumSelectors();renderDrumControls();buildKeyboard(keyboard,48);buildKeyboard(seqKeyboard,48);updateOctave();renderScenes(); renderControls();requestAnimationFrame(drawScope);
   if (api && typeof api.onParamChange === 'function') {
     api.onParamChange(params => {
@@ -1262,10 +1298,11 @@
       Object.keys(values).forEach(key => {
         const remoteKey = paramKey(key);
         if (params[remoteKey] !== undefined && !(key in startupVisual)) {
-          values[key] = ['mastering_data','mastering_meter','mixer_data','loop_data','pad_fx_values','perf_grid','perf_visual','rack_gains','oracle_sends','video_locks','rack_types','rack_mutes','project_name','waveform','seq_data','drum_data','drum_voices','drum_active_mask','drum_active_locks','active_mask','active_locks','pad_data','pad_editor','pad_bank','pad_grid','spectral_data','pad_variants','pad_pitches','fold_data','fold_bank','side_levels','morph_status','morph_weights'].includes(key) ? String(params[remoteKey]) : Number(params[remoteKey]);
+          values[key] = ['trig_extra','meter_detail','spectrum_data','scope_hd','mastering_data','mastering_extra','trig_data','mastering_meter','mixer_data','loop_data','pad_fx_values','perf_grid','perf_visual','rack_gains','oracle_sends','video_locks','rack_types','rack_mutes','project_name','waveform','seq_data','drum_data','drum_voices','drum_active_mask','drum_active_locks','active_mask','active_locks','pad_data','pad_editor','pad_bank','pad_grid','spectral_data','pad_variants','pad_pitches','fold_data','fold_bank','side_levels','morph_status','morph_weights'].includes(key) ? String(params[remoteKey]) : Number(params[remoteKey]);
           received = true;
         }
       });
+      window.aftertimeSpectralVisuals?.syncMode(Number(params[paramKey('spectrum_mode')]));
       values.master_signals=params[paramKey('master_signals')]||'';
       window.aftertimeMasterMod?.sync(params[paramKey('master_sources')],params[paramKey('master_routes')],params[paramKey('master_signals')]);
       if (received) {
@@ -1275,7 +1312,7 @@
           const q=String(values.pad_fx_values||'').split(',').map(Number);
           drumControls.querySelectorAll('[data-pad-fx]').forEach(el=>{if(q.length===4)el.value=q[Number(el.dataset.padFx)];});
         }
-        masterSync?.(values);perfSync.forEach(fn=>fn?.());
+        workflowSync?.(values);masterSync?.(values);perfSync.forEach(fn=>fn?.());
         spectralEditor?.update();
         if([Number(values.key_layout)||0,Number(values.key_octave)||0,Number(values.key_root)||0,Number(values.key_scale)||0].join(',')!==priorKeys)refreshKeys();
         if(padBank.length===1408){const row=padBank.slice(selectedDrum*16,selectedDrum*16+16);voiceSettings[selectedDrum]=Array.from({length:8},(_,j)=>j===0?Math.round(parseInt(row.slice(0,2),16)*15/255):parseInt(row.slice(j*2,j*2+2),16)/255);}
@@ -1292,8 +1329,8 @@
         if(typeof params[paramKey('pad_data')]==='string'&&Number(params[paramKey('drum_focus')])===selectedDrum)padData=params[paramKey('pad_data')];
         if(values.seq_data.length>=272)for(let i=0;i<16;i++){const offset=i*17,count=parseInt(values.seq_data[offset],16)||0;stepNotes[i]=Array.from({length:count},(_,slot)=>parseInt(values.seq_data.slice(offset+1+slot*2,offset+3+slot*2),16)||0);stepOn[i]=count>0;}
         if(values.drum_data.length>=16)for(let i=0;i<16;i++)drumPattern[i]=parseInt(values.drum_data[i],16)||0;
-        if(Number(values.seq_step)!==priorStep&&sequenceTrack==='synth')selectedStep=Number(values.seq_step)%16;
-        if(Number(values.drum_step)!==priorDrumStep&&sequenceTrack==='drums')selectedStep=Number(values.drum_step)%16;
+        // Keep the edited step selected while the playhead advances.
+        void priorStep;void priorDrumStep;
         renderSteps();
         renderDrumControls();
         document.getElementById('seq-play').textContent=values.seq_running?'STOP ALL':'PLAY ALL';
@@ -1307,6 +1344,7 @@
   } else {
     link.textContent = 'REMOTE API UNAVAILABLE';
   }
+  if(document.body.classList.contains('visual-only')&&!captureMode)openStudioPage('video');
   let sourceCanvas=null;
   if(captureMode){try{sourceCanvas=window.opener?.document.getElementById('field')||null;}catch(_){}}
   if(sourceCanvas){

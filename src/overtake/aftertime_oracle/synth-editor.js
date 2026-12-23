@@ -124,8 +124,8 @@
         visuals=element('div','synth-visuals');
       if(bank==='OVERVIEW'||bank==='OSCILLATORS'){const c=canvas('OSC 1 / waveform');c.dataset.kind='osc';}
       if(bank==='OSCILLATORS'){const c=canvas('OSC 2 / waveform');c.dataset.kind='osc2';}
-      if(bank==='OVERVIEW'||bank==='LADDER FILTER'||bank==='AMPLITUDE'){const c=canvas('AMPLITUDE / envelope schematic');c.dataset.kind='envelope';}
-      if(bank==='LADDER FILTER'){const c=canvas('FILTER / static response · 20 Hz–20 kHz');c.dataset.kind='filter';}
+      if(bank==='OVERVIEW'||bank==='FILTER'||bank==='AMPLITUDE'){const c=canvas('AMPLITUDE / envelope schematic');c.dataset.kind='envelope';}
+      if(bank==='FILTER'){const c=canvas('FILTER / static response · 20 Hz–20 kHz');c.dataset.kind='filter';}
       if(visuals.childElementCount)target.append(visuals);
       if(bank==='WAVE TABLE'){
         const chooser=element('label','akwf-picker','ADVENTURE KID / WAVEFORM ');

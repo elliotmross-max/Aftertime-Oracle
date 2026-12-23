@@ -9,7 +9,7 @@
     const groups=[
       ['WORLD',[take('.environment-panel')]],
       ['LOCATION / TIME',[take('#world-locations'),take('#flight-console'),take('#time-travel')]],
-      ['SOURCES',[take('.source-card'),take('.capture-tools')]],
+      ['SOURCES',[take('.source-card'),take('#web-video'),take('.capture-tools')]],
       ['SCENE MODES',[take('#scene-tabs')]],
       ['LAYERS',[take('#video-layers'),take('#move-mirror')]],
       ['COLOR',[take('#field-palettes')]],
@@ -21,7 +21,7 @@
       ['IMAGE FINISH',[take('#image-finish'),take('#post-fx')]],
       ['FILM / TEXTURE',[take('#film-lab'),take('#field-textures')]],
       ['SHAPES',[take('#shape-elements')]],
-      ['SIGNAL',[take('#signal-lab'),take('#field-presence')]],
+      ['SIGNAL',[take('#spectrum-display'),take('#signal-lab'),take('#field-presence')]],
       ['VISUAL SEQUENCE',[take('#visual-clips'),take('#visual-automation')]],
       ['MIDI MAP',[take('#video-midi-map')]],
       ['PLAYLIST',[take('#field-playlist')]],

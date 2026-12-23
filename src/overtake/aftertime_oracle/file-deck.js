@@ -23,7 +23,9 @@
     space.buffer=impulse(ctx);analyser.fftSize=1024;analyser.smoothingTimeConstant=.72;
     source.connect(low).connect(mid).connect(high).connect(drive).connect(comp).connect(filter);
     filter.connect(out);filter.connect(delay);delay.connect(feedback).connect(delay);delay.connect(echo).connect(out);
-    filter.connect(space).connect(wet).connect(out);out.connect(analyser);analyser.connect(ctx.destination);analyser.connect(dest);
+    filter.connect(space).connect(wet).connect(out);
+    if(window.aftertimeBrowserPerformance)window.aftertimeBrowserPerformance.attach(ctx,out,analyser);else out.connect(analyser);
+    analyser.connect(ctx.destination);analyser.connect(dest);
     graph={source,low,mid,high,drive,comp,filter,delay,feedback,echo,space,wet,out,analyser,dest,
       spectrum:new Uint8Array(analyser.frequencyBinCount),wave:new Uint8Array(analyser.fftSize)};
     audio.onended=()=>{if(loop){audio.currentTime=a;audio.play().catch(()=>{});}refreshTransport();};
@@ -116,7 +118,14 @@
     for(const [k,label] of [['master_filter_cut','FILTER CUTOFF'],['master_filter_res','FILTER RES'],['master_filter_mix','FILTER MIX'],['master_echo','ECHO'],['master_time','ECHO TIME'],['master_feedback','FEEDBACK'],['master_space','SPACE']])
       slider(q('shared'),label,0,1,.01,Number(master[k]??.5),v=>{sendMaster?.(k,v);update();});
   }
-  window.aftertimeFileDeck={mount,setMaster,sample,stream(){
+  window.aftertimeFileDeck={mount,setMaster,sample,spectrum(){
+    if(!graph||!audio||audio.paused)return null;
+    const g=graph.spectrum,binHz=ctx.sampleRate/graph.analyser.fftSize,result=[];
+    for(let i=0;i<32;i++){
+      const lo=Math.max(1,Math.floor(20*Math.pow(1000,i/32)/binHz)),hi=Math.min(g.length,Math.max(lo+1,Math.ceil(20*Math.pow(1000,(i+1)/32)/binHz)));
+      let peak=0;for(let j=lo;j<hi;j++)peak=Math.max(peak,g[j]/255);result.push(peak);
+    }return result;
+  },stream(){
     if(!graph||!audio?.src||audio.paused)return null;
     return graph.dest.stream.clone();
   }};

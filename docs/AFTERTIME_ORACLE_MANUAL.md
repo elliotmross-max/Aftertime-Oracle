@@ -1,6 +1,6 @@
 # AFTERTIME ORACLE
 ## Performance manual
-Moongriffin · Version 0.19.5 · Ableton Move / Schwung Overtake
+Moongriffin · Version 0.20.0 · Ableton Move / Schwung Overtake
 
 AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based visual instrument. Each track can be a polyphonic synth or a drum machine. The Move provides pads, steps, encoders and transport. Remote Studio provides detailed editors, visual performance and capture.
 
@@ -20,7 +20,7 @@ AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based 
 4. Open Sound for the selected instrument. Synth pages group oscillators, filter, amplitude, modulation, spectral and wavetable controls. Drum pages provide pad, kit, wave, fold and bus editing. Each page maps up to eight encoders.
 5. Open Sequencer or Play. For a synth, use pads to choose notes and tap steps to place them. Hold a step and tap pads to edit its notes. For drums, select a pad and toggle its steps. The bottom row follows the selected lane.
 6. Press Play to run all tracks. Record arms parameter locks. Turn an encoder during playback, or hold a step while turning it. Watch the step indicator and parameter readouts. Press Record again to disarm.
-7. Use Sequence Settings to change the selected lane length. Shift + Step 5 opens tempo and Shift + Step 6 toggles the metronome. Shift + Step 9 opens key layout. Shift + Step 12 generates a sound. The host retains its own global shortcuts outside Overtake.
+7. Use Sequence Settings to change the selected lane length. Shift + Step 5 opens tempo and Shift + Step 6 toggles the metronome. Shift + Step 9 opens key layout. Shift + Step 11 opens arpeggiator or drum repeat. See the full shortcut map below. The host retains its own global shortcuts outside Overtake.
 
 ## Browse presets from a track
 Double-tap a track selector on Move to open its synth or drum kit browser. The Remote Studio opens the corresponding searchable list when connected. Turn the jog wheel to highlight a preset silently. Encoder 3 jumps between categories. Tap the pads to audition the highlighted sound. Synth pads play notes and drum pads trigger kit voices. Click the jog wheel to load the highlighted preset. Back closes the browser without loading.
@@ -189,7 +189,7 @@ Open Stargate / Location / Time for Flight Console. Enable flight, choose a move
 In Stargate / Display / Scope Overlay, enable the perspective oscilloscope. Adjust opacity, size, XY position, color, depth, perspective and glow. The trace interpolates the available waveform samples and retains short visual trails. Scope settings are stored in this browser.
 
 ## Floating preview and recording
-Choose View Settings in the Studio header, then Float Preview. Drag the title bar to move the live preview inside the Studio window. Drag the lower-right handle to resize it proportionally. Close returns it to the dock. Pop Out opens a separate browser window when permitted. If blocked, Studio floats the preview in the current window. Schwung’s own Pop out can open the entire Studio in a standalone tab.
+The preview stays visible above the independently scrolling parameter panel. Use View Settings to choose a preview size. Full Screen expands the preview, and Pop Out opens a separate window when the browser permits it. If a pop-up is blocked, allow it for the Move address or use Schwung’s Pop out to open the Studio. The preview can also be hidden for more editing space.
 Select Schwung Live Mix for the Move mix, or File Deck or Computer Audio Input for another source. Enable Mirror Display for the Schwung audio stream. Choose Record MP4, perform, then Stop Recording. Save File or Download saves the combined video. The recording captures the canvas, so browser pointers and controls are excluded. Deliberate touch effects drawn into Stargate remain visible.
 To obtain separate files, enable Include Separate Video + WAV ZIP before recording. After stopping, choose Download ZIP Stems for a video-only MP4 and stereo PCM WAV. This option uses a second video encoder and additional memory. ZIP files are limited to 4 GB. Browser MP4 support and audio permissions are required. Test a short recording first.
 
@@ -210,3 +210,25 @@ Choose Action A and Action B. A Chance sets the percentage for A and B receives 
 With Link to Clip Length checked, Loops sets how many full clip cycles pass before the action. Uncheck it to set an independent duration in beats, in quarter-beat increments. One bar is four beats. Follow actions take precedence over the clip chain while enabled for the playing clip. Turn off the global switch to edit or run the manual chain without follow jumps. Changing a running clip’s follow settings restarts its follow timer.
 
 Choose Crossfade, Spectral erosion or Iris reveal for transitions. Fade Beats controls the transition duration. Spectral erosion uses an original procedural reveal field with a soft edge that responds to audio energy. The transition settings and follow actions are saved with the exported clip JSON and in browser storage.
+
+## Move · Shift shortcuts
+Hold Shift to illuminate the available step buttons. The printed icons beneath the row are physical markings. The step LEDs show which shortcuts are available in Oracle. Release Shift to return to the current page.
+Step 1 opens Project. Step 2 opens Oracle Settings. Step 3 opens Workflow. Step 5 opens Tempo. Turn the jog to adjust it, hold Shift for fine increments and click to return. Step 6 toggles the metronome. Step 7 opens Groove for swing. Step 8 switches drum pitches on a drum track or opens keyboard layout on a synth track. Step 9 opens key and scale. Step 10 toggles full velocity. Step 11 opens Arp / Repeat.
+Step 13 opens a confirmation to clear the selected track’s sequence. Click the jog to confirm or Back to cancel. Step 15 duplicates the selected loop when its doubled length fits the 16-step limit. Step 16 quantizes the selected track’s timing offsets using the Workflow strength. Steps without assigned actions remain dark. Move’s Wi-Fi, firmware and system settings belong to the host and remain available in stock Move or Schwung settings.
+In Workflow, encoder 1 toggles automation arm, encoder 2 sets quantize strength and encoder 3 toggles full velocity. In Groove, turn the jog or encoder 1 to adjust swing. In Arp / Repeat, encoder 1 selects Off, Up, Down or Random and encoder 2 selects the rate. Hold notes or drum pads to hear the pattern. Arpeggiation applies to live playing. Sequenced notes retain their programmed timing.
+Shift + encoders 1 and 2 also control the current sound’s morph X and Y. Use the Morph page for independent snapshot weights. Click the jog to open the section menu and turn it to navigate pages. Back closes a menu or returns to the previous view.
+
+## Step expression
+On Move, open Sequencer / Step Expression with the jog. Press a step to select it without changing its notes. Encoders 1–6 set ratchet count, chance, timing offset, condition, gate and velocity. Conditions use the current loop cycle. Press Play to hear the changes. Return to the sequence page to add or remove notes.
+In Remote Studio, open Sequencer and select a step. The Step Expression controls below the row edit that step in the selected lane. Reset Step Expression restores its defaults. The selected step stays selected while the playhead moves. Drum expression applies to the selected drum lane.
+
+## Mixer meters
+Open Mixer / Master in Remote Studio. The four track meters and stereo master meters appear together. The bright bar is RMS, the dim extension is the fast peak and the line holds the recent peak. Readouts are in dBFS. The top indicator lights for peaks at or above 0 dBFS. Track meters measure the post-fader signal. Master L and R measure the output after mastering. Open Routing / Looper under a track for sends, input and loop controls. On Move, open Mixer to see the four tracks and a combined master meter on the OLED.
+Meter data is measured in the DSP and displayed at the rate supported by the Schwung connection. Browser animation smooths the display between updates. The readings are sample peak and RMS, not oversampled true peak or loudness measurements. Check levels during a short recording before exporting a full performance.
+
+## Stargate visual-only build
+The separate AFTERTIME STARGATE Overtake follows the final Move mix on Schwung versions supporting end-of-chain Overtake audio FX. Install its own archive and select it from Overtake. The adapter passes audio through unchanged and analyzes the mix for visual response. It does not replace the stock instruments. Only one Overtake can be active at a time. Use the full Oracle build for the four-track synth and drum rack.
+In Studio, open Stargate / Signal to select a spectral display. The spectrum uses the rack output or the visual-only input. The scope and spectrum respond to audio. On Move, open Spectrum View in Visuals and use step buttons to choose the display. Browser file playback can also drive the browser display. The visual-only build requires a compatible Schwung host for final-mix routing.
+
+## Web video and visual development
+In Stargate’s media controls, add a supported direct video URL or an official YouTube or Vimeo embed. Embedded players remain separate browser elements and cannot be captured into the canvas or warped by its shader effects. Direct video requires a server permitting cross-origin canvas access for recording. Local uploads remain the most reliable capture source. Use the visual evolution and touch preset controls to vary the field while audio plays. Test performance and recording on the device you intend to use.

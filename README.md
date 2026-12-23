@@ -4,15 +4,17 @@ An audiovisual performance instrument for Ableton Move and Schwung, by Moongriff
 
 Four independent synth or drum tracks meet Stargate’s visual clips, modulation and browser-based capture.
 
-## Test build 0.19.5
+## Test build 0.20.0
 
-[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.19.5.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.19.5.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
+[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.0.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.0.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
+
+[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.0.tar.gz) follows the final Move mix on compatible Schwung builds.
 
 Install with the Overtake installer for your Schwung version. Back up existing projects and the previous module first. The manual covers setup, controls and recording requirements.
 
 ## Development
 
-Use Node 22.6 or later, a C compiler and pthreads for host tests. Run `npm test`. Build the AArch64 package with `npm run build` using an AArch64 cross compiler, Zig or Docker. The archive is written to `dist/aftertime-oracle-module.tar.gz`.
+Use Node 22.6 or later, a C compiler and pthreads for host tests. Run `npm test`. Build the AArch64 package with `npm run build` using an AArch64 cross compiler, Zig or Docker. The archives are written to `dist/aftertime-oracle-module.tar.gz` and `dist/aftertime-stargate-module.tar.gz`.
 
 The optional manual generator requires Python and ReportLab. Run `python3 scripts/build-oracle-manual.py` to regenerate the HTML and PDF.
 

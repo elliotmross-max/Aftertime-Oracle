@@ -12,28 +12,31 @@
     const mixer=el('section');mixer.className='mix-console';root.append(mixer);
     mixer.append(el('h3','Mix / routing'),el('p','Four instrument channels feed the master or a return. Sends are post-fader.'));
     const strips=el('div');strips.className='mix-strips';mixer.append(strips);
-    const trackControls=[];
+    const trackControls=[],precision=[];
     for(let t=0;t<4;t++){
       const strip=el('div');strip.className='mix-strip';strips.append(strip);strip.append(el('strong','TRACK '+(t+1)));
-      const meter=el('div');meter.className='mix-meter';const fill=el('i'),peak=el('b');meter.append(fill,peak);strip.append(meter);
+      const meter=el('div');meter.className='mix-meter legacy-meter';const fill=el('i'),peak=el('b');meter.append(fill,peak);strip.append(meter);
+      precision.push(window.aftertimePrecisionMeters?.mount(strip,'Track '+(t+1)+' peak and RMS'));
       const read=el('output','−∞ dB');strip.append(read);
+      let controlsParent=strip;
       const buttons=el('div');buttons.className='mix-buttons';strip.append(buttons);
       const mute=el('button','M'),solo=el('button','S');mute.title='Mute track';solo.title='Solo track';buttons.append(mute,solo);
       const range=(name,key,initial,change)=>{
         const label=el('label',name),input=el('input');input.type='range';input.min=0;input.max=1;input.step=.01;input.value=initial;
-        label.append(input);strip.append(label);input.oninput=()=>{change?.(+input.value);send(key,input.value);};return input;
+        label.append(input);controlsParent.append(label);input.oninput=()=>{change?.(+input.value);send(key,input.value);};return input;
       };
       const gain=range('LEVEL','track_gain_'+t,values['gain'+t]??.72);
       const pan=range('PAN','mixer_pan_'+t,.5);
+      const details=el('details'),summary=el('summary','ROUTING / LOOPER');details.append(summary);strip.append(details);controlsParent=details;
       const output=el('select');['Master','Return A','Return B'].forEach((n,i)=>{const o=el('option',n);o.value=i;output.append(o);});
-      const outLabel=el('label','OUTPUT');outLabel.append(output);strip.append(outLabel);output.onchange=()=>send('mixer_output_'+t,output.value);
+      const outLabel=el('label','OUTPUT');outLabel.append(output);controlsParent.append(outLabel);output.onchange=()=>send('mixer_output_'+t,output.value);
       const sends=[0,1].map(b=>range('SEND '+(b?'B':'A'),'oracle_send_'+t+'_'+b,0));
       const mode=el('select'),source=el('select'),loopState=el('output','No loop');
       ['Instrument','Audio in','Loop'].forEach((n,i)=>{const o=el('option',n);o.value=i;mode.append(o);});
       ['Audio input','Master resample'].forEach((n,i)=>{const o=el('option',n);o.value=i;source.append(o);});
-      const ml=el('label','INPUT MODE'),sl=el('label','RECORD SOURCE');ml.append(mode);sl.append(source);strip.append(ml,sl);
+      const ml=el('label','INPUT MODE'),sl=el('label','RECORD SOURCE');ml.append(mode);sl.append(source);controlsParent.append(ml,sl);
       mode.onchange=()=>send('loop_mode_'+t,mode.value);source.onchange=()=>send('loop_source_'+t,source.value);
-      const loopButtons=el('div');loopButtons.className='mix-buttons';strip.append(loopButtons);
+      const loopButtons=el('div');loopButtons.className='mix-buttons';controlsParent.append(loopButtons);
       const rec=el('button','REC'),play=el('button','PLAY'),clear=el('button','CLEAR');loopButtons.append(rec,play,clear,loopState);
       let recording=false,playing=false;
       rec.onclick=()=>{send('loop_record_'+t,recording?0:1);recording=!recording;rec.classList.toggle('active',recording);};
@@ -45,14 +48,21 @@
         loopSync:a=>{if(a.length!==5)return;mode.value=a[0];source.value=a[1];recording=!!a[2];playing=!!a[3];rec.classList.toggle('active',recording);play.classList.toggle('active',playing);loopState.textContent=(a[4]/44100).toFixed(2)+' s';},set:(mm,ss)=>{m=mm;s=ss;mute.classList.toggle('active',m);solo.classList.toggle('active',s);}});
     }
     const master=el('section');master.className='mix-console';root.append(master);
-    master.append(el('h3','Master / mastering'),el('p','EQ → compression → saturation → peak limiter. All meters show sample peaks.'));
-    const meterLine=el('div');meterLine.className='master-meter-line';master.append(meterLine);
-    const meterRead=el('output','Waiting for Move');meterLine.append(meterRead);
+    master.append(el('h3','Master / mastering'),el('p','EQ → compression → saturation → peak limiter. Meters show peak, RMS and peak hold in dBFS.'));
+    const masterStrip=el('div');masterStrip.className='mix-strip mix-master-strip';strips.append(masterStrip);masterStrip.append(el('strong','MASTER'));
+    const meterLine=el('div');meterLine.className='master-meter-line';masterStrip.append(meterLine);
+    const masterMeter=el('div');masterMeter.className='mix-meter master-output-meter';
+    masterMeter.setAttribute('role','meter');masterMeter.setAttribute('aria-label','Master output sample peak');
+    masterMeter.setAttribute('aria-valuemin','-60');masterMeter.setAttribute('aria-valuemax','0');
+    const masterFill=el('i'),masterPeak=el('b');masterMeter.append(masterFill,masterPeak);
+    const stereo=el('div');stereo.className='master-stereo-meters';meterLine.append(stereo);
+    for(const ch of ['L','R']){const cell=el('div');cell.append(el('strong',ch));stereo.append(cell);precision.push(window.aftertimePrecisionMeters?.mount(cell,'Master '+ch));}
+    const meterRead=el('output','Waiting for Move');meterLine.append(masterMeter);master.append(meterRead);
     const graph=el('canvas');graph.width=640;graph.height=160;graph.className='eq-graph';graph.setAttribute('aria-label','Approximate EQ response');master.append(graph);
     const tabs=el('div');tabs.className='mix-buttons';master.append(tabs);
     const body=el('div');body.className='master-controls';master.append(body);
-    let data=Array(46).fill(0),page=0,ready=false,inputs=[];
-    const sections=['EQ 1–4','EQ 5–8','GLUE COMP','SATURATION','LIMITER'];
+    let data=Array(46).fill(0),extra=[0,0,.5,.5],page=0,ready=false,inputs=[];
+    const sections=['EQ 1–4','EQ 5–8','COMPRESSOR','SATURATION','LIMITER'];
     const set=(i,v)=>{data[i]=Math.max(0,Math.min(1,+v));send('mastering_param_'+i,data[i]);draw();};
     function draw(){
       const c=graph.getContext('2d'),w=graph.width,h=graph.height;c.clearRect(0,0,w,h);
@@ -97,24 +107,50 @@
       input.value=data[i]||0;label.append(input,out);body.append(label);inputs.push({i,input,out});
       input.oninput=()=>{set(i,input.value);out.textContent=format(i,data[i]);};
     }
+    function extraControl(i,name,choices){
+      const l=el('label',name),input=el(choices?'select':'input'),o=el('output');
+      if(choices)choices.forEach((n,j)=>{const opt=el('option',n);opt.value=(j+.1)/choices.length;input.append(opt);});
+      else {input.type='range';input.min=0;input.max=1;input.step=.01;}
+      const refresh=()=>{input.value=choices?String((Math.min(choices.length-1,Math.floor(extra[i]*choices.length))+.1)/choices.length):extra[i];
+        o.textContent=choices?'':((extra[i]-.5)*12).toFixed(1)+' dB';};
+      input.oninput=()=>{extra[i]=Number(input.value);send('mastering_extra_'+i,extra[i]);refresh();};
+      l.append(input,o);body.append(l);refresh();
+    }
     function render(){
       body.replaceChildren();inputs=[];[...tabs.children].forEach((b,i)=>b.classList.toggle('active',i===page));
       if(page<2){
         control(32,'EQ enabled');
         for(let b=page*4;b<page*4+4;b++)for(let k=0;k<4;k++)control(b*4+k,'Band '+(b+1)+' / '+['Type','Frequency','Gain','Q'][k]);
       }else for(const j of page===2?[1,2,3,4,5,6,7,8,9]:page===3?[10]:[11,12,13])control(32+j,labels[j]);
+      if(page===2){
+        extraControl(0,'Circuit',['VCA / clean','Tube','FET','Opto']);
+        extraControl(1,'Compression domain',['Stereo linked','Mid only','Side only']);
+        extraControl(2,'Side trim');
+      }
+      if(page===4)extraControl(3,'Limiter input trim');
     }
     sections.forEach((n,i)=>{const b=el('button',n);b.onclick=()=>{page=i;render();};tabs.append(b);});
     function sync(v){
+      const detail=window.aftertimePrecisionMeters?.decode(v.meter_detail);
+      if(detail)precision.forEach((update,i)=>update?.(detail[i]));
+      root.classList.toggle('has-precision-meters',!!detail);
       const raw=String(v.mastering_data||'').split(',').map(Number);
       if(raw.length===46&&raw.every(Number.isFinite)){
         data=raw;ready=true;
         for(const {i,input,out} of inputs)if(document.activeElement!==input){input.value=data[i];out.textContent=format(i,data[i]);}
         draw();
       }
+      const ex=String(v.mastering_extra||'').split(',').map(Number);
+      if(ex.length===4&&ex.every(Number.isFinite)&&ex.some((n,i)=>Math.abs(n-extra[i])>.001)){
+        extra=ex;if(page===2||page===4){if(!body.contains(document.activeElement))render();}
+      }
       const met=String(v.mastering_meter||'').split(',').map(Number);
       if(met.length===6){
         const [pre,lim,post,,comp,gr]=met;
+        const level=db(post/1000),pos=Math.max(0,Math.min(100,(level+60)/60*100))||0;
+        masterFill.style.height=pos+'%';masterPeak.style.bottom=pos+'%';
+        masterMeter.setAttribute('aria-valuenow',String(Math.max(-60,Math.min(0,Number.isFinite(level)?level:-60))));
+        masterMeter.classList.toggle('clipping',pre>=1000||lim>=1000);
         meterRead.textContent='INPUT '+dbText(db(pre/1000))+' · PRE LIMIT '+dbText(db(lim/1000))+' · OUT '+dbText(db(post/1000))+' · COMP GR '+(comp/100).toFixed(1)+' dB · LIMIT GR '+(gr/100).toFixed(1)+' dB';
         meterLine.classList.toggle('clipping',pre>=1000||lim>=1000);
       }

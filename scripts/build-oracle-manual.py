@@ -44,7 +44,7 @@ styles={
 pdf=module/'manual.pdf'
 doc=SimpleDocTemplate(str(pdf),pagesize=A4,rightMargin=48,leftMargin=48,topMargin=52,bottomMargin=48,
                       title='AFTERTIME ORACLE Performance Manual',author='Moongriffin')
-story=[Paragraph('AFTERTIME ORACLE',styles['title']),Paragraph('Performance manual · Moongriffin · 0.19.5',styles['sub'])]
+story=[Paragraph('AFTERTIME ORACLE',styles['title']),Paragraph('Performance manual · Moongriffin · 0.20.0',styles['sub'])]
 intro=next((x for x in lines if x.startswith('AFTERTIME ORACLE combines')),'')
 if intro:story.append(Paragraph(escape(intro),styles['body']))
 for i,(title,paragraphs) in enumerate(sections):
@@ -65,7 +65,7 @@ body=''.join(f'<section id="{slug(t)}"><h2>{escape(t)}</h2>'+''.join(f'<p>{escap
 html=f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AFTERTIME ORACLE Performance Manual</title><style>
 *{{box-sizing:border-box}}body{{margin:0;background:#101818;color:#dce8e1;font:16px/1.65 system-ui,sans-serif}}a{{color:#81dfd0}}header{{padding:24px 5%;border-bottom:1px solid #354744;background:#142120}}h1,h2{{line-height:1.2}}h1{{margin:4px 0}}small{{color:#a6bbb3;letter-spacing:.12em}}.layout{{display:grid;grid-template-columns:250px minmax(0,800px);gap:32px;margin:auto;max-width:1200px;padding:24px}}nav{{position:sticky;top:14px;max-height:92vh;overflow:auto;align-self:start}}nav a{{display:block;padding:5px 0;font-size:14px;text-decoration:none}}section{{border-top:1px solid #354744;padding:12px 0 20px;scroll-margin-top:12px}}section h2{{color:#81dfd0}}p{{margin:0 0 13px}}@media(max-width:720px){{.layout{{display:block;padding:16px}}nav{{position:static;max-height:210px;border-bottom:1px solid #354744;margin-bottom:20px}}}}
-</style></head><body><header><small>MOONGRIFFIN / FIELD DOCUMENTATION</small><h1>AFTERTIME ORACLE</h1><div>Performance manual · 0.19.5</div><a href="manual.pdf" download>Download PDF</a></header>
+</style></head><body><header><small>MOONGRIFFIN / FIELD DOCUMENTATION</small><h1>AFTERTIME ORACLE</h1><div>Performance manual · 0.20.0</div><a href="manual.pdf" download>Download PDF</a></header>
 <div class="layout"><nav aria-label="Contents">{nav}</nav><main>{body}</main></div></body></html>'''
 (module/'manual.html').write_text(html)
 (site/'manual.html').write_text(html)

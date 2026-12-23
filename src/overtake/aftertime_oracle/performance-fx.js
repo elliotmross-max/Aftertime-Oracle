@@ -8,7 +8,7 @@
     if(!root||!banks)return;
     const el=(tag,s)=>{const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;};
     const section=el('section');section.className='mix-console';root.append(section);
-    section.append(el('h3',kind?'Visual performance pads':'Audio performance pads'),el('p','Hold a pad to engage. Release to return to the mix. Record while playing to store hits on the 16-step lane.'));
+    section.append(el('h3',kind?'Visual performance pads':'Audio performance pads / FX machines'),el('p','Hold a pad to engage. Release to return to the mix. Record while playing to store hits on the 16-step lane.'));
     const bank=el('div'),grid=el('div'),mac=el('div'),steps=el('div');
     bank.className=steps.className='mix-buttons';grid.className='performance-grid';mac.className='master-controls';
     section.append(bank,grid,mac);
@@ -17,6 +17,7 @@
     function transmit(){
       const last=[...held.values()].pop(),data=last===undefined?'-1':[last,...macros[last]].join(',');
       if(kind){local=last===undefined?null:{id:last,m:macros[last].slice()};if(last===undefined)lastRelease=performance.now();}
+      else window.aftertimeBrowserPerformance?.set(data,Number(values.tempo)||120);
       send(kind?'perf_visual':'perf_audio',data);
     }
     function down(id,token){selected=id;held.set(token,id);transmit();renderMacros();}

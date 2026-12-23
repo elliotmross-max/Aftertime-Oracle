@@ -18,6 +18,9 @@ static void *mix_create(const char *dir,const char *config){
     m->rack=rack_create(dir,config);
     if(!m->rack){free(m);return NULL;}
     m->gain=.7f;
+#ifdef ORACLE_VISUAL_ONLY
+    m->mode=2;
+#endif
     return m;
 }
 static void mix_destroy(void *instance){
@@ -26,15 +29,24 @@ static void mix_destroy(void *instance){
 }
 static void mix_process(void *instance,int16_t *audio,int frames){
     oracle_mix_t *m=instance;
-    if(!m||!audio||frames<=0||m->mode==2)return;
+    if(!m||!audio||frames<=0)return;
+#ifdef ORACLE_VISUAL_ONLY
+    /* The host supplies the final Move mix. Never modify its samples. */
+    rack_analyze(m->rack,audio,frames);
+    return;
+#else
+    if(m->mode==2)return;
     /* Schwung currently supplies blocks of 128 frames. Refuse larger blocks. */
     if(frames>MOVEFORGE_BLOCK_FRAMES){memset(audio,0,(size_t)frames*2*sizeof(*audio));return;}
     rack_render_input(m->rack,audio,frames,m->mode==1?audio:NULL,m->gain);
+#endif
 }
 static void mix_set(void *instance,const char *key,const char *value){
     oracle_mix_t *m=instance;if(!m||!key||!value)return;
+#ifndef ORACLE_VISUAL_ONLY
     if(!strcmp(key,"host_input_mode")){int v=atoi(value);m->mode=v>=0&&v<=2?v:0;return;}
     if(!strcmp(key,"host_input_gain")){m->gain=clamp01(parse_float(value,.7f));return;}
+#endif
     rack_set(m->rack,key,value);
 }
 static int mix_get(void *instance,const char *key,char *buf,int len){

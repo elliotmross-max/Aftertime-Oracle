@@ -1,0 +1,6 @@
+/* Visual-only workspace keeps the same Stargate renderer and source controls. */
+.visual-only .operator-bar,.visual-only .studio-pages,.visual-only .rack-controls,
+.visual-only #global-play,.visual-only .master-fx-panel,.visual-only #page-deck,
+.visual-only #page-matrix,.visual-only #page-synth,.visual-only #page-sequence,
+.visual-only #page-play,.visual-only #page-scope,.visual-only #capture-audio-source option[value="deck"]{display:none!important}
+.visual-only .brand p{color:#83d6cb}

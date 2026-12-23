@@ -3,7 +3,7 @@
 #define MK_KEYS (MK_BANDS*4+14)
 typedef struct {float b0,b1,b2,a1,a2,z1[2],z2[2];} mk_biquad_t;
 typedef struct {
-    float p[MK_KEYS], applied[MK_KEYS];
+    float p[MK_KEYS], applied[MK_KEYS],extra[4];
     mk_biquad_t eq[MK_BANDS];
     float env,side_lp[2],comp_gain,lim_gain,peak[4],hold[4];
     unsigned hold_frames[4];
@@ -24,7 +24,7 @@ static void mastering_defaults(mastering_t *m){
     /* EQ on, compressor off, threshold, ratio, attack, release, makeup,
        mix, sidechain HP, knee, saturation, limiter on, ceiling, release. */
     float defaults[14]={1,0,.6f,.35f,.35f,.35f,.5f,1,.15f,.4f,0,1,.95f,.35f};
-    memcpy(m->p+32,defaults,sizeof(defaults));m->comp_gain=m->lim_gain=1;
+    memcpy(m->p+32,defaults,sizeof(defaults));m->extra[3]=.5f;m->comp_gain=m->lim_gain=1;
 }
 static void mk_coeff(mk_biquad_t *q,int type,float hz,float gain,float quality){
     float w=6.283185307f*fminf(19000,fmaxf(20,hz))/44100.0f;
@@ -65,6 +65,11 @@ static void mastering_process(mastering_t *m,float *mix,int frames){
     float ac=1-expf(-1/(44100*attack)),rc=1-expf(-1/(44100*release));
     float makeup=mk_db((p[6]-.5f)*24),hp=20+380*p[8],hc=1-expf(-6.2831853f*hp/44100);
     float ceiling=mk_db(-12+12*p[12]),lr=1-expf(-1/(44100*(.01f+.49f*p[13]*p[13])));
+    float circuit=floorf(clamp01(m->extra[0])*3.999f),domain=floorf(clamp01(m->extra[1])*2.999f);
+    /* Circuit-inspired responses: clean VCA, soft tube, fast FET, slow opto. */
+    if(circuit==1){ac*=.65f;rc*=.8f;}
+    if(circuit==2){ac=fminf(1,ac*3);rc=fminf(1,rc*1.5f);}
+    if(circuit==3){ac*=.35f;rc*=.4f;}
     float sat=1+4*p[10],peaks[4]={0};
     for(int i=0;i<frames;i++){
       float x[2]={mix[2*i]/32768,mix[2*i+1]/32768};
@@ -72,10 +77,12 @@ static void mastering_process(mastering_t *m,float *mix,int frames){
       if(p[0]>.5f)for(int b=0;b<8;b++)if(m->p[b*4]>.125f)
         for(int ch=0;ch<2;ch++)x[ch]=mk_filter(&m->eq[b],ch,x[ch]);
       if(p[1]>.5f){
-        float detector=0;
+        float mid=(x[0]+x[1])*.5f,side=(x[0]-x[1])*.5f;
+        float det[2]={domain?mid:x[0],domain?side:x[1]},detector=0;
         for(int ch=0;ch<2;ch++){
-          m->side_lp[ch]+=hc*(x[ch]-m->side_lp[ch]);
-          detector=fmaxf(detector,fabsf(x[ch]-m->side_lp[ch]));
+          m->side_lp[ch]+=hc*(det[ch]-m->side_lp[ch]);
+          float d=fabsf(det[ch]-m->side_lp[ch]);
+          if(!domain||(domain==1&&ch==0)||(domain==2&&ch==1))detector=fmaxf(detector,d);
         }
         m->env+=(detector-m->env)*(detector>m->env?ac:rc);
         float over=20*log10f(fmaxf(m->env,1e-8f))-threshold,red=0;
@@ -83,9 +90,20 @@ static void mastering_process(mastering_t *m,float *mix,int frames){
           red=(1-1/ratio)*(over+knee*.5f)*(over+knee*.5f)/(2*knee);
         else if(over>=knee*.5f)red=(1-1/ratio)*over;
         m->comp_gain=mk_db(-red);
-        for(int ch=0;ch<2;ch++)x[ch]*=(1-p[7])+p[7]*m->comp_gain*makeup;
+        float gain=(1-p[7])+p[7]*m->comp_gain*makeup;
+        if(!domain){x[0]*=gain;x[1]*=gain;}
+        else {if(domain==1)mid*=gain;else side*=gain;x[0]=mid+side;x[1]=mid-side;}
+        if(circuit==1||circuit==2){
+          float drive=circuit==1?1.15f:1.08f;
+          for(int ch=0;ch<2;ch++)x[ch]=tanhf(x[ch]*drive)/drive;
+        }
       }else m->comp_gain=1;
+      if(m->extra[2]!=.5f){
+        float mid=(x[0]+x[1])*.5f,side=(x[0]-x[1])*.5f*mk_db((m->extra[2]-.5f)*12);
+        x[0]=mid+side;x[1]=mid-side;
+      }
       if(p[10]>.001f)for(int ch=0;ch<2;ch++)x[ch]=(1-p[10])*x[ch]+p[10]*tanhf(x[ch]*sat)/tanhf(sat);
+      float trim=mk_db((m->extra[3]-.5f)*12);x[0]*=trim;x[1]*=trim;
       float pre=fmaxf(fabsf(x[0]),fabsf(x[1]));peaks[1]=fmaxf(peaks[1],pre);
       if(p[11]>.5f){
         float need=pre>ceiling?ceiling/pre:1;

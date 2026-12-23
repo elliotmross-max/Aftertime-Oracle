@@ -513,3 +513,39 @@ body.expanded-preview .studio .preview-dock .canvas-wrap{width:100%!important;he
 .performance-grid button{min-height:36px;touch-action:none;user-select:none}.mix-buttons button.playing{outline:2px solid #e9c581}
 @media(max-width:700px){.mix-strips{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.mix-strips{grid-template-columns:1fr}}
+
+.master-meter-line{display:flex;align-items:center;gap:12px}
+.master-output-meter{width:18px;flex:none;border:1px solid #405054}
+.master-output-meter.clipping{outline:2px solid #f47a4f}
+.web-video-layer{position:absolute;z-index:1;overflow:hidden;pointer-events:none}
+.web-video-layer[hidden]{display:none!important}
+.web-video-layer iframe{display:block;width:100%;height:100%;border:0;pointer-events:none}
+.web-video-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.web-video-row input,.web-video-row select{min-width:0;flex:1 1 160px}
+.web-video-panel small{display:block;margin-top:8px}
+/* Continuous peak and RMS meters, with a separate peak-hold indicator. */
+.precision-meter{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:38px}
+.precision-meter canvas{display:block;width:24px;height:180px;border:1px solid #46544d;image-rendering:auto}
+.precision-meter output{font:10px var(--mono);white-space:nowrap;color:#b9dbc5}
+.master-stereo-meters{display:flex;gap:9px;align-items:flex-start}
+.master-stereo-meters>div{display:grid;justify-items:center;gap:4px}
+.master-stereo-meters strong{font:10px var(--mono);color:#acc5b9}
+.has-precision-meters .legacy-meter,.has-precision-meters .master-output-meter{display:none}
+.has-precision-meters .mix-strip{align-items:stretch}
+.has-precision-meters .mix-strip .precision-meter{align-self:center}
+.trig-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.trig-controls label{display:grid;gap:4px;font:11px var(--mono);padding:8px;background:#16201b}
+.trig-controls input,.trig-controls select{width:100%;min-width:0}
+#trig-editor{margin:12px 0}
+.workflow-controls{margin:14px 0}
+.workflow-controls>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.workflow-controls label{display:grid;gap:5px;padding:8px;background:#16201b;font:11px var(--mono)}
+.mix-strips{grid-template-columns:repeat(5,minmax(0,1fr))}
+.mix-master-strip{align-content:start;background:#15201c}
+.mix-master-strip .master-meter-line{justify-content:center;padding:0;flex-direction:column}
+.mix-strip details{border-top:1px solid #344247;padding-top:6px;min-width:0}
+.mix-strip summary{cursor:pointer;color:#a7c3b6}
+.mix-strip details>label{margin-top:8px}
+.has-precision-meters .mix-strip>.precision-meter+output{display:none}
+@media(max-width:850px){.mix-strips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.mix-strips{grid-template-columns:repeat(2,minmax(0,1fr))}}

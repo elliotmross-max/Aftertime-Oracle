@@ -1,0 +1,18 @@
+{
+  "id": "aftertime-stargate",
+  "name": "AFTERTIME STARGATE",
+  "version": "0.20.0",
+  "description": "Visual-only Stargate performance field driven by the final Move mix",
+  "author": "Moongriffin",
+  "ui": "visual-only-ui.js",
+  "dsp": "visual-only.so",
+  "api_version": 2,
+  "component_type": "overtake",
+  "capabilities": {
+    "end_of_chain": true,
+    "subcategory": "visualizer",
+    "tags": ["visuals", "audio-reactive", "has-remote-ui"]
+  },
+  "raw_ui": true,
+  "claims_master_knob": false
+}

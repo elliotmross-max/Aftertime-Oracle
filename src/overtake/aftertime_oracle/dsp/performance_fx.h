@@ -21,8 +21,7 @@ static perf_event_t perf_parse(const char *value){
     }else if(sscanf(value,"%d%n",&id,&n)==1&&id==-1)e.preset=-1;
     return e;
 }
-/* Eight algorithms, four variations per bank. The ring is continuously fed
-   so a trigger can immediately repeat audio preceding the press. */
+/* Eight momentary machines. The ring is always fed, including during bypass. */
 static void perf_audio_process(perf_audio_t *p,float *mix,int frames,perf_event_t e,float bpm){
     int id=e.preset,mode=id>=0?id%8:0,variant=id>=0?(id/8)%4:0;
     if(id!=p->previous&&id>=0){p->phase=0;p->anchor=p->pos;}
@@ -30,32 +29,30 @@ static void perf_audio_process(perf_audio_t *p,float *mix,int frames,perf_event_
     float *m=e.macro;
     const float div[8]={.0625f,.125f,.25f,.5f,1,2,4,8};
     float beats=div[(int)(clamp01(m[0])*7.999f)];
-    unsigned length=(unsigned)fmaxf(8,fminf(PERF_RING-2,44100.0f*60.0f/fmaxf(40,bpm)*beats));
-    float rate=.25f+clamp01(m[2])*3.75f;
-    float feedback=clamp01(m[3])*.88f, tone=.015f+clamp01(m[4])*.7f;
+    unsigned len=(unsigned)fmaxf(8,fminf(PERF_RING-2,44100.0f*60.0f/fmaxf(40,bpm)*beats));
+    float rate=(.25f+clamp01(m[2])*3.75f)*(1+.125f*variant);
+    float feedback=clamp01(m[3])*.88f,tone=.015f+clamp01(m[4])*.7f;
     for(int i=0;i<frames;i++){
-      float x[2]={mix[2*i]/32768.0f,mix[2*i+1]/32768.0f};
-      unsigned pos=p->pos;
-      float target=id>=0?clamp01(m[1]):0;
-      p->wet+=.008f*(target-p->wet);
-      unsigned offset=(unsigned)p->phase%length;
-      float fraction=(float)offset/(float)length;
-      unsigned read=(p->anchor-length+offset)&(PERF_RING-1);
-      if(mode==2||mode==3)read=(p->anchor-1-offset)&(PERF_RING-1);
-      float gate=1;
-      if(mode==1||mode==7)gate=fraction<(.08f+.88f*clamp01(m[5]))?1:0;
-      if(mode==4||mode==7)read=(pos-(unsigned)fmaxf(1,(float)length*(.2f+.8f*clamp01(m[6]))))&(PERF_RING-1);
+      unsigned pos=p->pos,off=(unsigned)p->phase%len;
+      float frac=(float)off/(float)len;
+      p->wet+=.012f*((id>=0?clamp01(m[1]):0)-p->wet);
       for(int ch=0;ch<2;ch++){
-        float y=p->ring[ch][read];
-        if(mode==5){float steps=2+clamp01(m[5])*62;y=floorf(y*steps+.5f)/steps;}
-        p->lp[ch]+=tone*(y-p->lp[ch]);y=p->lp[ch];
-        if(mode==6)y*=.5f+.5f*sinf(fraction*6.2831853f+(ch?3.14159f:0));
-        y*=gate*(.5f+.5f*clamp01(m[7]));
-        p->ring[ch][pos]=x[ch]+y*feedback;
-        mix[2*i+ch]=32768.0f*(x[ch]+(y-x[ch])*p->wet);
+        float x=mix[2*i+ch]/32768.0f,y=x;
+        if(id>=0){
+          if(mode==0)y=p->ring[ch][(p->anchor-len+off)&(PERF_RING-1)];
+          if(mode==1)y=x*(frac<.08f+.88f*clamp01(m[5])?1:0);
+          if(mode==2)y=p->ring[ch][(p->anchor-1-off)&(PERF_RING-1)];
+          if(mode==3)y=p->ring[ch][(p->anchor-1-(unsigned)(off*(1+frac*.8f)))&(PERF_RING-1)];
+          if(mode==4||mode==7)y=p->ring[ch][(pos-(unsigned)fmaxf(1,len*(.2f+.8f*clamp01(m[6]))))&(PERF_RING-1)];
+          if(mode==5){float q=2+clamp01(m[5])*62;y=floorf(x*q+.5f)/q;}
+          if(mode==6)y=x*(.5f+.5f*sinf(frac*6.2831853f+(ch?3.1415926f:0)));
+          if(mode==7)y*=frac<.08f+.88f*clamp01(m[5])?1:0;
+          p->lp[ch]+=tone*(y-p->lp[ch]);y=p->lp[ch]*(.5f+.5f*clamp01(m[7]));
+        }
+        p->ring[ch][pos]=x+(id>=0?y*feedback:0);
+        mix[2*i+ch]=32768.0f*(x+(y-x)*p->wet);
       }
       p->pos=(pos+1)&(PERF_RING-1);
-      p->phase+=rate*(1+.125f*variant);
-      if(p->phase>=(float)length)p->phase=fmodf(p->phase,(float)length);
+      p->phase+=rate;if(p->phase>=(float)len)p->phase=fmodf(p->phase,(float)len);
     }
 }
