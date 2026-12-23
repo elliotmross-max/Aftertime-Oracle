@@ -25,7 +25,7 @@ int main(void) {
     rack_set(rack,"oracle_return_0","3,.8,.25,.6,.5,.75,.4,.7,.9");
     rack_set(rack,"oracle_send_2_0",".6");rack_set(rack,"oracle_color_0",".8,.5,.3");
     rack_set(rack,"oracle_grey",".7,.3,.4");project_capture(rack);
-    assert(rack->project->version==17);
+    assert(rack->project->version==18);
     oracle_fx_defaults(rack);project_apply(rack);
     assert(rack->oracle_fx.returns[0].mode==3);
     assert(fabsf(rack->oracle_fx.sends[2][0]-.6f)<.001f);

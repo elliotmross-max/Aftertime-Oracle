@@ -1,6 +1,6 @@
 # AFTERTIME ORACLE
 ## Performance manual
-Moongriffin · Version 0.20.2 · Ableton Move / Schwung Overtake
+Moongriffin · Version 0.20.3 · Ableton Move / Schwung Overtake
 
 AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based visual instrument. Each track can be a polyphonic synth or a drum machine. The Move provides pads, steps, encoders and transport. Remote Studio provides detailed editors, visual performance and capture.
 
@@ -202,9 +202,13 @@ In Stargate / Touch, open Gesture Matrix. Enable a route, choose a gesture and t
 
 ## Travel and recovered navigation
 
-Open Stargate, then WORLD / TRAVEL. Enable Navigation, choose Flying, Driving, Riding, Underwater, Underground or Exploring, and select a craft or creature. Set a location by clicking the map or entering coordinates in Global 3D Map. Autopilot advances the position. Advance moves a short distance manually. Heading, speed, altitude or depth, year and weather control the journey. Live weather is optional and sends coordinates to Open-Meteo.
+Open Stargate, then WORLD / TRAVEL. Enable Navigation, choose Flying, Driving, Riding, Underwater, Underground, Lunar or Exploring, and select a craft or creature. Set a location by clicking the map or entering coordinates in Global 3D Map. Autopilot advances the position. Advance moves a short distance manually. Heading, speed, altitude or depth, year and weather control the journey. Live weather is optional and sends coordinates to Open-Meteo.
 
 Flying includes aircraft, spacecraft, birds, dragons, griffins and sky mantas. Driving includes cars and horse-drawn wagons and stagecoaches. Riding includes horses, mules, camels and elephants. Underwater includes divers, mermaids, sharks, whales, squid, sea dragons and submersibles. Underground includes drills, moles, worms and crystal wyrms. Use Rider / Pilot or Creature / Vehicle for the point of view. Follow Figure and Survey Above change the camera pose. Pitch, roll, zoom and scene detail adjust the composition. Detail and Signal show navigation markings. Reset Camera restores the default view.
+
+For a Moon expedition, choose Lunar and select Lunar Rover, Astronaut, Lunar Hopper or Lunar Alien. Enable Navigation and Autopilot, or press Advance. Choose a lunar region for a different procedural surface. Follow Figure shows the explorer or vehicle from behind. The regions are artistic interpretations. Open LROC QuickMap for real lunar mapping.
+
+For Earth travel, click the world map or enter latitude and longitude in Global 3D Map / Google. Open current Earth coordinates in Google Earth opens the selected location in a separate tab. In the Google map, Use Map Center adopts the camera location and Fly From Here starts navigation. Return to Stargate to see the procedural scene. Photorealistic 3D coverage varies by location.
 
 Vehicle Interior / Window FX offers craft and automobile interiors, clean views and an open-window view. Choose a vehicle, adjust frame width, opacity, instrument color and glass tint. In Open Window view, tap the preview or choose Throw. Choose an object and adjust throw force. Shatter Glass breaks the windshield into animated shards. Repair Glass restores it. These elements are rendered into the Stargate image before global effects.
 
@@ -270,3 +274,7 @@ In Studio, open Stargate / Signal to select a spectral display. The spectrum use
 
 ## Web video and visual development
 In Stargate’s media controls, add a supported direct video URL or an official YouTube or Vimeo embed. Embedded players remain separate browser elements and cannot be captured into the canvas or warped by its shader effects. Direct video requires a server permitting cross-origin canvas access for recording. Local uploads remain the most reliable capture source. Use the visual evolution and touch preset controls to vary the field while audio plays. Test performance and recording on the device you intend to use.
+
+## Crash site scene
+
+In Stargate / World, open Field Phenomena and choose Crash Site or the Crash Site Scene button. The Downed Craft, Impact Scar, Ion Smoke, Hull Sparks and Emergency Beacon layers can also be switched independently. Choose Cinematic or Pulp Comic for the illustration treatment. The scene is rendered into the visual canvas and can be captured with the video.

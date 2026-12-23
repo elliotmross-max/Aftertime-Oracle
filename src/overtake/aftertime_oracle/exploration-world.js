@@ -4,15 +4,15 @@
   'use strict';
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), fract=x=>x-Math.floor(x);
   const hash=(a,b=0)=>fract(Math.sin(a*127.1+b*311.7+19.19)*43758.5453);
-  const TAU=Math.PI*2;
+  const TAU=Math.PI*2, lunarHeights=new Map();
   function draw(ctx,w,h,frame,s,mode){
-    if(!['submarine','underground','space'].includes(mode))return false;
-    const W=960,H=540,t=frame/60,water=mode==='submarine',cave=mode==='underground',space=mode==='space';
+    if(!['submarine','underground','space','lunar'].includes(mode))return false;
+    const W=960,H=540,t=frame/60,water=mode==='submarine',cave=mode==='underground',space=mode==='space',lunar=mode==='lunar';
     const travel=s.travel||0,pose=s.pose||'cockpit',view=s.view||'cinema',detail=s.detail??.65;
     const pitch=(s.pitch||0)*Math.PI/180,roll=(s.roll||0)*Math.PI/180;
     const cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
     const zoom=s.zoom||1, focal=440*zoom, heading=(s.heading||0)*Math.PI/180;
-    const depth=Math.max(0,-(s.altitude||0)), seed=Math.floor((s.lat+90)/5)*73+Math.floor((s.lon+180)/5);
+    const depth=Math.max(0,-(s.altitude||0)), seed=space?271:Math.floor((s.lat+90)/5)*73+Math.floor((s.lon+180)/5);
     const cx=Math.sin(travel*.031+heading)*.45,cy=Math.sin(travel*.043)*.24;
     function project(x,y,z){
       if(pose==='chase'){z+=7;y-=1.4;}
@@ -28,21 +28,155 @@
     const dot=(p,r,col)=>{if(!p)return;ctx.fillStyle=col;ctx.beginPath();ctx.arc(p[0],p[1],clamp(r/p[2],.4,22),0,TAU);ctx.fill();};
     ctx.save();ctx.scale(w/W,h/H);
     const bg=ctx.createLinearGradient(0,0,0,H);
-    const colors=water?(depth>2000?['#081423','#051323','#01060f']:depth>500?['#103449','#052237','#020914']:['#12536b','#073448','#020d20']):cave?['#1d172c','#302333','#080911']:['#020416','#090d24','#070615'];
+    const colors=lunar?['#02030a','#080b15','#181923']:water?(depth>2000?['#081423','#051323','#01060f']:depth>500?['#103449','#052237','#020914']:['#12536b','#073448','#020d20']):cave?['#1d172c','#302333','#080911']:['#020416','#090d24','#070615'];
     colors.forEach((c,i)=>bg.addColorStop(i/2,c));ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-    if(space){
-      // Distant planetary bodies and dust remain at astronomical distance.
+    if(lunar){
+      // Continuous, seeded regolith terrain. This is a fictional surface survey.
+      for(let i=0;i<310;i++){
+        const x=hash(i,31)*W,y=hash(i,74)*H*.56,r=.35+hash(i,19)*1.15;
+        ctx.fillStyle='rgba(204,220,246,'+(.25+hash(i,12)*.65)+')';
+        ctx.fillRect(x,y,r,r);
+      }
+      const ex=W*.72+Math.sin(heading)*35,ey=H*.17+pitch*55,er=25;
+      const rim=ctx.createRadialGradient(ex,ey,er*.85,ex,ey,er*1.27);
+      rim.addColorStop(0,'#68b4ff55');rim.addColorStop(1,'#68b4ff00');
+      ctx.fillStyle=rim;ctx.beginPath();ctx.arc(ex,ey,er*1.27,0,TAU);ctx.fill();
+      ctx.save();ctx.beginPath();ctx.arc(ex,ey,er,0,TAU);ctx.clip();
+      const globe=ctx.createRadialGradient(ex-er*.55,ey-er*.6,1,ex+er*.4,ey+er*.4,er*1.7);
+      globe.addColorStop(0,'#a3e0ed');globe.addColorStop(.4,'#27659a');globe.addColorStop(1,'#09162e');
+      ctx.fillStyle=globe;ctx.fillRect(ex-er,ey-er,2*er,2*er);
+      for(let i=0;i<14;i++){
+        ctx.fillStyle=i%3?'#a4bca788':'#e2e9e477';ctx.beginPath();
+        ctx.ellipse(ex+(hash(i,8)-.5)*er*1.8,ey+(hash(i,9)-.5)*er*1.8,2+hash(i,10)*7,2+hash(i,11)*4,i,0,TAU);ctx.fill();
+      }
+      ctx.restore();
+      const siteOffset=({tranquility:0,tycho:137,shackleton:271,storms:419})[s.lunarSite]||0;
+      const noise=(x,z)=>{
+        const a=Math.floor(x),b=Math.floor(z),u=x-a,v=z-b;
+        const f=u*u*(3-2*u),g=v*v*(3-2*v);
+        return (hash(a,b)*(1-f)+hash(a+1,b)*f)*(1-g)+(hash(a,b+1)*(1-f)+hash(a+1,b+1)*f)*g;
+      };
+      const rawHeight=(x,z)=>{
+        x+=siteOffset;z+=siteOffset*.73;
+        let y=(noise(x*.037,z*.037)-.5)*4.8+(noise(x*.15,z*.15)-.5)*.9+(noise(x*.65,z*.65)-.5)*.19;
+        const gx=Math.floor(x/13),gz=Math.floor(z/13);
+        for(let a=gx-1;a<=gx+1;a++)for(let b=gz-1;b<=gz+1;b++){
+          const dx=x-(a+.18+hash(a,b)*.64)*13,dz=z-(b+.18+hash(b,a+13)*.64)*13;
+          const d=Math.hypot(dx,dz)/(2+hash(a+17,b)*4);
+          if(d<1.35)y+=-Math.max(0,1-d*d)*1.15+Math.exp(-Math.pow((d-1)*7,2))*.48;
+        }
+        return y;
+      };
+      const sampleHeight=(x,z)=>{
+        const key=siteOffset+':'+x+':'+z;
+        if(lunarHeights.has(key))return lunarHeights.get(key);
+        const y=rawHeight(x,z);
+        if(lunarHeights.size>30000)lunarHeights.clear();
+        lunarHeights.set(key,y);return y;
+      };
+      const height=(x,z)=>{
+        const a=Math.floor(x),b=Math.floor(z),u=x-a,v=z-b;
+        return (sampleHeight(a,b)*(1-u)+sampleHeight(a+1,b)*u)*(1-v)
+          +(sampleHeight(a,b+1)*(1-u)+sampleHeight(a+1,b+1)*u)*v;
+      };
+      const base=Math.floor(travel/1.6),offset=travel-base*1.6,rows=[];
+      const cols=Math.round(28+detail*20),steps=Math.round(28+detail*14);
+      for(let j=0;j<=steps;j++){
+        const z=1+j*1.6-offset;if(z<.4){rows.push(null);continue;}
+        const row=[];
+        for(let k=0;k<=cols;k++){
+          const x=(k-cols/2)*2.1,wx=x*Math.cos(heading)+z*Math.sin(heading);
+          const wz=travel+z*Math.cos(heading)-x*Math.sin(heading);
+          const y=height(wx,wz);
+          row.push({p:project(x,-4.1+y,z),y,x});
+        }
+        rows.push(row);
+      }
+      for(let j=rows.length-2;j>=0;j--){
+        const a=rows[j],b=rows[j+1];if(!a||!b)continue;
+        for(let k=0;k<cols;k++){
+          const slope=(a[k+1].y-a[k].y)*.46+(b[k].y-a[k].y)*.32;
+          const light=clamp(112+slope*105-j/steps*38+hash(k,base+j)*8,38,183);
+          const v=Math.round(light),col='rgb('+Math.round(v*1.03)+','+v+','+Math.round(v*.96)+')';
+          poly([a[k].p,a[k+1].p,b[k+1].p,b[k].p],col,view==='signal'?'#64dedb66':col);
+        }
+      }
+      for(let i=0;i<105*detail;i++){
+        const z=2+fract(hash(i,52)-travel/65)*65,x=(hash(i,53)-.5)*52;
+        const y=-4.1+height(x*Math.cos(heading)+z*Math.sin(heading),travel+z*Math.cos(heading)-x*Math.sin(heading));
+        const p=project(x,y,z),r=(.12+hash(i,54)*.55);
+        if(!p)continue;
+        poly([project(x-r,y,z),project(x-r*.25,y+r*.7,z),project(x+r*.65,y+r*.5,z),project(x+r,y,z)],'#69635f');
+        poly([project(x-r,y,z),project(x-r*.25,y+r*.7,z),project(x+r*.15,y+r*.18,z)],'#a19b93');
+      }
+      if(s.auto)for(let i=0;i<24;i++){
+        const age=fract(t*.3+hash(i,90)),x=(hash(i,91)-.5)*3;
+        dot(project(x*age,-3.7+Math.sin(age*Math.PI)*.8,3+age*8),1.8*(1-age),'#ada59a77');
+      }
+      if(pose==='chase'&&['astronaut','lunar_alien'].includes(s.mode)){
+        {
+          const alien=s.mode==='lunar_alien',z=5.5,walk=Math.sin(t*(s.auto?3:1))*.24;
+          const body=project(0,-.35,z),head=project(0,.55,z);
+          line(body,head,alien?'#7f9972':'#acaaa2',13);dot(head,alien?135:105,alien?'#a3b78c':'#c8c4ad');
+          for(const side of [-1,1]){
+            const shoulder=project(side*.24,.26,z),elbow=project(side*.53,-.14,z+side*walk),hand=project(side*.5,-.5,z+side*walk);
+            line(shoulder,elbow,'#aaa69b',8);line(elbow,hand,'#d0c8b4',6);
+            const knee=project(side*.19,-.79,z+side*walk),foot=project(side*.21,-1.16,z-side*walk);
+            line(body,knee,'#a39e90',9);line(knee,foot,'#bcb5a4',8);
+          }
+        }
+      }
+      if(pose==='chase'&&['lunar_rover','lunar_hopper'].includes(s.mode)){
+        const z=5.2,body=[project(-.8,-.65,z),project(-.55,-.05,z),project(.55,-.05,z),project(.8,-.65,z)];
+        poly(body,'#a49b82','#d4c7a5');
+        for(const side of [-1,1]){
+          const wheel=project(side*.72,-.76,z);dot(wheel,23,'#292929');dot(wheel,11,'#8d8b80');
+        }
+        line(project(.15,-.05,z),project(.15,.46,z),'#c1b9a5',3);
+        dot(project(.15,.46,z),12,'#d2cbb8');
+      }
+    }else if(space){
+      // A fixed distant sky and a volume of stars give continuous forward parallax.
+      ctx.save();ctx.globalCompositeOperation='screen';
+      for(let i=0;i<26;i++){
+        const x=W*(.08+hash(i+80,seed)*.9),y=H*(.12+hash(i+20,seed)*.75);
+        const radius=55+hash(i+48,seed)*180;
+        const haze=ctx.createRadialGradient(x,y,0,x,y,radius);
+        haze.addColorStop(0,i%3?'#42327620':'#266c8c28');haze.addColorStop(1,'#15102a00');
+        ctx.fillStyle=haze;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+      }
+      ctx.restore();
+      // Planets have a shaded limb, atmospheric rim and bands.
       for(let n=0;n<3;n++){
-        const x= W*(.19+hash(n,seed)*.65),y=H*(.15+hash(n+30,seed)*.55),r=28+hash(n+40,seed)*100;
-        const g=ctx.createRadialGradient(x-r*.4,y-r*.5,1,x,y,r);
-        g.addColorStop(0,n%2?'#e7b47f':'#91b6dc');g.addColorStop(.46,n%2?'#7a3d52':'#355579');g.addColorStop(1,'#070918');
-        ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+        const x=W*(.17+hash(n,seed)*.69),y=H*(.14+hash(n+30,seed)*.55),r=22+hash(n+40,seed)*80;
+        const rim=ctx.createRadialGradient(x,y,r*.92,x,y,r*1.15);
+        rim.addColorStop(0,'#74caff50');rim.addColorStop(1,'#74caff00');
+        ctx.fillStyle=rim;ctx.beginPath();ctx.arc(x,y,r*1.15,0,TAU);ctx.fill();
+        ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.clip();
+        const g=ctx.createRadialGradient(x-r*.45,y-r*.5,1,x+r*.38,y+r*.38,r*1.55);
+        g.addColorStop(0,n%2?'#e6b792':'#96b9da');g.addColorStop(.43,n%2?'#925669':'#45698a');g.addColorStop(1,'#070918');
+        ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
+        for(let j=0;j<22;j++){
+          const yy=y-r+j*r/11;ctx.strokeStyle=j%3?'#ffffff0d':'#09102d24';ctx.lineWidth=1+hash(j,n)*r*.07;
+          ctx.beginPath();ctx.moveTo(x-r,yy);ctx.quadraticCurveTo(x,yy+r*.17,x+r,yy-r*.08);ctx.stroke();
+        }
+        ctx.restore();
         if(n===1){ctx.strokeStyle='#bf9e8b70';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y,r*1.55,r*.32,-.25,0,TAU);ctx.stroke();}
       }
-      for(let i=0;i<420*detail+60;i++){
-        const z=2+fract(hash(i,seed)+travel*.002/(1+hash(i+7,seed)*8))*75;
-        const p=project((hash(i+8,seed)-.5)*z*3,(hash(i+12,seed)-.5)*z*1.8,z);
-        dot(p,2+hash(i+9,seed)*8,'#c7e6ff');
+      // Stars occupy fixed world positions. As the pilot advances their
+      // projected positions expand toward the edges of the windshield.
+      const distance=travel/110,turn=(heading-Math.PI/2)*.35,ct=Math.cos(turn),st=Math.sin(turn);
+      for(let i=0;i<Math.round(550+detail*950);i++){
+        const x=(hash(i+8,seed)-.5)*190,y=(hash(i+12,seed)-.5)*112;
+        const z=1+fract(hash(i+40,seed)-distance/100)*100;
+        const xx=x*ct-z*st,zz=x*st+z*ct;
+        const p=project(xx,y,zz);if(!p||p[0]<-12||p[0]>W+12||p[1]<-12||p[1]>H+12)continue;
+        const light=clamp(1-zz/120,.18,1),col=i%7===0?'#f4cb9e':'#c7e6ff';
+        if(zz<22&&s.auto){
+          const prior=project(xx+st*.7,y,zz+ct*.7);
+          line(p,prior,'rgba(167,214,255,'+(light*.55)+')',clamp(3/zz,.5,2));
+        }
+        dot(p,1.4+hash(i+9,seed)*5,col);
       }
     }else{
       if(cave){
@@ -158,7 +292,7 @@
         ctx.fillStyle=haze;ctx.fillRect(0,0,W,H);
       }
     }
-    if(pose==='chase'){
+    if(pose==='chase'&&!lunar){
       // An articulated survey pilot, with pose driven by travel and time.
       const a=Math.sin(t*2)*.24, z=5.4;
       const body=project(0,-.2,z),head=project(0,.75,z);
@@ -179,8 +313,8 @@
         for(let i=0;i<12;i++){const x=32+i*80;ctx.beginPath();ctx.moveTo(x,H-30);ctx.lineTo(x,H-(i%3?24:18));ctx.stroke();}
         ctx.strokeRect(W*.38,H*.3,W*.24,H*.36);
       }
-      ctx.font='13px monospace';ctx.fillText((water?'BATHYMETRY':cave?'GEOLOGICAL':'ASTRONOMICAL')+' / '+view.toUpperCase(),24,28);
-      ctx.fillText('DEPTH '+Math.round(depth)+' M  /  PITCH '+Math.round(s.pitch||0)+'°',24,H-42);
+      ctx.font='13px monospace';ctx.fillText((lunar?'LUNAR SURVEY':water?'BATHYMETRY':cave?'GEOLOGICAL':'ASTRONOMICAL')+' / '+view.toUpperCase(),24,28);
+      ctx.fillText((lunar?'LUNAR REGOLITH':'DEPTH '+Math.round(depth)+' M')+'  /  PITCH '+Math.round(s.pitch||0)+'°',24,H-42);
       ctx.restore();
     }
     ctx.restore();return true;

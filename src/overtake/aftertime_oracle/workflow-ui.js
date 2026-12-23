@@ -19,12 +19,13 @@
   control('Full velocity','full_velocity',['Off','On'],0);
   control('Arpeggiator / drum repeat','arp_mode',['Off','Up','Down','Random'],0);
   control('Rate','arp_rate',['1/4','1/8','1/16','1/32','1/64'],2);
+  control('Record quantization grid','quant_grid',['Off / free','1/4','1/8','1/16','1/32','1/64'],3);
   const l=document.createElement('label'),r=document.createElement('input'),out=document.createElement('output'),q=document.createElement('button');
   l.textContent='Quantize strength';r.type='range';r.min=0;r.max=1;r.step=.01;r.value=1;out.textContent='100%';
-  r.oninput=()=>{strength=Number(r.value);out.textContent=Math.round(strength*100)+'%';};l.append(r,out);
+  r.oninput=()=>{strength=Number(r.value);out.textContent=Math.round(strength*100)+'%';send('quant_strength',strength);};l.append(r,out);
   q.textContent='QUANTIZE SELECTED TRACK';q.onclick=()=>send('quantize_clip',strength);
   grid.append(l,q);
-  return values=>controls.forEach(({key,input})=>{if(document.activeElement!==input&&values[key]!==undefined)input.value=values[key];});
+  return values=>{controls.forEach(({key,input})=>{if(document.activeElement!==input&&values[key]!==undefined)input.value=values[key];});if(values.quant_strength!==undefined&&document.activeElement!==r){strength=Number(values.quant_strength);r.value=strength;out.textContent=Math.round(strength*100)+'%';}};
  }
  window.aftertimeWorkflow={mount};
 })();

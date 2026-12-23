@@ -46,17 +46,26 @@
   }
   function mount(root){
     const box=document.createElement('details');box.className='vehicle-console';
-    box.innerHTML='<summary>GLOBAL 3D MAP / GOOGLE</summary><p class="source-note">Optional Google 3D imagery requires your own API key and billing. Coverage varies. The map is a separate live view and cannot be recorded by Stargate.</p><div class="flight-controls"><label>MAPS API KEY <input data-key type="password" autocomplete="off"></label><button type="button" data-open>OPEN 3D MAP</button><button type="button" data-close>RETURN TO STARGATE</button><label>LATITUDE <input data-lat type="number" min="-90" max="90" step="any"></label><label>LONGITUDE <input data-lon type="number" min="-180" max="180" step="any"></label><button type="button" data-go>GO TO COORDINATES</button><label>PLACE SEARCH <input data-query placeholder="Oregon coast"></label><button type="button" data-search>SEARCH PLACE</button><button type="button" data-center>USE MAP CENTER</button></div><small data-status role="status"></small>';
+    box.innerHTML='<summary>GLOBAL 3D MAP / GOOGLE</summary><p class="source-note">Optional Google 3D imagery requires your own API key and billing. Coverage varies. The map is a separate live view and cannot be recorded by Stargate.</p><div class="flight-controls"><label>MAPS API KEY <input data-key type="password" autocomplete="off"></label><button type="button" data-open>OPEN 3D MAP</button><button type="button" data-close>RETURN TO STARGATE</button><label>LATITUDE <input data-lat type="number" min="-90" max="90" step="any"></label><label>LONGITUDE <input data-lon type="number" min="-180" max="180" step="any"></label><button type="button" data-go>GO TO COORDINATES</button><label>PLACE SEARCH <input data-query placeholder="Oregon coast"></label><button type="button" data-search>SEARCH PLACE</button><button type="button" data-center>USE MAP CENTER</button><button type="button" data-fly>FLY FROM HERE</button></div><small data-status role="status"></small>';
     root.append(box);const q=k=>box.querySelector('[data-'+k+']');status=q('status');
     const fill=()=>{const p=coords();q('lat').value=p.lat.toFixed(5);q('lon').value=p.lng.toFixed(5);};
     const go=(lat,lon)=>{
       if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw Error('Enter valid latitude and longitude.');
-      const s=window.aftertimeFlight.state;s.lat=lat;s.lon=lon;s.enabled=true;s.auto=false;last='';fill();sync();say('Location set.');
+      if(!window.aftertimeFlight.goEarth(lat,lon))throw Error('Invalid coordinates.');
+      last='';fill();sync();say('Earth location set. Enable Autopilot in Travel to move the camera.');
     };
     const run=fn=>async()=>{try{await fn();}catch(e){say(e.message||'Map unavailable.');}};
     q('open').onclick=run(()=>show(q('key').value.trim()||keyUsed));q('close').onclick=close;
     q('go').onclick=run(()=>go(Number(q('lat').value),Number(q('lon').value)));
     q('center').onclick=run(()=>{if(!map)throw Error('Open the map first.');const p=map.center;go(Number(p.lat),Number(p.lng));});
+    q('fly').onclick=run(()=>{
+      if(map){const p=map.center;go(Number(p.lat),Number(p.lng));}
+      else fill();
+      const s=window.aftertimeFlight.state;
+      if(!window.aftertimeFlight.goEarth(s.lat,s.lon))throw Error('Choose a location first.');
+      s.auto=true;
+      say('Flight started. Adjust heading and speed in Travel. Return to Stargate to see the procedural scene.');
+    });
     q('search').onclick=run(async()=>{
       const query=q('query').value.trim();if(!query)throw Error('Enter a place name.');
       if(!window.google?.maps?.importLibrary)await show(q('key').value.trim());

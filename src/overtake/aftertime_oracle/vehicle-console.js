@@ -14,7 +14,7 @@
   };
   // Variants share instrument geometry while retaining independent materials.
   const variants={
-    ship:['Survey skiff','Cargo shuttle','Solar sailer','Xeno explorer','Pioneer capsule','Orbital tug','Deep sea sub','Star racer','Research cruiser','Lunar rover'],
+    ship:['Survey skiff','Cargo shuttle','Solar sailer','Xeno explorer','Pioneer capsule','Orbital tug','Deep sea sub','Star racer','Research cruiser','Lunar survey shuttle'],
     air:['Bush plane','Commercial airliner','Rescue helicopter','Glider','Supersonic jet','Cargo plane','Tiltrotor','Seaplane','Vintage fighter','Light propeller'],
     car:['Coastal convertible','Electric city car','Heavy truck','Vintage sedan','Off-road 4x4','Hypercar','Desert buggy','Intercity bus','Sports coupe','Cab over van','Armored rover','Classic muscle car']
   };
@@ -28,6 +28,8 @@
     designs[name]={kind:'water',metal:['#324d58','#34575d','#3b4952','#43564e'][i],trim:colors[i],panel:'#14252a',frame:1+i,detail:5};
   for(const [i,name] of ['Thermal bore crawler','Subterranean drill','Magma survey rig','Crystal excavation pod'].entries())
     designs[name]={kind:'earth',metal:['#554638','#4e4941','#4d3833','#403e50'][i],trim:colors[i],panel:'#29221c',frame:1+i,detail:5};
+  designs['Lunar rover']={kind:'lunar',metal:'#625b4c',trim:'#e3cb94',panel:'#292820',frame:4,detail:5};
+  designs['Lunar exploration buggy']={kind:'lunar',metal:'#424b51',trim:'#9cd8e3',panel:'#222a30',frame:2,detail:4};
   const objects=['Paper notes','Sparks','Flowers','Rubber duck','Crystals','Soda cans','Smoke rings','Confetti'];
   const state={vehicle:'Orbital survey craft',view:'inside',opacity:.95,instruments:true,frameWidth:1,glass:true,glassTint:.25,shatterForce:1,throwForce:1,accent:'#79e1d5',shattered:false,object:'Crystals'};
   let items=[],shards=[],counter=0,brokenAt=0,clock=0;
@@ -100,7 +102,7 @@
     }
     if(state.view==='inside'){
       c.globalAlpha=state.opacity;
-      const thick=clamp(state.frameWidth,.5,1.8),car=d.kind==='car',air=d.kind==='air';
+      const thick=clamp(state.frameWidth,.5,1.8),car=d.kind==='car'||d.kind==='lunar',air=d.kind==='air';
       const bottom=car?H*.75:air?H*.84:H*.88,edge=34*thick;
       const g=c.createLinearGradient(0,bottom,0,H);g.addColorStop(0,d.metal);g.addColorStop(.35,d.panel);g.addColorStop(1,'#0b1015');
       shape(c,[[0,bottom+10],[W*.19,bottom-10],[W*.81,bottom-10],[W,bottom+10],[W,H],[0,H]],g,d.trim);
@@ -126,9 +128,9 @@
     c.restore();
   }
   let syncUI=()=>{};
-  const preferred={ship:'Orbital survey craft',air:'Experimental jet',car:'Rally cockpit',water:'Abyssal bathyscaphe',earth:'Thermal bore crawler'};
+  const preferred={ship:'Orbital survey craft',air:'Experimental jet',car:'Rally cockpit',water:'Abyssal bathyscaphe',earth:'Thermal bore crawler',lunar:'Lunar rover'};
   function selectForMode(mode){
-    const kind=({aircraft:'air',space:'ship',drive:'car',submarine:'water',bathyscaphe:'water',underground:'earth',drill:'earth'})[mode];
+    const kind=({aircraft:'air',space:'ship',drive:'car',submarine:'water',bathyscaphe:'water',underground:'earth',drill:'earth',lunar_rover:'lunar',lunar_hopper:'ship'})[mode];
     if(!kind)return;
     if(designs[state.vehicle]?.kind!==kind){state.vehicle=preferred[kind];state.accent=designs[state.vehicle].trim;syncUI();}
   }

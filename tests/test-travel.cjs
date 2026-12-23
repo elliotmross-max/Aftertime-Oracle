@@ -10,8 +10,8 @@ assert.equal(new Set(p.voices.map(v=>v[0])).size,260);
 for(const [,v] of p.voices.slice(116))assert.equal(v._profile.length,10);
 const gradient={addColorStop(){}};
 const ctx=new Proxy({}, {get:(o,k)=>k in o?o[k]:String(k).startsWith('create')?()=>gradient:()=>{},set:(o,k,v)=>(o[k]=v,true)});
-for(const mode of ['submarine','underground','space'])for(const pose of ['cockpit','chase','survey'])for(const view of ['cinema','detail','signal']){
-  const s={mode,pose,view,travel:2,altitude:-200,lat:44,lon:-124,heading:90,detail:.65,zoom:1};
+for(const mode of ['submarine','underground','space','lunar'])for(const pose of ['cockpit','chase','survey'])for(const view of ['cinema','detail','signal']){
+  const s={mode:mode==='lunar'?'astronaut':mode,pose,view,travel:2,altitude:-200,lat:44,lon:-124,heading:90,detail:.65,zoom:1};
   assert.equal(window.aftertimeExploration.draw(ctx,960,540,120,s,mode),true);
 }
 for(const mode of ['bird','dragon','griffin','horse','mule','camel','elephant','wagon','stagecoach'])

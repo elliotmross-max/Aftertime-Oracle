@@ -7,7 +7,7 @@
     title.textContent='Step expression';grid.className='trig-controls';root.append(title,grid);
     let lane=0,step=0,settings=[1,100,0,0,100,100],lastEdit=0;
     const controls=[];
-    const specs=[['Ratchets',1,8],['Chance',0,100],['Offset',0,50],['Condition',0,6],['Gate',1,100],['Velocity',1,100]];
+    const specs=[['Ratchets',1,8],['Chance',0,100],['Offset',0,99],['Condition',0,6],['Gate',1,100],['Velocity',1,100]];
     function format(i,v){return i===3?conditions[v]:i===0?String(v):v+'%';}
     function refresh(){title.textContent='Step '+String(step+1).padStart(2,'0')+' / '+(lane?'Drums':'Synth');
       controls.forEach(({input,out},i)=>{input.value=settings[i];out.textContent=format(i,settings[i]);});}
@@ -26,7 +26,7 @@
       if(!changed&&performance.now()-lastEdit<600)return;
       const read=(str,offset)=>[0,2,4].map(i=>parseInt(String(str||'').slice(offset+i,offset+i+2),16));
       const a=read(base,(l*16+s)*6),b=read(extra,(l*16+s)*6);
-      settings=[a[0]||1,Number.isFinite(a[1])?a[1]:100,a[2]||0,b[0]||0,b[1]||100,b[2]||100];refresh();
+      settings=[(a[0]||0)+1,Number.isFinite(a[1])?100-a[1]:100,a[2]||0,b[0]||0,b[1]||100,b[2]||100];refresh();
     };
   }
   window.aftertimeTrigEditor={mount};

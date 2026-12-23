@@ -40,7 +40,7 @@
   const area=document.createElement('div');
   area.className='layout-area';studio.insertBefore(area,dock);area.append(dock,panel);
   document.body.classList.add('layout-studio');
-  const menu=document.createElement('div');menu.className='layout-menu';
+  const menu=document.createElement('details');menu.className='layout-menu';
   const tools=document.createElement('div');tools.className='layout-tools';
   const label=document.createElement('label');label.textContent='PREVIEW SIZE ';
   const select=document.createElement('select');select.setAttribute('aria-label','Stargate preview size');
@@ -48,6 +48,41 @@
     const opt=document.createElement('option');opt.value=value;opt.textContent=name;select.append(opt);
   }
   label.append(select);tools.append(label);menu.append(tools);
+  // Keep interface finishes available from every workspace.
+  const skinSelect=document.getElementById('interface-skin');
+  if(skinSelect){
+    const skinLabel=skinSelect.closest('label');
+    const descriptions={
+      stargate:'Recovered optical console · teal alloy',
+      amber:'Analog relay panels · warm amber phosphor',
+      mono:'Neutral graphite · white instrumentation',
+      ice:'Cold ceramic · blue instrument light',
+      wrecker:'Crash-scarred armor · orange warning lights',
+      basalt:'Dark volcanic plating · mineral green',
+      naval:'Ribbed pressure hull · cyan gauges',
+      ceramic:'Pale ceramic tiles · deep blue controls',
+      bio:'Organic circuit traces · bioluminescent green',
+      copper:'Brushed copper · gold reactor lights',
+      radar:'Dark olive panels · green phosphor',
+      violet:'Indigo alloy · ultraviolet illumination',
+      oxide:'Oxidized metal · copper and turquoise',
+      ghost:'Muted steel · pale transmission light',
+      phantom:'Cold War flight console · olive enamel and amber gauges',
+      interceptor:'Future flight deck · graphite and ice-blue instruments',
+      xeno:'Organic alien cockpit · curved ribs and luminous seams',
+      saucer:'Disc-shaped flight deck · porcelain and violet light'
+    };
+    const skinTitle=document.createElement('label');skinTitle.className='skin-picker';
+    skinTitle.append(document.createTextNode('COCKPIT SKIN '),skinSelect);
+    const note=document.createElement('small');note.className='skin-description';
+    const sample=document.createElement('span');sample.className='skin-sample';sample.setAttribute('aria-hidden','true');
+    function updateSkinNote(){note.textContent=descriptions[skinSelect.value]||descriptions.stargate;}
+    skinSelect.addEventListener('change',updateSkinNote);updateSkinNote();
+    tools.append(skinTitle,sample,note);
+    if(skinLabel)skinLabel.hidden=true;
+    const summary=document.createElement('summary');summary.textContent='VIEW';menu.prepend(summary);
+  }
+
   studio.querySelector('.header-actions').prepend(menu);
   // The host measures this document to size its iframe. Keep the workspace
   // independent of the iframe's own height to avoid a sizing feedback loop.
@@ -59,19 +94,27 @@
   }
   sizeWorkspace();window.addEventListener('resize',sizeWorkspace);
   try{if(window.parent!==window)window.parent.addEventListener('resize',sizeWorkspace);}catch(_){}
-  // Fit the 16:9 field to the available aperture without cropping it.
+  // Measure the dock's allocated space and its controls. Measuring the
+  // aperture itself creates a shrinking resize feedback loop.
   function fitField(){
     const field=dock.querySelector('.canvas-wrap');
-    if(!field||!dock.clientWidth||!field.clientHeight||field.parentElement!==dock)return;
-    const width=Math.min(dock.clientWidth-6,field.clientHeight*16/9);
+    if(!field||field.parentElement!==dock||!dock.clientHeight)return;
+    const style=getComputedStyle(dock),gap=parseFloat(style.rowGap)||0;
+    const siblings=[...dock.children].filter(el=>el!==field&&getComputedStyle(el).display!=='none');
+    const used=siblings.reduce((n,el)=>n+el.getBoundingClientRect().height+gap,0)
+      +(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
+    const height=Math.max(40,dock.clientHeight-used-4);
+    const width=Math.min(dock.clientWidth-6,height*16/9);
     dock.style.setProperty('--field-width',Math.max(1,Math.floor(width))+'px');
   }
   if(typeof ResizeObserver==='function'){
-    const observer=new ResizeObserver(fitField);observer.observe(dock);observer.observe(dock.querySelector('.canvas-wrap'));
+    const observer=new ResizeObserver(()=>requestAnimationFrame(fitField));
+    observer.observe(dock);
+    for(const child of dock.children)if(!child.classList.contains('canvas-wrap'))observer.observe(child);
   }
   window.addEventListener('resize',fitField);
   const shares={mini:0,compact:.36,balanced:.60,large:.73,hidden:0};
-  let size='compact';
+  let size='balanced';
   try{const saved=localStorage.getItem('aftertime-preview-size-v3');if(saved in shares)size=saved;}catch(_){}
   const field=dock.querySelector('.canvas-wrap'),topbar=studio.querySelector('.topbar');
   const miniHost=document.createElement('div');miniHost.className='mini-aperture';miniHost.hidden=true;
@@ -110,7 +153,7 @@
     monitorActions.hidden=size!=='mini';
     area.style.setProperty('--share',shares[size]*100+'%');
     area.style.setProperty('--share-factor',String(shares[size]||.55));
-    select.value=size;
+    select.value=size;requestAnimationFrame(fitField);
     const button=document.getElementById('pin-preview');
     if(button){button.textContent=size==='hidden'?'SHOW PREVIEW':'HIDE PREVIEW';button.setAttribute('aria-pressed',String(size!=='hidden'));}
     try{localStorage.setItem('aftertime-preview-size-v3',size);}catch(_){}

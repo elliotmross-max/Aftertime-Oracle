@@ -12,7 +12,7 @@ import { decodeDelta, invalidateLedCache, setLED, setButtonLED } from '/data/Use
 const PARAMS = ['waveform', 'level', 'attack', 'decay', 'sustain', 'release', 'cutoff', 'resonance'];
 const NAMES = ['SHAPE', 'LEVEL', 'ATTACK', 'DECAY', 'SUSTAIN', 'RELEASE', 'CUTOFF', 'RESONANCE'];
 const SCENES = ['VEIL','TRACE','ECHO','BLOOM','LATTICE','WAVE','PRISM','VORTEX','SPECTRUM','CONTOUR','GLITCH','GHOST','RIPPLE','ORBIT','DUST','FRACTURE'];
-const values = {spectrum_mode:0,mixer_data:'',loop_data:'',mastering_data:'',project_startup:0,pad_fx_values:'0.5,0.5,0,0',perf_visual:'-1',perf_grid:'', key_layout:0,key_octave:0,key_root:0,key_scale:0, rack_types:'SSDD',rack_mutes:'0000',pad_variants:'',project_name:'',project_active:0,project_last:0,project_job:0,project_error:0,scene: 0, intensity: 0.62, decay: 0.48, warp: 0.22, blend: 0.7, trail:0.55,motion:0.45,echo:0.3,hue:0.5,brightness:0.6,tempo:120,insert_configs:'',oracle_returns:'',oracle_colors:'',oracle_sends:'',oracle_grey:'',level:0.72, attack:0.02, sustain:0.78, release:0.35, cutoff:0.78, resonance:0.12, vibrato:0.15, fifth:0.22, waveform_id:0, seq_step:0, seq_running:0,seq_length:16,drum_step:0,drum_length:16,drum_level:0.72,drum_tune:0.5,drum_body:0.55,drum_air:0.55,drum_decay:0.42,drum_data:'0000000000000000',pulse_rev: 0, pulse_pad: 68,
+const values = {quant_grid:3,quant_strength:1,spectrum_mode:0,mixer_data:'',loop_data:'',mastering_data:'',project_startup:0,pad_fx_values:'0.5,0.5,0,0',perf_visual:'-1',perf_grid:'', key_layout:0,key_octave:0,key_root:0,key_scale:0, rack_types:'SSDD',rack_mutes:'0000',pad_variants:'',project_name:'',project_active:0,project_last:0,project_job:0,project_error:0,scene: 0, intensity: 0.62, decay: 0.48, warp: 0.22, blend: 0.7, trail:0.55,motion:0.45,echo:0.3,hue:0.5,brightness:0.6,tempo:120,insert_configs:'',oracle_returns:'',oracle_colors:'',oracle_sends:'',oracle_grey:'',level:0.72, attack:0.02, sustain:0.78, release:0.35, cutoff:0.78, resonance:0.12, vibrato:0.15, fifth:0.22, waveform_id:0, seq_step:0, seq_running:0,seq_length:16,drum_step:0,drum_length:16,drum_level:0.72,drum_tune:0.5,drum_body:0.55,drum_air:0.55,drum_decay:0.42,drum_data:'0000000000000000',pulse_rev: 0, pulse_pad: 68,
   midi_root: -1, midi_quality: 0, midi_count: 0, midi_velocity: 0, midi_rev: 0, scope_voices: 0, waveform: '',seq_data:'',drum_voices:'',
   sub:0.08,drive:0.12,fm_depth:0,fm_ratio:0.34,pulse_width:0.5,noise:0,drum_snap:0.6,drum_noise:0.55 };
 const GLOBAL_FX_NAMES=["OFF", "RIPPLE", "RGB SPLIT", "MIRROR", "TRAILS", "BLOOM", "SCAN", "INVERT", "KALEIDOSCOPE", "LUMA SMEAR", "CHROMA KEY", "LUMA CONTOUR", "TUNNEL", "DATAMOSH", "DOT SCREEN", "BIT PLANES", "SINE GRID", "DIFFERENCE", "PRISM", "FEEDBACK ZOOM", "WAVE FOLD", "LUMA SLICE", "TILE SHIFT", "PHOSPHOR"];
@@ -140,22 +140,22 @@ let copyHeld=false,deleteHeld=false,deleteUsed=false,muteHeld=false,copySource=-
 const slotMutes=[0,0,0,0],slotGains=[1,1,1,1];
 const slotMeters=[0,0,0,0],slotPeaks=[0,0,0,0];let precisionRows=[];
 function meterHeight(v){return v>0?Math.max(0,Math.min(1,(20*Math.log10(v)+60)/60)):0;}
-let trigStep=0,trigRows=[],trigExtras=[],trigEdited=0;
+let trigStep=0,trigRows=[],trigExtras=[],trigEdited=0,quantStrength=1;
 const trigNames=['RATCHET','CHANCE','OFFSET','COND','GATE','VELOCITY'];
 const condNames=['ALWAYS','1:2','2:2','1:4','2:4','3:4','4:4'];
 function trigValues(){
  const i=(trackMode?16:0)+trigStep;
  const read=s=>[0,2,4].map(k=>parseInt(s.slice(i*6+k,i*6+k+2),16));
  const a=read(trigRows),b=read(trigExtras);
- return [a[0]||1,Number.isFinite(a[1])?a[1]:100,a[2]||0,b[0]||0,b[1]||100,b[2]||100];
+ return [(a[0]||0)+1,Number.isFinite(a[1])?100-a[1]:100,a[2]||0,b[0]||0,b[1]||100,b[2]||100];
 }
 function trigChange(knob,d){
  if(knob>5)return;
- const a=trigValues(),lo=[1,0,0,0,1,1],hi=[8,100,50,6,100,100];
+ const a=trigValues(),lo=[1,0,0,0,1,1],hi=[8,100,99,6,100,100];
  a[knob]=Math.max(lo[knob],Math.min(hi[knob],a[knob]+Math.sign(d)*(shiftHeld?1:knob===0||knob===3?1:2)));
  const i=(trackMode?16:0)+trigStep;
  const hex=n=>n.toString(16).padStart(2,'0'),put=(s,v)=>s.slice(0,i*6)+v.map(hex).join('')+s.slice(i*6+6);
- trigRows=put(trigRows.padEnd(192,'0'),a.slice(0,3));
+ trigRows=put(trigRows.padEnd(192,'0'),[a[0]-1,100-a[1],a[2]]);
  trigExtras=put(trigExtras.padEnd(192,'0'),a.slice(3));
  trigEdited=Date.now();setValue('trig_'+(trackMode?1:0)+'_'+trigStep,a.join(','));
 }
@@ -608,8 +608,8 @@ function draw() {
     return;
   } else if(page===WORKFLOW_PAGE){
     print(2,18,'K1 AUTO ARM '+(recordLocks?'ON':'OFF'),1);
-    print(2,34,'K2 QUANT '+Math.round(quantStrength*100)+'%',1);
-    print(2,50,'K3 FULL VEL '+(fullVelocity?'ON':'OFF'),1);
+    print(2,34,'K2 '+['OFF','1/4','1/8','1/16','1/32','1/64'][Number(values.quant_grid??3)]+' '+Math.round(quantStrength*100)+'%',1);
+    print(2,50,'K3 VEL / K4 GRID',1);
   } else if(page===GROOVE_PAGE){
     print(2,18,'SWING '+Math.round(Number(values.groove||0)*100)+'%',1);
     print(2,34,'WHEEL / ADJUST',1);print(2,50,'CLICK / RETURN',1);
@@ -829,9 +829,9 @@ function paintStepLeds(){
   else if(page===4)color=i===Number(values.scene)?LightAmber:DarkGrey;
   else if(page===0||page===1||page===6){
    const active=trackMode?padData[i]==='1':stepOn[i];
-   color=active?LightAmber:DarkGrey;
+   color=active?BrightRed:Black;
   }else color=i===page?LightAmber:DarkGrey;
-  if(!shiftHeld&&running&&(page===0||page===1||page===6||page===13)&&i===playhead)color=White;
+  if(!shiftHeld&&!menuOpen&&running&&(page===0||page===1||page===6)&&i===playhead)color=White;
   setLED(MoveSteps[i],shiftHeld||uiSettings.stepLights?color:Black);
  }
  stepLedsDirty=false;
@@ -878,6 +878,7 @@ function pullRemoteState() {
       if(typeof next.trig_data==='string')trigRows=next.trig_data;
       if(typeof next.trig_extra==='string')trigExtras=next.trig_extra;
     }
+    if(next.quant_strength!==undefined)quantStrength=Number(next.quant_strength);
     if(next.click_on!==undefined){clickOn=!!Number(next.click_on);fullVelocity=!!Number(next.full_velocity);}
     if(typeof next.rack_meters==='string'){
       const meters=next.rack_meters.split(',').map(Number);
@@ -1318,8 +1319,9 @@ globalThis.onMidiMessageInternal = function (data) {
       const d=decodeDelta(velocity);if(!d)return;
       if(page===WORKFLOW_PAGE){
         if(knob===0){recordLocks=!recordLocks;setValue('record_armed',+recordLocks);}
-        if(knob===1)quantStrength=clamp01(quantStrength+d/127);
+        if(knob===1){quantStrength=clamp01(quantStrength+d/(shiftHeld?1024:127));setValue('quant_strength',quantStrength);}
         if(knob===2){fullVelocity=!fullVelocity;setValue('full_velocity',+fullVelocity);}
+        if(knob===3)setValue('quant_grid',Math.max(0,Math.min(5,Number(values.quant_grid??3)+Math.sign(d))));
       }else if(page===GROOVE_PAGE&&knob===0)setValue('groove',clamp01(Number(values.groove||0)+d/(shiftHeld?1024:127)));
       else if(page===ARP_PAGE){
         if(knob===0)setValue('arp_mode',(Number(values.arp_mode||0)+Math.sign(d)+4)%4);

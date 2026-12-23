@@ -18,6 +18,7 @@
   function hash(text){let n=2166136261;for(const c of text){n^=c.codePointAt(0);n=Math.imul(n,16777619);}return n>>>0;}
   function mount(container){
     if(!container)return;
+    const signage=document.createElement("div");signage.className="signage-slot";container.append(signage);
     const field=document.createElement('input');field.type='text';field.maxLength=80;field.placeholder='Artist or show name';field.setAttribute('aria-label','Title text');field.oninput=()=>state.text=field.value;container.append(field);
     for(const [label,value] of [['MOONGRIFFIN','MOONGRIFFIN'],['CLEAR','']]){const b=document.createElement('button');b.type='button';b.className='button secondary';b.textContent=label;b.onclick=()=>{state.text=value;field.value=value;};container.append(b);}
     const fontLabel=document.createElement('label');fontLabel.textContent='TITLE FONT ';
@@ -64,10 +65,12 @@
     for(const [key,label] of [['italic','ITALIC'],['react','REACT TO SOUND'],['influence','TEXT INFLUENCES FIELD']]){
       const wrap=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.onchange=()=>state[key]=input.checked;wrap.append(input,document.createTextNode(label));container.append(wrap);
     }
+    window.aftertimeSignage?.mount(signage);
   }
   function influence(){return !state.influence||!state.text.trim()?0:(hash(state.text)%360)/360;}
   function draw(ctx,w,h,frame,energy){
     if(!state.text.trim()||state.opacity<=0)return;
+    if(window.aftertimeSignage?.draw(ctx,w,h,frame,energy,state))return;
     if(!layer){layer=document.createElement('canvas');layerCtx=layer.getContext('2d');}
     const c=layerCtx,t=frame*.025,react=state.react?Math.min(1,Math.max(0,Number(energy)||0)):0;
     let x=w*state.x,y=h*state.y;

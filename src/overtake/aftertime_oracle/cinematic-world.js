@@ -25,8 +25,10 @@
     }catch(_){return false;}
   }
   function sample(u,v){const p=state.photo;if(!p)return .5;return p.lum[Math.min(35,Math.max(0,Math.floor(v*36)))*64+Math.min(63,Math.max(0,Math.floor(u*64)))];}
-  function render(palette,seed,family){
-    const W=960,H=540,c=canvas(W,H),g=c.getContext('2d'),p=palette.map(rgb),s=seed|0;
+  function render(palette,seed,family,quality='standard'){
+    const W=960,H=540,scale=quality==='ultra'?4:quality==='high'?2:1;
+    const c=canvas(W*scale,H*scale),g=c.getContext('2d');g.scale(scale,scale);
+    const p=palette.map(rgb),s=seed|0;
     const era=state.year,photo=state.photo,inf=photo?state.influence:0;
     const night=/night|nocturne|dark|midnight/i.test(state.prompt),sunset=/dusk|sunset|golden|dawn/i.test(state.prompt);
     const skyTop=night?mix(p[0],[7,10,27],.65):p[0],horizon=sunset?mix(p[1],[244,147,94],.5):p[1];
@@ -48,7 +50,7 @@
       return (n*.72+ridge*.28+image*.6)*l;
     }
     // Back-to-front perspective mesh with directional slope lighting.
-    const nx=150,nz=92,rows=[];
+    const nx=Math.round(150*Math.sqrt(scale)),nz=Math.round(92*Math.sqrt(scale)),rows=[];
     for(let z=0;z<=nz;z++){
       const q=z/nz,depth=q,scale=.28+depth*2.05,points=[];
       for(let x=0;x<=nx;x++){const u=x/nx,xx=(u-.5)*scale+.5,hh=height(xx*1.5,q*2.4);
@@ -78,8 +80,8 @@
       }
     }
     // Camera grain is stable across frames.
-    const image=g.getImageData(0,0,W,H),data=image.data;
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,n=(hash(x,y,s)-.5)*(era<1950?15:7);for(let k=0;k<3;k++)data[i+k]+=n;}
+    const rw=W*scale,rh=H*scale,image=g.getImageData(0,0,rw,rh),data=image.data;
+    for(let y=0;y<rh;y++)for(let x=0;x<rw;x++){const i=(y*rw+x)*4,n=(hash(x,y,s)-.5)*(era<1950?15:7);for(let k=0;k<3;k++)data[i+k]+=n;}
     g.putImageData(image,0,0);return c;
   }
   const movements=['Impressionism','Pointillism','Expressionism','Cubism','Chiaroscuro','Ukiyo-e woodcut','Color field','Drip painting'];

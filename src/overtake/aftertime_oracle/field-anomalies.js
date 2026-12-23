@@ -4,6 +4,7 @@
   const groups={
     'SKY ANOMALIES':['Flying saucers','UFO formation','Comets','Shooting stars','Mothership','Atmospheric rifts'],
     'FLIGHT & WRECKAGE':['Shuttle launches','Re-entry craft','Survey probes','Crash debris'],
+    'CRASH SITE':['Downed craft','Impact scar','Ion smoke','Hull sparks','Emergency beacon'],
     'FIELD SIGNALS':['Crop geometry','Beacon pulses','Orbital debris','Sky jellyfish'],
     'OCEAN ANOMALIES':['Abyssal tendrils','Bioluminescent shoal','Hydrothermal plume'],
     'TIME ARTIFACTS':['Clock echoes','Temporal fractures','Residual silhouettes'],
@@ -14,7 +15,7 @@
   };
   const enabled=Object.fromEntries(Object.values(groups).flat().map(n=>[n,false]));
   const themes={
-    'Crash site':['Flying saucers','Comets','Crash debris','Beacon pulses','Atmospheric rifts'],
+    'Crash site':['Downed craft','Impact scar','Ion smoke','Hull sparks','Emergency beacon','Crash debris'],
     'Deep ocean':['Abyssal tendrils','Bioluminescent shoal','Hydrothermal plume'],
     'Time rupture':['Clock echoes','Temporal fractures','Residual silhouettes'],
     'Living signal':['Spore bloom','Mycelium web','Cell division'],
@@ -36,6 +37,16 @@
   try{restore(JSON.parse(localStorage.getItem('aftertime-field-phenomena')||'null'));}catch(_){}
   function save(){try{localStorage.setItem('aftertime-field-phenomena',JSON.stringify(snapshot()));}catch(_){}}
   const TAU=Math.PI*2;
+  let smokeSprites;
+  function smokeTextures(){
+    if(smokeSprites)return smokeSprites;
+    smokeSprites=['104,119,128','121,150,155'].map(rgb=>{
+      const c=document.createElement('canvas');c.width=c.height=64;
+      const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,31);
+      r.addColorStop(0,'rgba('+rgb+',1)');r.addColorStop(1,'rgba('+rgb+',0)');
+      g.fillStyle=r;g.fillRect(0,0,64,64);return c;
+    });return smokeSprites;
+  }
   function shape(c,pts,fill,ink){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=ink;c.lineWidth=1.5;c.stroke();}
   function oval(c,x,y,a,b,fill,ink){c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);c.fillStyle=fill;c.fill();if(ink){c.strokeStyle=ink;c.lineWidth=1.4;c.stroke();}}
   function saucer(c,p,comic){
@@ -89,6 +100,51 @@
     // Each event uses the scene palette and the shared animation clock.
     const line=(pts,color,width=1.5)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();};
     const ring=(x,y,rx,ry,color)=>{ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,TAU);ctx.stroke();};
+    // A damaged craft uses a single geometric design and a bounded
+    // particle budget. All lighting stays in the visual canvas.
+    const wreckX=480,wreckY=430;
+    if(enabled['Impact scar']){
+      const pts=[];for(let i=0;i<42;i++){const a=i*TAU/42,r=.78+rnd(i+1200)*.28;pts.push([wreckX+Math.cos(a)*236*r,wreckY+20+Math.sin(a)*40*r]);}
+      const scorch=ctx.createRadialGradient(wreckX,wreckY+18,4,wreckX,wreckY+18,205);
+      scorch.addColorStop(0,'#15151ae0');scorch.addColorStop(.7,'#302522a0');scorch.addColorStop(1,'#50433b30');
+      shape(ctx,pts,scorch,'#332b28aa');
+      for(let i=0;i<17;i++){const x=250+rnd(i+1260)*450,y=wreckY+12+rnd(i+1280)*42;
+        line([[x,y],[x+9,y+2],[x+18+rnd(i+1290)*14,y+3]],'#29221f99',1.4);}
+    }
+    if(enabled['Downed craft']){
+      ctx.save();ctx.translate(wreckX,wreckY-18);ctx.rotate(-.13);
+      const metal=ctx.createLinearGradient(0,-38,0,28);
+      metal.addColorStop(0,'#a5b0b1');metal.addColorStop(.23,'#687579');metal.addColorStop(.46,'#38444b');metal.addColorStop(.52,'#77848a');metal.addColorStop(1,'#202a30');
+      shape(ctx,[[-153,1],[-115,-14],[-72,-25],[18,-30],[79,-18],[113,-12],[139,4],[118,14],[47,23],[-79,20],[-132,12]],metal,'#20282c');
+      const dome=ctx.createLinearGradient(-25,-48,20,-12);
+      dome.addColorStop(0,'#b8d1d3');dome.addColorStop(.28,'#637b86');dome.addColorStop(1,'#293943');
+      ctx.beginPath();ctx.moveTo(-65,-18);ctx.bezierCurveTo(-46,-55,3,-53,29,-23);ctx.lineTo(10,-19);ctx.lineTo(-15,-24);ctx.closePath();ctx.fillStyle=dome;ctx.fill();
+      ctx.strokeStyle='#b0c5c4';ctx.lineWidth=1.4;ctx.stroke();
+      shape(ctx,[[23,-28],[42,-32],[51,-18],[72,-22],[88,-9],[61,-13],[45,-6]],'#24282b','#9c7f6c');
+      for(let i=0;i<10;i++){const x=-122+i*24;line([[x,-7],[x+9,-2],[x+14,7]],'#273237',1.2);}
+      for(let i=0;i<8;i++){const x=-100+i*24;oval(ctx,x,10+Math.sin(i*.5)*3,5,2,i===5?'#ffb760':'#38464d');}
+      line([[38,-18],[28,-10],[40,-3],[27,5],[35,13]],'#e99a55',2.2);
+      line([[-142,2],[-74,5],[-12,3],[16,5]],'#b5c0be',1.2);
+      if(comic)for(let i=0;i<15;i++)line([[-118+i*13,5],[-113+i*13,11]],'#17202799',.7);
+      ctx.restore();
+    }
+    if(enabled['Ion smoke']){
+      ctx.save();
+      for(let i=0;i<34;i++){
+        const f=wrap(t*.075+i/34,1),x=wreckX+36+f*95+Math.sin(f*8+i*.21)*f*22,y=wreckY-28-f*175;
+        const r=5+f*26;
+        ctx.globalAlpha=(1-f)*.28;ctx.drawImage(smokeTextures()[i%3?0:1],x-r,y-r,2*r,2*r);
+      }ctx.restore();
+    }
+    if(enabled['Hull sparks'])for(let i=0;i<36;i++){
+      const f=wrap(t*(.45+rnd(i+1340)*.5)+rnd(i+1380),1),a=rnd(i+1420)*TAU;
+      const x=wreckX+33+Math.cos(a)*f*(12+rnd(i+1460)*38),y=wreckY-26+Math.sin(a)*f*24+f*f*20;
+      line([[x,y],[x-Math.cos(a)*4*(1-f),y-Math.sin(a)*4*(1-f)]],i%3?'#ffb65b':'#d6f9ff',1.4);
+    }
+    if(enabled['Emergency beacon']){
+      const x=wreckX-31,y=wreckY-48,f=(Math.sin(t*4)+1)/2;
+      glow(x,y,8+f*12);oval(ctx,x,y,2.7,2.7,f>.3?'#ffe0a0':'#895436');
+    }
     if(enabled['Abyssal tendrils'])for(let i=0;i<9;i++){
       const x=70+i*103;ctx.strokeStyle=p[3]+'cc';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,540);
       ctx.bezierCurveTo(x-32,460,x+45*Math.sin(t*.5+i),365,x+22*Math.cos(t+i),320+rnd(i+201)*80);ctx.stroke();
@@ -185,7 +241,7 @@
     theme.onchange=()=>{const list=themes[theme.value];if(!list)return;
       for(const k of Object.keys(enabled))enabled[k]=list.includes(k);sync();save();apply();};
     themeLabel.append(theme);box.prepend(themeLabel);sync();
-    const preset=document.createElement('button');preset.type='button';preset.textContent='CRASH SITE SCENE';preset.onclick=()=>{for(const k of Object.keys(enabled))enabled[k]=['Flying saucers','Comets','Crash debris','Beacon pulses','Atmospheric rifts'].includes(k);style='PULP COMIC';save();select.value=style;box.querySelectorAll('input[type=checkbox]').forEach((el,i)=>el.checked=enabled[Object.values(groups).flat()[i]]);apply();};box.append(preset);
+    const preset=document.createElement('button');preset.type='button';preset.textContent='CRASH SITE SCENE';preset.onclick=()=>{for(const k of Object.keys(enabled))enabled[k]=themes['Crash site'].includes(k);style='PULP COMIC';save();select.value=style;box.querySelectorAll('input[type=checkbox]').forEach((el,i)=>el.checked=enabled[Object.values(groups).flat()[i]]);apply();};box.append(preset);
   }
   window.aftertimeAnomalies={draw,mount,snapshot,restore,themes};
 })();

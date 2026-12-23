@@ -5,13 +5,13 @@
   const styles=atlas.engines.flatMap(g=>g[1]);
   const elements=['mountains','city','aliens','vegetation','water','clouds','rings','particles','structures','roads','crystals','portals','fauna','vehicles','satellites','glyphs'];
   const artStyles=['Natural pigment','Pulp ink','Cinematic matte','Thermal plate','Copper engraving','Blueprint','Watercolor wash','Silver gelatin','Retro print','Infrared survey','Graphite study','Holographic foil',...(window.aftertimeCinematic?.movements||[])];
-  const config={accentSpread:.75,art:'Natural pigment',biome:'xenobiome',style:'PIGMENT',weather:'Ground Mist',weather2:'Clear sky',density:.55,strength:.6,wind:.5,keep:false,
+  const config={quality:'standard',accentSpread:.75,art:'Natural pigment',biome:'xenobiome',style:'PIGMENT',weather:'Ground Mist',weather2:'Clear sky',density:.55,strength:.6,wind:.5,keep:false,
     elements:Object.fromEntries(elements.map((n,i)=>[n,[0,2,3,5,6,7].includes(i)]))};
   let refreshWorld=()=>{},syncControls=()=>{};
   function snapshot(){return JSON.parse(JSON.stringify(config));}
   function restore(data){
     if(!data||typeof data!=='object')return;
-    const allowed={biome:atlas.biomes.map(x=>x.id),style:styles,art:artStyles,
+    const allowed={quality:['standard','high','ultra'],biome:atlas.biomes.map(x=>x.id),style:styles,art:artStyles,
       weather:window.aftertimeWeather.presets.map(x=>x.name),weather2:window.aftertimeWeather.presets.map(x=>x.name)};
     for(const [k,choices] of Object.entries(allowed))if(choices.includes(data[k]))config[k]=data[k];
     for(const k of ['density','strength','wind','accentSpread'])if(Number.isFinite(data[k]))config[k]=Math.max(0,Math.min(1,data[k]));
@@ -28,7 +28,7 @@
   function make(seed){
     const w=960,h=540,out=canvas(w*2,h*2),c=out.getContext('2d'),r=rng((Number(seed)||1)^atlas.hash(config.biome)),p=biomes[config.biome].map((v,i)=>i<5?v:blendAccent(v,biomes[config.biome][2],config.accentSpread)),e=config.elements,d=.25+config.density*1.5;
     if(window.aftertimeCinematic?.state.enabled){
-      const base=window.aftertimeCinematic.render(p,Number(seed)||1,atlas.biomes.find(b=>b.id===config.biome)?.family);
+      const base=window.aftertimeCinematic.render(p,Number(seed)||1,atlas.biomes.find(b=>b.id===config.biome)?.family,config.quality);
       if(styles.indexOf(config.style)>=8)return base;
       return stylize(base,config.style,r);
     }
@@ -144,7 +144,7 @@
     c.putImageData(im,0,0);return out;
   }
   function draw(c,w,h,options){
-    const key=JSON.stringify([Number(options.seed)||1,config.biome,config.style,config.art,config.accentSpread,config.density,config.elements,window.aftertimeCinematic?.state.revision]);
+    const key=JSON.stringify([Number(options.seed)||1,config.biome,config.style,config.art,config.accentSpread,config.density,config.quality,config.elements,window.aftertimeCinematic?.state.revision]);
     let base=bases.get(key);if(!base){base=make(options.seed);if(bases.size>=4)bases.delete(bases.keys().next().value);bases.set(key,base);}
     let image=base;
     if(styles.indexOf(config.style)>=8){
@@ -208,6 +208,8 @@
       s.value=value;s.onchange=()=>{change(s.value);apply();};l.append(s);root.append(l);return s;
     }
     const families=[...new Set(atlas.biomes.map(b=>b.family))];
+    const quality=select('TERRAIN QUALITY',[['Render resolution',[['standard','Standard · 960 × 540'],['high','High · 1920 × 1080'],['ultra','Ultra · 3840 × 2160']]]],config.quality,v=>config.quality=v);
+    const qualityNote=document.createElement('small');qualityNote.textContent='Cinematic terrain detail. High and Ultra take longer to generate and use more memory. Geographic imagery is available separately in Travel / Global 3D Map.';root.append(qualityNote);
     const biome=select('BIOME',families.map(f=>[f,atlas.biomes.filter(b=>b.family===f).map(b=>[b.id,b.name])]),config.biome,v=>{config.biome=v;if(!config.keep){biomeElements(v);refreshElements();}});
     const art=select('ART DIRECTION',[['Scene treatments',artStyles.map(x=>[x,x])]],config.art,v=>config.art=v);
     const style=select('SYNTHESIS',atlas.engines.map(([g,items])=>[g,items.map(x=>[x,x])]),config.style,v=>config.style=v);
@@ -225,7 +227,7 @@
     function refreshElements(){group.querySelectorAll('input').forEach((el,i)=>el.checked=config.elements[elements[i]]);}
     const keep=document.createElement('input');keep.type='checkbox';const kl=document.createElement('label');kl.append(keep,document.createTextNode('Keep elements when changing biome'));root.append(kl);keep.onchange=()=>config.keep=keep.checked;
     const button=document.createElement('button');button.type='button';button.className='shell-clear';button.textContent='RANDOMIZE WORLD';root.append(button);
-    syncControls=()=>{biome.value=config.biome;style.value=config.style;art.value=config.art;weather.value=config.weather;weather2.value=config.weather2;
+    syncControls=()=>{quality.value=config.quality;biome.value=config.biome;style.value=config.style;art.value=config.art;weather.value=config.weather;weather2.value=config.weather2;
       for(const key of Object.keys(sliders))sliders[key].value=config[key];
       refreshElements();keep.checked=config.keep;};
     button.onclick=refreshWorld=()=>{const pick=a=>a[Math.floor(Math.random()*a.length)];config.biome=pick(atlas.biomes).id;config.style=pick(styles);config.art=pick(artStyles);config.weather=pick(wp).name;config.weather2=pick(wp).name;
