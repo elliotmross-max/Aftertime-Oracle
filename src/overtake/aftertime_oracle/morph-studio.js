@@ -32,6 +32,16 @@
     const pad=surface(root,'INSTRUMENT MORPH','Eight snapshots of the selected track. Drag to blend; tap a corner to recall. Notes and sequences stay intact.',(x,y)=>send(x,y));
     pad.box.querySelector('.morph-pad').addEventListener('pointerup',()=>{if(tail)send(...tail,true);});
     const rows=el('div',null,'morph-slots'),status=el('p','Select a track to edit its bank.','source-note');root.append(rows,status);
+    const mix=el('section',null,'morph-panel');mix.append(el('h3','EIGHT SNAPSHOT MIX'),
+      el('p','Adjust each loaded snapshot independently. Moving the XY pad returns to spatial blending.'));
+    const faders=el('div',null,'morph-tools'),levels=[];
+    for(let i=0;i<8;i++){
+      const label=el('label','SLOT '+(i+1)),input=el('input');input.type='range';input.min=0;input.max=1;input.step=.01;
+      input.setAttribute('aria-label','Morph snapshot '+(i+1)+' weight');
+      input.oninput=()=>api.send('morph_weight_'+i,input.value);
+      label.append(input);faders.append(label);levels.push(input);
+    }
+    mix.append(faders);root.append(mix);
     let current=-1,kind=-1;
     function rebuild(){
       current=api.track();kind=api.mode();rows.replaceChildren();
@@ -53,8 +63,11 @@
     rebuild();let lastStatus='';
     setInterval(()=>{
       if(current!==api.track()||kind!==api.mode()){rebuild();lastStatus='';}
-      const s=api.status();if(!s||s===lastStatus)return;lastStatus=s;
+      const s=api.status(),weightStatus=String(api.weights?.()||'');if(!s||s+'|'+weightStatus===lastStatus)return;lastStatus=s+'|'+weightStatus;
       const [mask,x,y]=s.split(',').map(Number);
+      const weights=weightStatus.split(',').map(Number);
+      levels.forEach((input,i)=>{input.disabled=!(mask&(1<<i));
+        if(weights.length===9&&document.activeElement!==input)input.value=String(weights[i+1]);});
       rows.querySelectorAll('.morph-slot').forEach((r,i)=>r.classList.toggle('filled',!!(mask&(1<<i))));
       status.textContent='Track '+(current+1)+' · '+(kind?'Drum kit':'Synth')+' · '+Array.from({length:8},(_,i)=>!!(mask&(1<<i))).filter(Boolean).length+'/8 snapshots';
       if(Number.isFinite(x)&&Number.isFinite(y))pad.position(x,y);
@@ -64,10 +77,15 @@
   function mountVisual(root,adapter){
     if(!root)return;
     const storage='aftertime-visual-morph-v1';let slots=Array(8).fill(null),dominant=-1,active=false,x=.5,y=.5,mixed={};
+    let levels=Array(8).fill(0);const faders=[];
     try{const data=JSON.parse(localStorage.getItem(storage)||'null');if(Array.isArray(data)&&data.length===8)slots=data;}catch(_){}
     const save=()=>{try{localStorage.setItem(storage,JSON.stringify(slots));}catch(_){}};
-    function set(a,b){
-      x=a;y=b;const w=weights(x,y,i=>!!slots[i]);if(!w.some(Boolean))return;
+    function set(a,b,manual=false){
+      x=a;y=b;
+      if(!manual)levels=weights(x,y,i=>!!slots[i]);
+      const raw=levels.map((v,i)=>slots[i]?v:0),sum=raw.reduce((a,b)=>a+b,0);
+      if(!sum)return;const w=raw.map(v=>v/sum);
+      faders.forEach((f,i)=>{f.disabled=!slots[i];if(document.activeElement!==f)f.value=String(levels[i]);});
       active=true;let best=w.indexOf(Math.max(...w));
       if(best!==dominant){
         if(adapter.canvas){const c=document.createElement('canvas');c.width=adapter.canvas.width;c.height=adapter.canvas.height;
@@ -86,11 +104,19 @@
     }
     function stop(){active=false;dominant=-1;transition=null;window.aftertimePalettes?.setMorphPalette(null);}
     const pad=surface(root,'STARGATE MORPH','Capture up to eight visual scenes. Drag to blend parameters and colors. The nearest scene supplies the world and media.',set);
+    const mix=el('section',null,'morph-panel'),controls=el('div',null,'morph-tools');
+    mix.append(el('h3','SCENE MIX'),el('p','Blend the eight captured scenes independently.'));
+    for(let i=0;i<8;i++){const label=el('label','SCENE '+(i+1)),f=el('input');f.type='range';f.min=0;f.max=1;f.step=.01;f.disabled=!slots[i];
+      f.setAttribute('aria-label','Visual scene '+(i+1)+' weight');f.oninput=()=>{
+        if(!active)levels=weights(x,y,j=>!!slots[j]);
+        levels[i]=Number(f.value);set(x,y,true);
+      };label.append(f);controls.append(label);faders.push(f);}
+    mix.append(controls);root.append(mix);
     const rows=el('div',null,'morph-slots');root.append(rows,button('RELEASE MORPH',stop),
       el('p','Imported media stays available for this browser session. Capture again after reopening to reconnect media.','source-note'));
     function refresh(){rows.replaceChildren();for(let i=0;i<8;i++){
       const row=el('div',null,'morph-slot');row.classList.toggle('filled',!!slots[i]);row.append(el('span','SCENE '+(i+1),'morph-slot-label'),
-        button('CAPTURE SCENE',()=>{slots[i]=clone(adapter.capture());save();refresh();}),
+        button('CAPTURE SCENE',()=>{slots[i]=clone(adapter.capture());faders[i].disabled=false;save();refresh();}),
         button('RECALL',()=>{if(slots[i])pad.move(...points[i]);}));
       rows.append(row);
     }}refresh();

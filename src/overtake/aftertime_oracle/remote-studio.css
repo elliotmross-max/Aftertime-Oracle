@@ -476,3 +476,10 @@ body.expanded-preview .studio .preview-dock .canvas-wrap{width:100%!important;he
 .deck-fx [data-controls],.deck-fx [data-shared]{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
 .deck-fx label{display:grid;gap:5px;padding:8px;border:1px solid #354e42}
 .deck-fx input{width:100%;accent-color:#80d3ad}.deck-fx output{color:#9bd5ae}
+
+.preset-browser-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;border:1px solid var(--line);width:100%;min-width:0}
+.preset-browser-panel[hidden]{display:none}
+.preset-browser-panel>strong,.preset-browser-panel>input,.preset-browser-list{grid-column:1/-1}
+.preset-browser-list{max-height:220px;overflow:auto;display:grid;gap:3px;align-content:start}
+.preset-browser-list button{text-align:left}
+.preset-browser-list button[aria-selected="true"]{outline:1px solid var(--accent,#69d9d0);color:var(--accent,#69d9d0)}

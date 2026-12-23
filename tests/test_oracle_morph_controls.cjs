@@ -15,4 +15,18 @@ cc(ctx.MoveShift);cc(ctx.MoveKnob1,8);cc(ctx.MoveKnob1+1,12);cc(ctx.MoveShift,0)
 assert(calls.some(x=>x[1]==='overtake_dsp:morph_xy'&&x[2].startsWith('0.5630,')));
 assert(calls.some(x=>x[1]==='overtake_dsp:morph_xy'&&x[2].endsWith('0.5945')));
 assert.equal(vm.runInContext('shiftHeld',ctx),false);
+calls.length=0;
+cc(ctx.MoveRow1);cc(ctx.MoveRow1,0);cc(ctx.MoveRow1);cc(ctx.MoveRow1,0);
+assert.equal(vm.runInContext('page',ctx),12);
+assert(calls.some(x=>x[1]==='overtake_dsp:browser_request'));
+cc(ctx.MoveMainKnob,1);
+assert(!calls.some(x=>x[1]==='overtake_dsp:preview_key'||x[1]==='overtake_dsp:synth_preset'));
+ctx.onMidiMessageInternal([0x90,ctx.MovePads[0],100]);
+assert(calls.some(x=>x[1]==='overtake_dsp:preview_key'));
+ctx.onMidiMessageInternal([0x80,ctx.MovePads[0],0]);
+assert(calls.some(x=>x[1]==='overtake_dsp:preview_key_off'));
+cc(ctx.MoveMainButton);
+assert(calls.some(x=>x[1]==='overtake_dsp:synth_preset'));
+vm.runInContext('selectPage(46)',ctx);cc(ctx.MoveKnob1,1);
+assert(calls.some(x=>x[1]==='overtake_dsp:morph_weight_0'));
 console.log('Shift shortcuts and morph axes passed');

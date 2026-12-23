@@ -18,7 +18,7 @@ const GLOBAL_FX_NAMES=["OFF", "RIPPLE", "RGB SPLIT", "MIRROR", "TRAILS", "BLOOM"
 const SHIFT_PAGES=[22,-1,-1,-1,31,-1,-1,-1,21,-1,-1,-1,-1,-1,-1,-1];
 const SHIFT_AVAILABLE=new Set([0,4,5,7,8,9,11]);
 let fullVelocity=false, drumPitches=true, drumPitchOctave=0;
-const PAGE_NAMES=['PLAY','SEQ','OSC / AMP','MOD / TONE','VISUAL','SCOPE','DRUMS','AUDIO FX','LFO','TRACK','OSC 2 / FILTER','GLOBAL FX','PATCHES','SEQ SET','MASTER ECHO','SPACE','WAVE TABLE','RACK','DRUM KIT','DRUM BANK','DRUM SOUND B','KEY LAYOUT','PROJECT','SPECTRAL','MIXER','OSCILLATORS','FILTER','AMPLITUDE','MODULATION','SETTINGS','EXIT TO MOVE','GLOBAL SETTINGS','SOUND BROWSER','TRACK INSERTS','MASTER FILTER','MOD ROUTES','RACK LFO','RACK ENV','DRUM BUS','DRUM WAVES','DRUM FOLD','ORACLE RETURN','RETURN COLOR','TRACK SENDS','FADE TO GREY','CLEAR AUTOMATION','MORPH'];
+const PAGE_NAMES=['PLAY','SEQ','OSC / AMP','MOD / TONE','VISUAL','SCOPE','DRUMS','AUDIO FX','LFO','TRACK','OSC 2 / FILTER','GLOBAL FX','PATCHES','SEQ SET','MASTER ECHO','SPACE','WAVE TABLE','RACK','DRUM KIT','DRUM BANK','DRUM SOUND B','KEY LAYOUT','PROJECT','SPECTRAL','MIXER','OSCILLATORS','FILTER','AMPLITUDE','MODULATION','SETTINGS','EXIT TO MOVE','GLOBAL SETTINGS','SOUND BROWSER','TRACK INSERTS','MASTER FILTER','MOD ROUTES','RACK LFO','RACK ENV','DRUM BUS','DRUM WAVES','DRUM FOLD','ORACLE RETURN','RETURN COLOR','TRACK SENDS','FADE TO GREY','CLEAR AUTOMATION','MORPH','MORPH MIX'];
 const LOCKABLE_PARAMS=['spectral_mix','spectral_x','spectral_y','spectral_motion','spectral_rate','level','attack','decay','sustain','release','cutoff','resonance','waveform','vibrato','fifth','intensity','warp','blend','trail','motion','echo','hue','brightness','sub','drive','fm_depth','fm_ratio','pulse_width','noise','fx_delay','fx_feedback','fx_space','fx_mix','fx_crush','synth_send','drum_send','osc2_shape','osc2_interval','osc2_mix','osc2_width','filter_env','filter_decay','velocity','spread','vfx_mode','vfx_amount','vfx_rate','vfx_scale','vfx_feedback','vfx_react','vfx_mix','vfx_phase','table_mix','table_x','table_y','orbit_depth','orbit_rate','orbit_shape'];
 const PARAM_BANKS=[
   ['level','attack','decay','sustain','release','cutoff','resonance','vibrato'],
@@ -119,6 +119,8 @@ const uiSettings={startup:true,stepLights:true,padLights:true,hints:true};
 Object.assign(values,{drum_wave1:255,drum_wave2:255,drum_scan:255,drum_fx_0:.65,drum_fx_1:.55,drum_fx_2:.25,drum_fx_3:.35,drum_fx_4:.65});
 let automationScope=0,automationConfirm=false,morphX=.5,morphY=.5,morphSlot=0,morphAction=0;
 let morphShiftUntil=0,morphMask=0,morphShiftTrack=-1;
+let morphMix=Array(8).fill(0),lastTrackClick=-1,lastTrackTime=0,browserFromTrack=false;
+const previewPads=new Map();
 let bootUntil=0,exitPending=0,exitFailed=false,shiftUsed=false,globalReturn=0;
 let clickOn=false,clickLevel=.5, soundGroup=0,soundIndex=0,insertSlot=0;
 function requestExit(save=true){
@@ -201,7 +203,7 @@ function drawStartup(){
 }
 const SECTION_NAMES=['TRACKS','MIXER','PATCHES','SOUND','SEQUENCER','VISUALS','EFFECTS','SYSTEM'];
 function sections(){return [
-  [],[24],[12],trackMode?[6,32,20,39,40,18,19,38,45]:[25,26,27,28,23,16,45],
+  [],[24],[12],trackMode?[6,32,20,39,40,18,19,38,45,46]:[25,26,27,28,23,16,45,46],
   [0,1,13],[4,11],[40,41,42,43,34,35,36,37,33,38,7,14,15],[21,22,29,30,31,44]
 ];}
 function openSection(){
@@ -332,6 +334,11 @@ function knobScreen(keys){
  }
 }
 function browseSelectedSound(){}
+function highlightPatch(index){
+  patchIndex=(index+patchList().length)%patchList().length;
+  previewPads.clear();setValue('preview_stop',1);setValue('browser_cursor',patchIndex);
+  dirty=true;ledDirty=true;
+}
 function browseSound(d,group=false){
   if(group){soundGroup=(soundGroup+Math.sign(d)+5)%5;soundIndex=0;}
   else soundIndex=(soundIndex+Math.sign(d)+8)%8;
@@ -400,10 +407,16 @@ function applyKeyMode(mode){
  dirty=true;ledDirty=true;ledIndex=0;
 }
 function setKeyOctave(n){octaveOffset=Math.max(-2,Math.min(2,n));setValue('key_octave',octaveOffset);}
-function selectPage(index){page=(index+PAGE_NAMES.length)%PAGE_NAMES.length;
-  if(page===45&&typeof shadow_get_param==='function'){
+function selectPage(index){const previous=page;page=(index+PAGE_NAMES.length)%PAGE_NAMES.length;
+  if(previous===12&&page!==12&&browserFromTrack){browserFromTrack=false;setValue('browser_close',1);}
+  if(page!==12&&previewPads.size){setValue('preview_stop',1);previewPads.clear();}
+  if((page===45||page===46)&&typeof shadow_get_param==='function'){
     try{const v=String(shadow_get_param(0,'overtake_dsp:morph_status')||'').split(',').map(Number);
       if(v.length===3&&v.every(Number.isFinite)){morphMask=v[0];morphX=v[1];morphY=v[2];}}catch(_){}
+  }
+  if(page===46&&typeof shadow_get_param==='function'){
+    try{const a=String(shadow_get_param(0,'overtake_dsp:morph_weights')||'').split(',').map(Number);
+      if(a.length===9&&a.every(Number.isFinite))morphMix=a.slice(1);}catch(_){}
   }
   if(page===32){const b=globalThis.aftertimeDrumBrowser;const model=voiceSettings[selectedDrum][0];soundGroup=b.category(model,Number(values.pad_variants?.[selectedDrum]||0));soundIndex=b.nearest(soundGroup,model);}
 
@@ -422,8 +435,8 @@ function publishPulse(pad) {
 }
 
 function menuPages(){
-  return trackMode?[24,0,12,6,32,20,39,18,19,40,45,41,42,43,33,7,8,9,1,13,4,11,14,15,5,21,22,29,30]:
-    [24,0,12,25,26,27,28,23,16,45,40,41,42,43,33,7,8,9,1,13,4,11,14,15,5,21,22,29,30];
+  return trackMode?[24,0,12,6,32,20,39,18,19,40,45,46,41,42,43,33,7,8,9,1,13,4,11,14,15,5,21,22,29,30]:
+    [24,0,12,25,26,27,28,23,16,45,46,40,41,42,43,33,7,8,9,1,13,4,11,14,15,5,21,22,29,30];
 }
 function adjacentPage(direction){
   const pages=menuPages(),i=pages.indexOf(page);
@@ -473,6 +486,14 @@ function draw() {
     print(2,18,'X '+Math.round(morphX*100)+' Y '+Math.round(morphY*100),1);
     print(2,34,'K1 X K2 Y K3 SLOT',1);
     print(2,50,['CLICK: CAPTURE','CLICK: RECALL','CLICK: FACTORY'][morphAction]+' '+(morphSlot+1),1);return;
+  }
+  if(page===46&&!shiftHeld){
+    print(2,2,'MORPH / 8 SNAPSHOTS',1);
+    for(let i=0;i<8;i++){
+      const x=3+(i%4)*31,y=20+Math.floor(i/4)*23;
+      print(x,y,(i+1)+':'+Math.round(morphMix[i]*100),1);
+      for(let dx=0;dx<25;dx++)if(dx<Math.round(morphMix[i]*25))set_pixel(x+dx,y+12,1);
+    }return;
   }
   if(page===44&&!shiftHeld){
     print(2,2,'CLEAR AUTOMATION',1);
@@ -581,7 +602,7 @@ function draw() {
   }
   else if(page===1&&trackMode){print(2,18,values.seq_running?'DRUM SEQ / RUN':'DRUM SEQ / STOP',1);print(2,34,`STEP ${selectedStep+1} / ${'PAD '+String(selectedDrum+1).padStart(2,'0')}`,1);print(2,50,recordLocks?'NOTE + LOCK REC ON':'PAD VOICE / STEP ON',1);}
   else if(page===1){print(2,18,values.seq_running?'SYNTH LANE / RUN':'SYNTH LANE / STOP',1);print(2,34,`STEP ${String(selectedStep+1).padStart(2,'0')} / ${(stepNotes[selectedStep].map(noteName).join('+')||'EMPTY')}`,1);print(2,50,recordLocks?'NOTE + LOCK REC ON':(pendingNotes.length?'NOTES READY / PRESS STEP':'PAD THEN STEP / HOLD STEP + PAD'),1);}
-  else if(page===12){const list=patchList();print(2,18,String(patchIndex+1).padStart(2,'0')+'/'+list.length+' '+list[patchIndex][0],1);print(2,34,('K3 '+patchGroup(patchIndex)).slice(0,24),1);if(uiSettings.hints)print(2,50,'TURN LOAD / CLICK DONE',1);}
+  else if(page===12){const list=patchList();print(2,18,String(patchIndex+1).padStart(2,'0')+'/'+list.length+' '+list[patchIndex][0],1);print(2,34,'PADS AUDITION / JOG',1);if(uiSettings.hints)print(2,50,'CLICK TO LOAD',1);}
   else if(page===13){print(2,18,'STEP '+(selectedStep+1)+' / '+(trackMode?'DRUM':'SYNTH'),1);print(2,34,'LEN '+(values[trackMode?'drum_length':'seq_length']||16)+' / REC '+(recordLocks?'ON':'OFF'),1);print(2,50,'STEPS = LEN / K1 LEN',1);}
   else if(page===11&&frame<knobUntil){knobScreen(PARAM_BANKS[11]);}
   else if(page===11){print(2,18,'FX / '+GLOBAL_FX_NAMES[Math.round(Number(values.vfx_mode||0)*23)],1);print(2,34,'STEPS 1-16 / MODES',1);print(2,50,'KNOBS 1-8 / MASTER FX',1);}
@@ -691,6 +712,9 @@ function pullRemoteState() {
     const raw = shadow_get_param(0, 'overtake_dsp:state');
     if (!raw) return;
     const next = JSON.parse(raw);
+    if(browserFromTrack&&page===12&&next.browser_open!==undefined&&!Number(next.browser_open)){
+      browserFromTrack=false;selectPage(0);
+    }
     if(typeof next.master_routes==='string')next.master_routes.split('|').forEach((x,i)=>{if(i<16)hwRoutes[i]=x.split(',').map(Number);});
     if(typeof next.master_sources==='string')next.master_sources.split('|').forEach((x,i)=>{if(i<6)hwSources[i]=x.split(',').map(Number);});
     let changed = false;
@@ -814,6 +838,7 @@ globalThis.onMidiMessageInternal = function (data) {
     dirty=true;return;
   }
   if(status===0xb0&&id===MoveMainButton&&velocity>0){
+    if(page===46&&!menuOpen){selectPage(45);return;}
     if(page===45&&!menuOpen){
       if(morphAction===0)setValue('morph_capture',morphSlot);
       else if(morphAction===1){morphX=morphSlot%4/3;morphY=Math.floor(morphSlot/4);setValue('morph_xy',morphX+','+morphY);}
@@ -850,7 +875,7 @@ globalThis.onMidiMessageInternal = function (data) {
     }else if(page===32){browseSound(d);}
     else if(page===21){keyRoot=(keyRoot+Math.sign(d)+12)%12;setValue('key_root',keyRoot);}
     else if(page===44){automationScope=(automationScope+Math.sign(d)+4)%4;automationConfirm=false;dirty=true;}
-    else if(page===12){patchIndex=(patchIndex+Math.sign(d)+patchList().length)%patchList().length;auditionPatch();dirty=true;ledDirty=true;}
+    else if(page===12){highlightPatch(patchIndex+Math.sign(d));}
     else adjacentPage(d);
     return;
   }
@@ -864,7 +889,12 @@ globalThis.onMidiMessageInternal = function (data) {
     }else if(heldTrack===slot){
       heldTrack=-1;
       if(typeof shadow_set_overtake_suppress_master_volume==='function')shadow_set_overtake_suppress_master_volume(0);
-      if(!trackAdjusted&&!menuOpen)openTrack(slot);
+      if(!trackAdjusted&&!menuOpen){
+        const now=Date.now(),double=lastTrackClick===slot&&now-lastTrackTime<350;
+        openTrack(slot);
+        if(double&&!shiftHeld){selectPage(12);browserFromTrack=true;highlightPatch(patchIndex);setValue('browser_request',1);lastTrackClick=-1;lastTrackTime=0;}
+        else{lastTrackClick=slot;lastTrackTime=now;}
+      }else lastTrackClick=-1;
     }
     return;
   }
@@ -954,6 +984,15 @@ globalThis.onMidiMessageInternal = function (data) {
     }
     return;
   }
+  if(page===12&&MovePads.includes(id)){
+    if(status===0x90&&velocity>0){
+      const index=MovePads.indexOf(id),note=trackMode?(index%4)*4+Math.floor(index/8):padNote(index);
+      if(note>=0&&note<=127){previewPads.set(id,note);setValue('preview_key',[trackMode,patchIndex,note,fullVelocity?1:velocity/127].join(','));}
+    }else if(status===0x80||(status===0x90&&velocity===0)){
+      const note=previewPads.get(id);if(note!==undefined){if(!trackMode)setValue('preview_key_off',note);previewPads.delete(id);}
+    }
+    return;
+  }
   if (status === 0x90 && velocity > 0 && MovePads.includes(id)) {
     if(deleteHeld){
       deleteUsed=true;const index=MovePads.indexOf(id);
@@ -1029,6 +1068,12 @@ globalThis.onMidiMessageInternal = function (data) {
       if(knob===1){clickLevel=clamp01(clickLevel+d/(shiftHeld?1024:127));setValue('click_level',clickLevel);}
       dirty=true;return;
     }
+    if(page===46){
+      const d=decodeDelta(velocity);if(!d)return;
+      if(!morphMask||!(morphMask&(1<<knob))){notice('LOAD MORPH SLOT');return;}
+      morphMix[knob]=clamp01(morphMix[knob]+d/127);
+      setValue('morph_weight_'+knob,morphMix[knob]);dirty=true;return;
+    }
     if(page===45){
       const d=decodeDelta(velocity);if(!d)return;
       if(knob<2){if(knob===0)morphX=clamp01(morphX+d/(shiftHeld?1024:127));else morphY=clamp01(morphY+d/(shiftHeld?1024:127));
@@ -1065,9 +1110,8 @@ globalThis.onMidiMessageInternal = function (data) {
       return;
     }
     if(page===12){const d=decodeDelta(velocity);if(!d)return;
-      if(knob===1){setValue('track_mode',trackMode?0:1);trackMode=trackMode?0:1;patchIndex=0;}
-      else if(knob===2)nextPatchGroup(d);
-      else {patchIndex=(patchIndex+Math.sign(d)+patchList().length)%patchList().length;auditionPatch();}
+      if(knob===2){nextPatchGroup(d);highlightPatch(patchIndex);}
+      else highlightPatch(patchIndex+Math.sign(d));
       dirty=true;ledDirty=true;return;}
     if(page===1){
       const d=decodeDelta(velocity);if(!d)return;

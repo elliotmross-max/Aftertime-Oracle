@@ -1440,6 +1440,9 @@ typedef struct {
     unsigned char fold_mask[RACK_TRACKS][SEQ_STEPS][DRUM_PADS];
     struct { oracle_return_cfg_t returns[2]; float sends[RACK_TRACKS][2]; float color[2][3]; oracle_grey_cfg_t grey; } oracle_fx;
     morph_bank_t morph[RACK_TRACKS];
+    /* Preserve the trailing alignment of the version 10 project structure. */
+    _Alignas(uint64_t) float morph_mix[RACK_TRACKS][8];
+    unsigned char morph_direct[RACK_TRACKS];
 } project_t;
 #define PROJECT_FIELDS(X) \
  X(scene) X(engine_mode) X(waveform) X(seq_length) X(drum_length) X(drum_focus) \
@@ -1470,7 +1473,7 @@ static void project_apply_track(aftertime_state_t *s,const project_track_t *p){
 static uint32_t project_checksum(const project_t *p){
     const unsigned char *b=(const unsigned char *)&p->focus;
     size_t size=p->version==1?offsetof(project_t,key_settings):
-        p->version==2?offsetof(project_t,spectral):p->version==3?offsetof(project_t,side_routes):p->version==4?offsetof(project_t,master_filter):p->version==5?offsetof(project_t,drum_waves):p->version==6?offsetof(project_t,pad_pitches):p->version==7?offsetof(project_t,drum_fold):p->version==8?offsetof(project_t,oracle_fx):p->version==9?offsetof(project_t,morph):sizeof(*p);
+        p->version==2?offsetof(project_t,spectral):p->version==3?offsetof(project_t,side_routes):p->version==4?offsetof(project_t,master_filter):p->version==5?offsetof(project_t,drum_waves):p->version==6?offsetof(project_t,pad_pitches):p->version==7?offsetof(project_t,drum_fold):p->version==8?offsetof(project_t,oracle_fx):p->version==9?offsetof(project_t,morph):p->version==10?offsetof(project_t,morph_mix):sizeof(*p);
     size_t n=size- offsetof(project_t,focus);
     uint32_t hash=2166136261u;for(size_t i=0;i<n;i++)hash=(hash^b[i])*16777619u;
     return hash;
@@ -1478,6 +1481,8 @@ static uint32_t project_checksum(const project_t *p){
 typedef struct {
     aftertime_state_t *track[RACK_TRACKS];
     morph_bank_t morph[RACK_TRACKS];
+    float morph_mix[RACK_TRACKS][8];unsigned char morph_direct[RACK_TRACKS];
+    unsigned browser_request;int browser_cursor,browser_open,preview_kind,preview_index;
     int focus, running, record_armed, muted[RACK_TRACKS], synth_preset[RACK_TRACKS], kit_preset[RACK_TRACKS];
     side_route_t side_routes[4]; float side_env[4];
     insert_config_t inserts[RACK_TRACKS][INSERT_COUNT]; insert_state_t *insert_state;
@@ -1645,7 +1650,7 @@ static void *project_worker(void *arg){
         }else if(job==2){
             FILE *f=fopen(last,"rb");memset(r->project,0,sizeof(*r->project));
             size_t got=f?fread(r->project,1,sizeof(*r->project),f):0;
-            int ok=(got==sizeof(*r->project)&&r->project->version==10)||(got==offsetof(project_t,morph)&&r->project->version==9)||(got==offsetof(project_t,oracle_fx)&&r->project->version==8)||(got==offsetof(project_t,drum_fold)&&r->project->version==7)||(got==offsetof(project_t,pad_pitches)&&r->project->version==6)||(got==offsetof(project_t,drum_waves)&&r->project->version==5)||(got==offsetof(project_t,master_filter)&&r->project->version==4)||
+            int ok=(got==sizeof(*r->project)&&r->project->version==11)||(got==offsetof(project_t,morph_mix)&&r->project->version==10)||(got==offsetof(project_t,morph)&&r->project->version==9)||(got==offsetof(project_t,oracle_fx)&&r->project->version==8)||(got==offsetof(project_t,drum_fold)&&r->project->version==7)||(got==offsetof(project_t,pad_pitches)&&r->project->version==6)||(got==offsetof(project_t,drum_waves)&&r->project->version==5)||(got==offsetof(project_t,master_filter)&&r->project->version==4)||
                 (got==offsetof(project_t,side_routes)&&r->project->version==3)||
                 (got==offsetof(project_t,spectral)&&r->project->version==2)||
                 (got==offsetof(project_t,key_settings)&&r->project->version==1);
@@ -1658,7 +1663,7 @@ static void *project_worker(void *arg){
             }
             if(ok)ok=!memcmp(r->project->magic,"ATOPROJ",8)&&
                 r->project->size==(r->project->version==1?offsetof(project_t,key_settings):
-                    r->project->version==2?offsetof(project_t,spectral):r->project->version==3?offsetof(project_t,side_routes):r->project->version==4?offsetof(project_t,master_filter):r->project->version==5?offsetof(project_t,drum_waves):r->project->version==6?offsetof(project_t,pad_pitches):r->project->version==7?offsetof(project_t,drum_fold):r->project->version==8?offsetof(project_t,oracle_fx):r->project->version==9?offsetof(project_t,morph):sizeof(*r->project))&&r->project->checksum==project_checksum(r->project)&&
+                    r->project->version==2?offsetof(project_t,spectral):r->project->version==3?offsetof(project_t,side_routes):r->project->version==4?offsetof(project_t,master_filter):r->project->version==5?offsetof(project_t,drum_waves):r->project->version==6?offsetof(project_t,pad_pitches):r->project->version==7?offsetof(project_t,drum_fold):r->project->version==8?offsetof(project_t,oracle_fx):r->project->version==9?offsetof(project_t,morph):r->project->version==10?offsetof(project_t,morph_mix):sizeof(*r->project))&&r->project->checksum==project_checksum(r->project)&&
                 r->project->name[sizeof(r->project->name)-1]==0;
             atomic_store(&r->project_error,!ok);
             atomic_store(&r->project_job,ok?3:0);
@@ -1669,7 +1674,8 @@ static void *project_worker(void *arg){
 }
 static void project_capture(rack_t *r){
     project_t *p=r->project;memset(p,0,sizeof(*p));
-    memcpy(p->magic,"ATOPROJ",8);p->version=10;p->size=sizeof(*p);memcpy(p->morph,r->morph,sizeof(p->morph));
+    memcpy(p->magic,"ATOPROJ",8);p->version=11;p->size=sizeof(*p);memcpy(p->morph,r->morph,sizeof(p->morph));
+    memcpy(p->morph_mix,r->morph_mix,sizeof(p->morph_mix));memcpy(p->morph_direct,r->morph_direct,sizeof(p->morph_direct));
     memcpy(&p->oracle_fx,&r->oracle_fx,sizeof(p->oracle_fx));
     memcpy(p->master_filter,r->master_filter,sizeof(p->master_filter));p->master_mod=r->master_mod;memcpy(p->filter_lock,r->filter_lock,sizeof(p->filter_lock));
     memcpy(p->side_routes,r->side_routes,sizeof(p->side_routes));
@@ -1700,6 +1706,8 @@ static void project_apply(rack_t *r){
     r->undo_valid=0;r->browse_valid=0;
     project_t *p=r->project;
     if(p->version>=10)memcpy(r->morph,p->morph,sizeof(r->morph));else memset(r->morph,0,sizeof(r->morph));
+    memset(r->morph_mix,0,sizeof(r->morph_mix));memset(r->morph_direct,0,sizeof(r->morph_direct));
+    if(p->version>=11){memcpy(r->morph_mix,p->morph_mix,sizeof(r->morph_mix));memcpy(r->morph_direct,p->morph_direct,sizeof(r->morph_direct));}
     if(p->version>=9)memcpy(&r->oracle_fx,&p->oracle_fx,sizeof(r->oracle_fx));
     else oracle_fx_defaults(r);
     r->return_dirty=1;memset(r->return_tail,0,sizeof(r->return_tail));for(int b=0;b<2;b++)gm_rev_reset(r->return_rev[b]);
@@ -1939,6 +1947,7 @@ static void rack_load_kit(rack_t *r,int slot,unsigned index){
 }
 static void project_new(rack_t *r){
     memset(r->morph,0,sizeof(r->morph));
+    memset(r->morph_mix,0,sizeof(r->morph_mix));memset(r->morph_direct,0,sizeof(r->morph_direct));
     oracle_fx_defaults(r);
     memset(r->return_state,0,2*sizeof(*r->return_state));
     memset(r->grey_state,0,sizeof(*r->grey_state));
@@ -2170,17 +2179,15 @@ static void morph_capture(rack_t *r,int slot,const aftertime_state_t *t){
     memcpy(m->inserts,r->inserts[r->focus],sizeof(m->inserts));
     if(r->project_active){r->project_dirty=1;r->project_wait=0;}
 }
-static void morph_apply(rack_t *r,float x,float y){
+static void morph_render_weights(rack_t *r,const float input[8]){
     morph_bank_t *bank=&r->morph[r->focus];aftertime_state_t *t=r->track[r->focus];
-    x=clamp01(x);y=clamp01(y);bank->x=x;bank->y=y;
     float w[8]={0},sum=0;int best=-1;float largest=-1;
     for(int i=0;i<8;i++){
       if(!bank->slots[i].valid||bank->slots[i].kind!=(t->engine_mode!=0))continue;
-      float dx=x-(float)(i%4)/3.0f,dy=y-(float)(i/4),d=dx*dx+dy*dy;
-      w[i]=1.0f/fmaxf(d*d,0.00000001f);sum+=w[i];
+      w[i]=isfinite(input[i])?clamp01(input[i]):0;sum+=w[i];
       if(w[i]>largest){largest=w[i];best=i;}
     }
-    if(best<0)return;
+    if(best<0||sum<=0)return;
     for(int i=0;i<8;i++)w[i]/=sum;
     morph_snapshot_t *b=&bank->slots[best];
 #define ML(f) {float v=0;for(int i=0;i<8;i++)v+=w[i]*bank->slots[i].f;t->f=v;}
@@ -2222,6 +2229,49 @@ static void morph_apply(rack_t *r,float x,float y){
     }
     r->synth_preset[r->focus]=-1;r->kit_preset[r->focus]=-1;t->rev++;
     if(r->project_active){r->project_dirty=1;r->project_wait=0;}
+}
+static void morph_apply(rack_t *r,float x,float y){
+    morph_bank_t *bank=&r->morph[r->focus];aftertime_state_t *t=r->track[r->focus];
+    x=clamp01(x);y=clamp01(y);bank->x=x;bank->y=y;
+    float w[8]={0},sum=0;
+    for(int i=0;i<8;i++){
+      if(!bank->slots[i].valid||bank->slots[i].kind!=(t->engine_mode!=0))continue;
+      float dx=x-(float)(i%4)/3.0f,dy=y-(float)(i/4),d=dx*dx+dy*dy;
+      w[i]=1.0f/fmaxf(d*d,0.00000001f);sum+=w[i];
+    }
+    if(sum<=0)return;
+    for(int i=0;i<8;i++)r->morph_mix[r->focus][i]=w[i]/sum;
+    r->morph_direct[r->focus]=0;
+    morph_render_weights(r,r->morph_mix[r->focus]);
+}
+static void morph_set_mix(rack_t *r,int slot,float value){
+    if(slot<0||slot>=8||!isfinite(value))return;
+    if(!r->morph[r->focus].slots[slot].valid||
+       r->morph[r->focus].slots[slot].kind!=(r->track[r->focus]->engine_mode!=0))return;
+    float *w=r->morph_mix[r->focus];
+    if(!r->morph_direct[r->focus]){
+      /* Start from the current XY blend when entering the eight-fader view. */
+      morph_apply(r,r->morph[r->focus].x,r->morph[r->focus].y);
+      r->morph_direct[r->focus]=1;
+    }
+    if(value<=0){
+      float other=0;for(int i=0;i<8;i++)if(i!=slot)other+=w[i];
+      if(other<=0)value=.001f;
+    }
+    w[slot]=clamp01(value);
+    morph_render_weights(r,w);
+    if(r->project_active){r->project_dirty=1;r->project_wait=0;}
+}
+static void morph_read_mix(rack_t *r,float w[8]){
+    int slot=r->focus; morph_bank_t *bank=&r->morph[slot];float sum=0;
+    for(int i=0;i<8;i++){
+      w[i]=0;
+      if(!bank->slots[i].valid||bank->slots[i].kind!=(r->track[slot]->engine_mode!=0))continue;
+      if(r->morph_direct[slot]){w[i]=r->morph_mix[slot][i];continue;}
+      float dx=bank->x-(float)(i%4)/3.0f,dy=bank->y-(float)(i/4),d=dx*dx+dy*dy;
+      w[i]=1.0f/fmaxf(d*d,0.00000001f);sum+=w[i];
+    }
+    if(!r->morph_direct[slot]&&sum>0)for(int i=0;i<8;i++)w[i]/=sum;
 }
 static void rack_set(void *instance,const char *key,const char *value){
     rack_t *r=instance;if(!r||!key||!value)return;
@@ -2281,10 +2331,32 @@ static void rack_set(void *instance,const char *key,const char *value){
         }
         dst->rev++;return;
     }
+    if(!strcmp(key,"preview_key")){
+        int kind,index,note;float velocity;
+        if(sscanf(value,"%d,%d,%d,%f",&kind,&index,&note,&velocity)!=4||kind<0||kind>1||
+           index<0||index>=(kind?FACTORY_KIT_COUNT:FACTORY_SYNTH_COUNT)||note<0||note>127||!isfinite(velocity))return;
+        aftertime_state_t *dst=r->preview;
+        if(r->preview_left<=0||r->preview_kind!=kind||r->preview_index!=index){
+          memcpy(dst,r->track[r->focus],sizeof(*dst));memset(dst->voices,0,sizeof(dst->voices));memset(dst->drums,0,sizeof(dst->drums));
+          memset(dst->fx_l,0,sizeof(dst->fx_l));memset(dst->fx_r,0,sizeof(dst->fx_r));dst->filter_l=dst->filter_r=0;dst->seq_running=0;
+          dst->engine_mode=kind?1:0;
+          if(kind){factory_kit_apply(dst,(unsigned)index);memset(dst->sample_data,0,sizeof(dst->sample_data));memset(dst->sample_length,0,sizeof(dst->sample_length));}
+          else factory_synth_apply(dst,(unsigned)index);
+          r->preview_kind=kind;r->preview_index=index;r->preview_release=0;
+        }
+        if(kind)trigger_drum(dst,note%DRUM_PADS,clamp01(velocity));else note_on(dst,note,clamp01(velocity),0);
+        r->preview_left=(int)(SAMPLE_RATE*12.0f);return;
+    }
+    if(!strcmp(key,"preview_key_off")){
+        int note=(int)parse_uint(value,60);
+        for(int i=0;i<VOICE_COUNT;i++)if(r->preview->voices[i].active&&r->preview->voices[i].note==note)r->preview->voices[i].released=1;
+        return;
+    }
     if(!strcmp(key,"preview_patch")){
         int kind;unsigned index;
         if(sscanf(value,"%d,%u",&kind,&index)!=2||kind<0||kind>1||
            (kind==0?index>=FACTORY_SYNTH_COUNT:index>=FACTORY_KIT_COUNT))return;
+        r->preview_kind=-1;
         aftertime_state_t *dst=r->preview;
         memcpy(dst,r->track[r->focus],sizeof(*dst));
         memset(dst->voices,0,sizeof(dst->voices));memset(dst->drums,0,sizeof(dst->drums));
@@ -2316,6 +2388,7 @@ static void rack_set(void *instance,const char *key,const char *value){
            !isfinite(pitch)||!isfinite(tail)||!isfinite(color))return;
         aftertime_state_t *dst=r->track[r->focus];
         if(audition){
+            r->preview_kind=-1;
             dst=r->preview;memcpy(dst,r->track[r->focus],sizeof(*dst));
             dst->engine_mode=dst->engine_mode?dst->engine_mode:1;dst->seq_running=0;
             memset(dst->voices,0,sizeof(dst->voices));memset(dst->drums,0,sizeof(dst->drums));
@@ -2382,7 +2455,7 @@ static void rack_set(void *instance,const char *key,const char *value){
     }
     if(r->project_active){
         /* Transport, audition and visual pulses do not modify the project. */
-        if(strcmp(key,"seq_running")&&strcmp(key,"play_note")&&strcmp(key,"play_release")&&
+        if(strncmp(key,"preview_",8)&&strncmp(key,"browser_",8)&&strcmp(key,"seq_running")&&strcmp(key,"play_note")&&strcmp(key,"play_release")&&
            strcmp(key,"play_velocity")&&strcmp(key,"drum_trigger")&&strncmp(key,"pulse_",6)){
             r->project_dirty=1;r->project_wait=0;
         }
@@ -2455,6 +2528,13 @@ static void rack_set(void *instance,const char *key,const char *value){
         morph_capture(r,slot,r->preview);
         for(int j=0;j<INSERT_COUNT;j++)r->morph[r->focus].slots[slot].inserts[j]=factory_insert_config((unsigned)index,kind,j);
       }return;
+    }
+    if(!strcmp(key,"browser_request")){r->browser_request++;r->browser_open=1;r->track[r->focus]->rev++;return;}
+    if(!strcmp(key,"browser_close")){r->browser_open=0;r->track[r->focus]->rev++;return;}
+    if(!strcmp(key,"browser_cursor")){r->browser_cursor=(int)parse_uint(value,0);r->track[r->focus]->rev++;return;}
+    int mix_slot=-1;char mix_extra;
+    if(sscanf(key,"morph_weight_%d%c",&mix_slot,&mix_extra)==1&&mix_slot>=0&&mix_slot<8){
+        morph_set_mix(r,mix_slot,parse_float(value,0));return;
     }
     if(!strcmp(key,"morph_xy")){
       float x,y;if(sscanf(value,"%f,%f",&x,&y)==2&&isfinite(x)&&isfinite(y))morph_apply(r,x,y);return;
@@ -2705,6 +2785,13 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
     rack_t *r=instance;if(!r||!key||!buf||len<=0)return -1;
     aftertime_state_t *s=r->track[r->focus];
     if(!strcmp(key,"live_ui"))return rack_live_ui(r,buf,len);
+    if(!strcmp(key,"browser_request"))return snprintf(buf,(size_t)len,"%u",r->browser_request);
+    if(!strcmp(key,"browser_cursor"))return snprintf(buf,(size_t)len,"%d",r->browser_cursor);
+    if(!strcmp(key,"morph_weights")){
+      float w[8];morph_read_mix(r,w);
+      return snprintf(buf,(size_t)len,"%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f",r->morph_direct[r->focus],
+        (double)w[0],(double)w[1],(double)w[2],(double)w[3],(double)w[4],(double)w[5],(double)w[6],(double)w[7]);
+    }
     if(!strcmp(key,"morph_status")){
       int mask=0;for(int i=0;i<8;i++)if(r->morph[r->focus].slots[i].valid&&r->morph[r->focus].slots[i].kind==(s->engine_mode!=0))mask|=1<<i;
       return snprintf(buf,(size_t)len,"%d,%.4f,%.4f",mask,(double)r->morph[r->focus].x,(double)r->morph[r->focus].y);
@@ -2751,8 +2838,12 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
             atomic_load(&r->meter_hold_readout[2]),atomic_load(&r->meter_hold_readout[3]));
         if(meter_len<0||used+meter_len>=len)return -1;
         used+=meter_len-1;
+        float mw[8];morph_read_mix(r,mw);
         int gain_len=snprintf(buf+used,(size_t)(len-used),
-            ",\"rack_gains\":\"%.3f,%.3f,%.3f,%.3f\",\"drum_engine\":\"%d\",\"morph_status\":\"%d,%.4f,%.4f\"}",(double)r->gain[0],(double)r->gain[1],(double)r->gain[2],(double)r->gain[3],s->engine_mode>0?s->engine_mode-1:0,morph_mask,(double)r->morph[r->focus].x,(double)r->morph[r->focus].y);
+            ",\"rack_gains\":\"%.3f,%.3f,%.3f,%.3f\",\"drum_engine\":\"%d\",\"morph_status\":\"%d,%.4f,%.4f\",\"browser_request\":\"%u\",\"browser_open\":\"%d\",\"browser_cursor\":\"%d\",\"morph_weights\":\"%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\"}",(double)r->gain[0],(double)r->gain[1],(double)r->gain[2],(double)r->gain[3],s->engine_mode>0?s->engine_mode-1:0,morph_mask,(double)r->morph[r->focus].x,(double)r->morph[r->focus].y,
+            r->browser_request,r->browser_open,r->browser_cursor,r->morph_direct[r->focus],
+            (double)mw[0],(double)mw[1],(double)mw[2],(double)mw[3],
+            (double)mw[4],(double)mw[5],(double)mw[6],(double)mw[7]);
         if(gain_len<0||used+gain_len>=len)return -1;
         used+=gain_len-1;
         int step=r->track[0]->seq_step;
