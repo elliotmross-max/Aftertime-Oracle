@@ -17,6 +17,7 @@
       palette:s.palette&&typeof s.palette==='object'?s.palette:null,
       projection:s.projection&&typeof s.projection==='object'?s.projection:null,
       layers:Array.isArray(s.layers)?s.layers:null,
+      anomalies:s.anomalies&&typeof s.anomalies==='object'?s.anomalies:null,
       environment:typeof s.environment==='string'?s.environment.slice(0,80):null,
       seed:clamp(s.seed,1,999999),media:typeof s.media==='string'?s.media:null};
   }
@@ -32,6 +33,11 @@
     });
     arrangement=Array.from({length:STEPS},(_,i)=>Number.isInteger(data.arrangement[i])&&data.arrangement[i]>=0&&data.arrangement[i]<SLOT_COUNT?data.arrangement[i]:-1);
     fadeBeats=clamp(data.fadeBeats,0,4);quantize=data.quantize!==false;stop();return true;
+  }
+  function clearAutomation(){
+    stop();
+    for(const slot of slots)if(slot)slot.locks={};
+    save();refresh();
   }
   function snapshot(){return {version:1,slots,arrangement,fadeBeats,quantize};}
   function save(){try{localStorage.setItem(storage,JSON.stringify(snapshot()));}catch(_){}}
@@ -147,5 +153,5 @@
     q('load').onchange=async e=>{try{const f=e.target.files[0];if(!f||f.size>4000000||!loadData(JSON.parse(await f.text())))throw Error();save();refresh();}catch(_){ui.status.textContent='Could not import clip file.';}finally{e.target.value='';}};
     refresh();
   }
-  window.aftertimeVisualClips={mount,tick,finish,recordParam,keys};
+  window.aftertimeVisualClips={mount,tick,finish,recordParam,clearAutomation,keys};
 })();

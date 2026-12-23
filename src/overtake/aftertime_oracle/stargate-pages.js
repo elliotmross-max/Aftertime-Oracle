@@ -8,14 +8,16 @@
     const hero=take('.hero-copy');
     const groups=[
       ['WORLD',[take('.environment-panel')]],
-      ['LOCATION / TIME',[take('#world-locations'),take('#time-travel')]],
+      ['LOCATION / TIME',[take('#world-locations'),take('#flight-console'),take('#time-travel')]],
       ['SOURCES',[take('.source-card'),take('.capture-tools')]],
       ['SCENE MODES',[take('#scene-tabs')]],
-      ['LAYERS',[take('#video-layers')]],
+      ['LAYERS',[take('#video-layers'),take('#move-mirror')]],
       ['COLOR',[take('#field-palettes')]],
       ['PROJECTION',[take('#projection-lab')]],
       ['GLOBAL FX',[take('#global-video-fx')]],
       ['TOUCH',[take('#touch-settings')]],
+      ['PERFORMANCE',[take('#visual-performance')]],
+      ['SCOPE OVERLAY',[take('#scope-overlay')]],
       ['IMAGE FINISH',[take('#image-finish'),take('#post-fx')]],
       ['FILM / TEXTURE',[take('#film-lab'),take('#field-textures')]],
       ['SHAPES',[take('#shape-elements')]],
@@ -30,10 +32,10 @@
       ['WORLD',['WORLD','LOCATION / TIME','PLAYLIST']],
       ['MEDIA',['SOURCES','SCENE MODES','LAYERS']],
       ['COLOR',['COLOR','IMAGE FINISH']],
-      ['FX',['PROJECTION','GLOBAL FX','TOUCH']],
+      ['FX',['PROJECTION','GLOBAL FX','TOUCH','PERFORMANCE']],
       ['DETAIL',['FILM / TEXTURE','SHAPES','SIGNAL']],
       ['CONTROL',['VISUAL SEQUENCE','MIDI MAP']],
-      ['DISPLAY',['TITLE','INTERFACE']]
+      ['DISPLAY',['SCOPE OVERLAY','TITLE','INTERFACE']]
     ];
     const nav=document.createElement('nav');nav.className='gate-page-nav';nav.setAttribute('aria-label','Stargate sections');
     const tabs=document.createElement('div');tabs.className='gate-section-tabs';nav.append(tabs);

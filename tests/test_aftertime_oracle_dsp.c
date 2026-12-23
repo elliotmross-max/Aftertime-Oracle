@@ -23,9 +23,15 @@ int main(void){
  core_set_param(s,"padnote_3_0","12");assert(s->pad_steps[3][0]&&s->pad_pitches[3][0]==12);
  core_set_param(s,"stepcopy_3_4","1");assert(s->pad_pitches[4][0]==12);
  core_set_param(s,"drum_pitched","0,12");assert(fabsf(s->drums[0].transpose-2)<.001f);
- project_capture(r);assert(r->project->version==11&&r->project->pad_pitches[2][3][0]==12);
+ project_capture(r);assert(r->project->version==14&&r->project->pad_pitches[2][3][0]==12);
  assert(r->project->checksum==project_checksum(r->project));
  memset(s->pad_pitches,0,sizeof(s->pad_pitches));project_apply(r);assert(r->track[2]->pad_pitches[3][0]==12);
+ rack_set(r,"track_select","0");
+ core_set_param(r->track[0],"semitone_mode","1");core_set_param(r->track[0],"osc2_semitones","-3");
+ project_capture(r);core_set_param(r->track[0],"semitone_mode","0");core_set_param(r->track[0],"osc2_semitones","99");
+ assert(r->track[0]->osc2_semitones==24);project_apply(r);
+ assert(r->track[0]->semitone_mode&&r->track[0]->osc2_semitones==-3);
+ rack_set(r,"track_select","2");
  rack_set(r,"browse_begin","1");int original=r->track[2]->engine_mode;
  rack_set(r,"kit_preset","8");assert(r->browse_valid);
  rack_set(r,"sequence_undo","1");assert(!r->browse_valid&&r->track[2]->engine_mode==original);

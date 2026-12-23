@@ -4,6 +4,12 @@ An audiovisual performance environment for Ableton Move and Schwung, by Moongrif
 
 Four independent synth or drum tracks share a transport. The Move Overtake provides hands-on playing, sequencing, parameter locks and editing. Remote Studio adds Stargate’s visual instrument, spectral editing, a local audio file deck and capture.
 
+## Test build 0.19.4
+
+[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.19.4.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.19.4.tar.gz.sha256) · [Installation and performance manual](docs/oracle-site/manual.html) · [PDF](docs/oracle-site/manual.pdf)
+
+Install using the Overtake installer for your Schwung version. Back up any existing AFTERTIME ORACLE installation and projects first.
+
 ## Start here
 
 - [Visual guide](docs/oracle-site/index.html)

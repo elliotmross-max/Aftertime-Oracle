@@ -1,6 +1,6 @@
 # AFTERTIME ORACLE
 ## Performance manual
-Moongriffin · Version 0.19.1 · Ableton Move / Schwung Overtake
+Moongriffin · Version 0.19.4 · Ableton Move / Schwung Overtake
 
 AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based visual instrument. Each track can be a polyphonic synth or a drum machine. The Move provides pads, steps, encoders and transport. Remote Studio provides detailed editors, visual performance and capture.
 
@@ -115,7 +115,7 @@ A route changes a target around its base value. If the target seems stuck, check
 
 ## Remote Studio layout
 The top bar contains preview size, help and the optional Info view. Toggle Info and hover a control to read its explanation. Select Play, File Deck, Synth, Sequencer, Stargate, Morph, Mod Matrix, Scope, Master FX or Project to open a section. Synth subsections mirror the Move’s parameter banks. The preview stays pinned while the lower parameter area scrolls.
-Open Field Settings and View Settings for fullscreen and pop-out controls. Pop-out may require Schwung’s own Pop out button if the interface is embedded. Use the browser’s normal window controls to return. On smaller screens choose a comfortable preview size and use the named sections to navigate.
+Open View Settings in the Studio header for fullscreen and pop-out controls. Pop-out may require Schwung’s own Pop out button if the interface is embedded. Use the browser’s normal window controls to return. On smaller screens choose a comfortable preview size and use the named sections to navigate.
 
 ## Stargate worlds
 Open World to choose a biome, style, weather, density and elements. Change the seed to create another repeatable composition. Randomize World changes several settings at once. World Coordinates offers a curated location list and manual latitude and longitude. Device location is optional and requires browser permission. The generator creates an artistic interpretation from settings and coordinates.
@@ -161,3 +161,41 @@ If visuals are slow, reduce layer count, feedback and active effects. Video rend
 
 ## Development and limits
 The module is an Overtake with its own four-track DSP rack. Schwung supplies hardware integration, MIDI and the Manager interface. The Remote Studio renders visual scenes in the browser. Browser-local visual clips and media do not automatically sync to another device. The live mix stream depends on Schwung’s mirror service. Hardware timing, capture synchronization and sustained CPU load should be verified on the target Move.
+
+## Projects and startup
+Choose Project in Remote Studio or turn the Move jog to Project. New Project creates empty note, drum and automation lanes with two synths and two drum kits. The instruments are randomized and can be swapped. The generated name includes the local creation date. Select New empty project or Last saved project under Startup in Studio. On Move, Project step 4 toggles the startup preference. Step 1 creates a project, step 2 loads the last saved project and step 3 saves.
+Changes to an active project are saved automatically after a short idle period. Named .atp files and last.atp are stored in /data/UserData/schwung/aftertime-oracle-projects. The last-project button loads last.atp. The current format stores settings and sequences, including mixer routing and mastering. Live loop recordings and browser media are session-only. Keep copies of important recordings.
+
+## Move · focused drum editing
+Select a drum track and open Sound / Drums. Playing a pad selects that voice. The Sound page shows its model and pitch. Turn the jog one detent or click it to open Drum EQ. Encoders 1 and 2 shape low and high EQ, 3 adds saturation and 4 controls compression. Turn the jog again for additional voice controls. Play another pad to edit that sound on the same page. Use Sound Browser to replace the selected voice or Drum Kit to replace the kit. In Sequencer, the bottom steps follow the selected drum voice.
+
+## Mix and routing
+Open Master FX in Studio to see the Mix console. Each channel has mute, solo, level, pan, an output destination and post-fader sends A and B. Choose Master for the dry output or route the entire channel to Return A or B. Solo excludes other channels from the mix. Mute takes priority. The return controls live under Returns. The meter and peak marker show the channel level after its fader and pan.
+On Move, open Mixer and turn the jog to Routing. Steps 1–4 select a channel, step 5 mutes and step 6 solos. Encoders 1–5 adjust pan, output destination, send A, send B and level. The Mixer page also shows channel meters. Open Looper with the next jog detent.
+
+## Mastering and clean recording
+In Master FX, use EQ 1–4 and EQ 5–8 to select bell, shelf, high-pass or low-pass bands. Each band has frequency, gain and Q. The graph is an approximate response display. Enable Glue Comp for stereo-linked compression, then set threshold, ratio, attack, release, makeup, parallel mix, sidechain high-pass and knee. Saturation adds optional color. Limiter sets a sample-peak ceiling and release. Start with the limiter on and a ceiling below 0 dBFS. Reduce levels if the pre-limit indicator turns red or gain reduction stays high. The meter shows input, pre-limit and output peaks plus compressor and limiter reduction. The limiter controls sample peaks and does not measure intersample true peaks.
+Track Inserts offers low-pass, high-pass, band-pass and notch filters. For these modes Amount controls resonance, Tone controls cutoff and Rate adds input drive. Additional Oracle effects include Slice Grid, Reverse Tape, Spin Down, Tape Drift, Metal Comb, Pulse Duck, Phase Sweep and Grain Cloud. Use Mix and the remaining controls to shape each effect. Record Locks during playback to capture track insert settings on the selected track’s steps. Clear Track Automation removes those locks.
+
+## Audio input and looping
+Before entering Schwung, select the desired audio input in Move’s stock interface. Schwung supplies the selected input when available. Open Master FX / Mix and choose Audio in on any channel to route that input through its inserts, sends, pan and level. Start with low monitoring levels to avoid feedback. The visualizer responds to the resulting mix.
+For a loop, choose Loop on a channel and select Audio input or Master resample as the recording source. Press REC to start, then REC again to finish and play. A recording stops automatically at eight seconds. PLAY toggles playback and CLEAR removes the in-memory loop. Master resampling uses the preceding output block and mutes the recording channel while capturing to avoid recursive playback. On Move, open Mixer / Looper, use steps 1–4 to select the channel, encoders 1 and 2 for mode and source, and steps 5–7 for record, play and clear. Track inserts and master effects process loop playback. Loop audio is not saved in project files.
+
+## Momentary performance effects
+Open Audio Performance from Effects or Visual Performance from Visuals on Move. The jog changes banks. Hold a pad to engage its effect and turn encoders to shape the eight macros. Release the pad to stop the live effect. In Studio, use Master FX for audio pads and Stargate / FX / Performance for visual pads. Record Locks while the sequence runs to capture hits on the 16-step performance lane. Click a step to place the selected effect or Shift-click to erase it. Clear Lane removes that lane’s events. Performance effects can also be recorded while a loop plays.
+
+## Stargate flight and scope
+Open Stargate / Location / Time for Flight Console. Enable flight, choose a movement mode and set coordinates. Automatic travel advances the viewpoint. The optional cockpit overlays instruments on the preview. Weather lookup is opt-in and sends the selected coordinates to Open-Meteo. Terrain and space are procedural illustrations. Move Mirror can overlay the hardware screen when Schwung’s display stream is reachable. Adjust position, size and opacity and choose whether it passes through global FX.
+In Stargate / Display / Scope Overlay, enable the perspective oscilloscope. Adjust opacity, size, XY position, color, depth, perspective and glow. The trace interpolates the available waveform samples and retains short visual trails. Scope settings are stored in this browser.
+
+## Floating preview and recording
+Choose View Settings in the Studio header, then Float Preview. Drag the title bar to move the live preview inside the Studio window. Drag the lower-right handle to resize it proportionally. Close returns it to the dock. Pop Out opens a separate browser window when permitted. If blocked, Studio floats the preview in the current window. Schwung’s own Pop out can open the entire Studio in a standalone tab.
+Select Schwung Live Mix for the Move mix, or File Deck or Computer Audio Input for another source. Enable Mirror Display for the Schwung audio stream. Choose Record MP4, perform, then Stop Recording. Save File or Download saves the combined video. The recording captures the canvas, so browser pointers and controls are excluded. Deliberate touch effects drawn into Stargate remain visible.
+To obtain separate files, enable Include Separate Video + WAV ZIP before recording. After stopping, choose Download ZIP Stems for a video-only MP4 and stereo PCM WAV. This option uses a second video encoder and additional memory. ZIP files are limited to 4 GB. Browser MP4 support and audio permissions are required. Test a short recording first.
+
+## References and implementation
+The master controls draw on the general workflows of Ableton Live EQ and compression and the Drawmer 1977 channel strip. The rhythmic effects take inspiration from the public Esspee project’s effect categories. Oracle’s implementations use original DSP and have their own names. They do not reproduce proprietary firmware or claim exact hardware emulation.
+
+## Chromatic oscillator tuning
+
+In Synth / Pitch Tuning, enable Chromatic Tuning to set oscillator 2 in individual semitone steps from −24 to +24. With the checkbox off, oscillator 2 uses its interval selector. On Move, select the synth and turn the jog wheel to Pitch Tuning. Turn encoder 1 to enable or disable chromatic tuning and encoder 2 to adjust the interval. Settings are saved per track in the project. This setting affects oscillator 2, and does not change keyboard scale or incoming MIDI notes.

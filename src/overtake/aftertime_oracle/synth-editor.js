@@ -11,11 +11,11 @@
     lfo1_target:['Off','Filter cutoff','FM depth','Pulse / shape width','Drive','Drum tune','Color','Warp','Motion','FX return','Field intensity','Image echo','Color + cutoff','Warp + FM','Motion + FX','Global video FX','Table X','Table Y','Table mix','Orbit depth','Osc 2 mix','Spread','Table XY','Color + motion','Waveform scan'],
     lfo2_target:['Off','Filter cutoff','FM depth','Pulse / shape width','Drive','Drum tune','Color','Warp','Motion','FX return','Field intensity','Image echo','Color + cutoff','Warp + FM','Motion + FX','Global video FX','Table X','Table Y','Table mix','Orbit depth','Osc 2 mix','Spread','Table XY','Color + motion','Waveform scan']
   };
-  const labels={lfo1_rate:'LFO 1 rate',lfo1_depth:'LFO 1 depth',lfo1_target:'LFO 1 target',lfo1_shape:'LFO 1 shape',lfo2_rate:'LFO 2 rate',lfo2_depth:'LFO 2 depth',lfo2_target:'LFO 2 target',lfo2_shape:'LFO 2 shape',waveform:'Oscillator 1',osc2_shape:'Oscillator 2',osc2_interval:'Osc 2 interval',
+  const labels={semitone_mode:'Enable chromatic tuning',osc2_semitones:'Osc 2 semitones',lfo1_rate:'LFO 1 rate',lfo1_depth:'LFO 1 depth',lfo1_target:'LFO 1 target',lfo1_shape:'LFO 1 shape',lfo2_rate:'LFO 2 rate',lfo2_depth:'LFO 2 depth',lfo2_target:'LFO 2 target',lfo2_shape:'LFO 2 shape',waveform:'Oscillator 1',osc2_shape:'Oscillator 2',osc2_interval:'Osc 2 interval',
     osc2_mix:'Osc 2 mix',osc2_width:'Osc 2 pulse width',pulse_width:'Osc 1 pulse width',
     spectral_mix:'Spectral mix',spectral_x:'Scan position',spectral_y:'Harmonic tilt',spectral_motion:'Scan motion',spectral_rate:'Scan rate',
     table_mix:'Wavetable mix',table_x:'Table X',table_y:'Table Y',orbit_depth:'Orbit depth',
-    orbit_rate:'Orbit rate',orbit_shape:'Orbit path',cutoff:'Filter cutoff',resonance:'Filter resonance',
+    orbit_rate:'Orbit rate',orbit_shape:'Orbit path',cutoff:'Ladder cutoff',resonance:'Ladder resonance',
     filter_env:'Filter envelope',filter_decay:'Filter decay',fm_depth:'FM depth',fm_ratio:'FM ratio',
     sub:'Sub oscillator',fifth:'Fifth layer',noise:'Noise',drive:'Drive',vibrato:'Vibrato',
     attack:'Attack',decay:'Decay',sustain:'Sustain',release:'Release',velocity:'Velocity response',
@@ -27,6 +27,8 @@
   const clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
   function index(key,v){return integerEnum(key)?Math.max(0,Math.min(enums[key].length-1,Math.round(Number(v)||0))):Math.round(clamp(v)*(enums[key].length-1));}
   function format(key,v){
+    if(key==='semitone_mode')return Number(v)?'ON':'OFF';
+    if(key==='osc2_semitones')return (v>0?'+':'')+Math.round(v)+' st';
     if(enums[key])return enums[key][index(key,v)];
     if(key==='fm_ratio')return (0.25+clamp(v)*7.75).toFixed(2)+'×';
     if(key==='attack')return Math.round(4+clamp(v)*1200)+' ms';
@@ -61,10 +63,12 @@
           const points=[[8,h-10],[8+a,10],[8+a+d,h-10-get('sustain')*(h-20)],[w-r-8,h-10-get('sustain')*(h-20)],[w-8,h-10]];
           points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
         }else if(c.dataset.kind==='filter'){
-          const a=Math.min(.99,.015+get('cutoff')*.82)*(1+get('resonance')),pole=1-a;
+          const cutoff=20*Math.pow(900,clamp(get('cutoff'))),k=4.25*clamp(get('resonance'));
           for(let x=0;x<w;x++){
-            const hz=20*Math.pow(1000,x/(w-1)),omega=2*Math.PI*hz/44100;
-            const mag=a/Math.sqrt(1+pole*pole-2*pole*Math.cos(omega));
+            const hz=20*Math.pow(1000,x/(w-1)),r=hz/cutoff;
+            // Small-signal analog four-pole response with feedback.
+            const re=1-6*r*r+r*r*r*r,im=4*r-4*r*r*r;
+            const mag=1/Math.sqrt((re+k)*(re+k)+im*im);
             const db=Math.max(-36,Math.min(6,20*Math.log10(Math.max(.00001,mag))));
             const y=8+(6-db)/42*(h-16);if(!x)ctx.moveTo(x,y);else ctx.lineTo(x,y);
           }
@@ -93,6 +97,8 @@
         const v=get(row.key),locked=Boolean(window.aftertimeLiveDisplay?.running&&Object.prototype.hasOwnProperty.call(window.aftertimeLiveDisplay.locks,row.key));
         row.out.textContent=format(row.key,v)+(locked?' · LOCK':'');
         if(row.input&&document.activeElement!==row.input)row.input.value=String(v);
+        if(row.checkbox)row.checkbox.checked=Boolean(v);
+        if(row.key==='osc2_semitones'&&row.input)row.input.disabled=!get('semitone_mode');
         if(row.select)row.select.value=String(index(row.key,v));
         if(row.buttons)row.buttons.forEach((b,i)=>{b.classList.toggle('active',i===index(row.key,v));b.setAttribute('aria-pressed',String(i===index(row.key,v)));});
       }
@@ -118,8 +124,8 @@
         visuals=element('div','synth-visuals');
       if(bank==='OVERVIEW'||bank==='OSCILLATORS'){const c=canvas('OSC 1 / waveform');c.dataset.kind='osc';}
       if(bank==='OSCILLATORS'){const c=canvas('OSC 2 / waveform');c.dataset.kind='osc2';}
-      if(bank==='OVERVIEW'||bank==='FILTER'||bank==='AMPLITUDE'){const c=canvas('AMPLITUDE / envelope schematic');c.dataset.kind='envelope';}
-      if(bank==='FILTER'){const c=canvas('FILTER / static response · 20 Hz–20 kHz');c.dataset.kind='filter';}
+      if(bank==='OVERVIEW'||bank==='LADDER FILTER'||bank==='AMPLITUDE'){const c=canvas('AMPLITUDE / envelope schematic');c.dataset.kind='envelope';}
+      if(bank==='LADDER FILTER'){const c=canvas('FILTER / static response · 20 Hz–20 kHz');c.dataset.kind='filter';}
       if(visuals.childElementCount)target.append(visuals);
       if(bank==='WAVE TABLE'){
         const chooser=element('label','akwf-picker','ADVENTURE KID / WAVEFORM ');
@@ -146,7 +152,13 @@
         const card=element('div','synth-control');card.dataset.param=key;const head=element('div','synth-control-head');
         const label=element('span','',String(banks[bank].indexOf(key)+1).padStart(2,'0')+' / '+(labels[key]||key)),out=element('output');head.append(label,out);card.append(head);
         const row={key,out};
-        if(enums[key]&&enums[key].length>8){
+        if(key==='semitone_mode'){
+          const input=element('input');input.type='checkbox';input.setAttribute('aria-label',labels[key]);
+          input.onchange=()=>change(key,input.checked?1:0);row.checkbox=input;card.append(input);
+        }else if(key==='osc2_semitones'){
+          const input=element('input');input.type='range';input.min='-24';input.max='24';input.step='1';
+          input.setAttribute('aria-label',labels[key]);input.oninput=()=>change(key,Number(input.value));row.input=input;card.append(input);
+        }else if(enums[key]&&enums[key].length>8){
           const input=element('select');input.setAttribute('aria-label',key);
           enums[key].forEach((name,i)=>{const o=element('option','',name);o.value=i;input.append(o);});
           input.onchange=()=>change(key,Number(input.value));row.select=input;row.key=key;row.out=out;card.append(input);

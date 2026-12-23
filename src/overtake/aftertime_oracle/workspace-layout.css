@@ -613,6 +613,13 @@ body.layout-studio .studio .operator-bar{max-width:100%;overflow:visible}
 .gate-boot:has(#boot-effects)>span,.gate-boot:has(#boot-effects)>b,.gate-boot:has(#boot-effects)>small{opacity:var(--boot-copy,1)!important;pointer-events:none}
 .preview-settings button{margin:4px;padding:6px 9px;background:#111b1e;color:var(--cyan);border:1px solid var(--line);font:10px var(--mono);cursor:pointer}
 
+/* Preview controls remain reachable from the Studio header at every width. */
+body.layout-studio .header-actions .preview-settings{display:block!important;position:relative}
+body.layout-studio .header-actions .preview-settings>summary{cursor:pointer;list-style:none;padding:6px 8px;border:1px solid var(--line);color:var(--cyan);font:10px var(--mono);white-space:nowrap}
+body.layout-studio .header-actions .preview-settings[open]>.preview-settings-panel{position:absolute;top:calc(100% + 4px);right:0;z-index:100;display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:170px;padding:10px;background:#14201e;border:1px solid var(--line)}
+body.layout-studio .header-actions .preview-settings-panel label{position:static!important;width:auto!important;background:none!important;border:0!important;padding:0!important}
+body.layout-studio .header-actions .preview-settings-panel button{margin:0}
+
 body.layout-studio .canvas-wrap:after{content:none!important;display:none!important}
 
 /* Studio workbench. Keep the monitor and navigation in view while devices change. */
@@ -728,3 +735,17 @@ body.layout-studio .video-quick-nav button{min-height:28px}
 .morph-slots,.morph-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:6px;margin:8px 0}
 .morph-slot{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px;border:1px solid #344642}
 .morph-slot.filled{border-color:#64dbcb}.morph-slot-label{font-size:11px;color:#afc5be}.morph-slot button,.morph-tools button{font-size:10px}
+.floating-stargate[hidden]{display:none!important}
+.floating-stargate{position:fixed;z-index:1000;display:flex;flex-direction:column;background:#0b1113;border:1px solid #607b75;box-shadow:0 12px 38px #000b;overflow:hidden}
+.floating-handle{height:32px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:4px 8px;background:#182523;color:#8bdad0;font:10px var(--mono);cursor:move;touch-action:none;user-select:none}
+.floating-handle button,.floating-grip{background:#233735;color:#b4e4dc;border:1px solid #56716b;font:9px var(--mono);cursor:pointer}
+.floating-stargate>.preview-dock{position:relative!important;display:block!important;min-height:0!important;height:calc(100% - 32px)!important;width:100%!important;padding:0!important;margin:0!important;overflow:hidden!important}
+.floating-stargate .canvas-wrap{position:relative!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important}
+.floating-stargate #field{width:100%!important;height:100%!important;min-height:0!important;object-fit:contain!important}
+.floating-stargate .preview-tools,.floating-stargate .video-quick-nav,.floating-stargate .touch-quick,.floating-stargate .field-settings,.floating-stargate #preview-exit-fullscreen,.floating-stargate .canvas-caption,.floating-stargate #preview-resize{display:none!important}
+.floating-grip{position:absolute;right:0;bottom:0;width:22px;height:22px;z-index:5;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,#172624 0 4px,#7eb4a9 4px 6px);border:0}
+.floating-stargate>.preview-dock{z-index:0!important;isolation:isolate}
+.floating-stargate>.floating-handle{position:relative;z-index:2}
+.floating-stargate>.floating-grip{z-index:10}
+/* The record view contains the canvas only. Hide the local pointer there too. */
+body.capture-mode,body.capture-mode *{cursor:none!important}

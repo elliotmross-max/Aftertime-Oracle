@@ -3,6 +3,19 @@
   'use strict';
   const button=document.getElementById('info-toggle');if(!button)return;
   const help={
+    'STARGATE PREVIEW':'The live visual output. Drag or touch the field to perform the selected touch effect and mapped XY controls. Choose a mapping in Gesture Routing. The canvas is included in recordings, while the pointer and browser controls are excluded.',
+    'FLOAT PREVIEW':'Float the live preview inside Studio. Drag its title bar to move it and drag the lower-right handle to resize it.',
+    'DOCK PREVIEW':'Return the floating preview to its previous docked position.',
+    'MIX / ROUTING':'Control each track’s level, pan, mute, solo, output destination and post-fader return sends.',
+    'GLUE COMP':'Set stereo-linked compression. Threshold, ratio, attack and release shape the gain reduction.',
+    'LIMITER':'Set the sample-peak ceiling and release. Watch gain reduction and lower the mix if limiting stays high.',
+    'LOW EQ':'Adjust the low-frequency gain for the selected drum pad.',
+    'HIGH EQ':'Adjust the high-frequency gain for the selected drum pad.',
+    'REC':'Start or stop recording the selected track loop from its chosen source.',
+    'INPUT MODE':'Choose the instrument, live audio input or recorded loop for this channel.',
+    'RECORD SOURCE':'Choose the host audio input or the previous master output block for loop recording.',
+    'INCLUDE SEPARATE VIDEO + WAV ZIP':'Also record a video-only MP4 and stereo WAV for a ZIP download. This uses extra memory and a second video encoder.',
+
     drum_fx_0:'Boost or cut the low frequencies of the selected drum track.',
     drum_fx_1:'Boost or cut the high frequencies of the selected drum track.',
     drum_fx_2:'Drive the drum bus into soft saturation.',
@@ -115,8 +128,14 @@
   function normalize(s){return String(s||'').trim().replace(/\s+/g,' ').toUpperCase();}
   function describe(target){
     if(!(target instanceof Element)||panel.contains(target)||button.contains(target))return;
-    const el=target.closest('input,select,textarea,button,label,summary,[data-param]');
+    const field=target.closest('.canvas-wrap');
+    const isField=field&&!target.closest('input,select,textarea,button,label,summary,#preview-resize');
+    const el=isField?field.querySelector('#field'):target.closest('input,select,textarea,button,label,summary,[data-param],[data-info]');
     if(!el)return;
+    if(isField||el.id==='field'){
+      title.textContent='STARGATE PREVIEW';body.textContent=help['STARGATE PREVIEW'];
+      panel.hidden=false;active=el;clearTimeout(timer);return;
+    }
     const card=el.closest('[data-param]'),label=el.closest('label');
     const key=card?.dataset.param;
     let name=key?(window.aftertimeSynthEditor?.labels[key]||key.replaceAll('_',' ')):
@@ -128,7 +147,7 @@
     if(!name)name=el.textContent;
     name=normalize(name).replace(/^\d+\s*\/\s*/,'');
     if(!name||name.length>90)return;
-    const exact=help[key]||help[name]||help[Object.keys(help).find(k=>normalize(k)===name)];
+    const exact=el.dataset.info||help[key]||help[name]||help[Object.keys(help).find(k=>normalize(k)===name)];
     let description=exact;
     if(!description){
       if(el.matches('input[type=range]'))description='Adjust '+name.toLowerCase()+' with the slider. The change is applied to the current setting immediately.';

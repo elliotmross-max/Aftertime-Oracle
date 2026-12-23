@@ -130,7 +130,7 @@
     q('next').onclick=()=>{bank=mod(bank+1,Math.max(1,Math.ceil(length/16)));selected=bank*16;paintGrid();};
     q('lock').onclick=()=>{(state.locks[selected]||={})[ui.key.value]=clamp(ui.value.value);save();refresh();};
     q('unlock').onclick=()=>{delete state.locks[selected];save();refresh();};
-    q('clear').onclick=()=>{if(confirm('Clear visual locks and touch recordings?')){state.locks={};state.gestures=[];releaseAll();save();refresh();}};
+    q('clear').onclick=()=>{if(confirm('Clear visual locks, touch recordings and clip automation?')){window.aftertimeClearVisualAutomation?.();}};
     q('clear-touch').onclick=()=>{state.gestures=[];releaseAll();save();refresh();};
     q('save').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));a.href=url;a.download='stargate-automation.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
     q('load').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());
@@ -144,6 +144,6 @@
     q('route').onclick=()=>{if(state.routes.length>=16)return;state.routes.push({from:q('from').value,to:q('to').value,depth:clamp(q('depth').value),lag:Math.max(.001,Math.min(2,Number(q('lag').value)/1000))});save();routes();};
     routes();refresh();
   }
-  function clear(){record=false;capturing.clear();state.locks={};state.gestures=[];releaseAll();save();refresh();}
+  function clear(){record=false;capturing.clear();state.locks={};state.gestures=[];lastPlay=-1;releaseAll();save();refresh();}
   window.aftertimeVisualAutomation={clear,mount,attach,observe,tick,recordParam,clock:()=>({beat:absolute(performance.now())/4,bpm,running})};
 })();

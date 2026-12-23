@@ -17,7 +17,7 @@ int main(void){
     assert(s->fold_mask[3][0]&4);
     char bank[705];for(int i=0;i<704;i++)bank[i]='a';bank[704]=0;
     core_set_param(s,"foldbank",bank);assert(fabs(s->drum_fold[87][3]-170.0/255)<.001);
-    project_capture(r);assert(r->project->version==11);
+    project_capture(r);assert(r->project->version==14);
     memset(s->drum_fold,0,sizeof(s->drum_fold));project_apply(r);
     assert(fabs(r->track[2]->drum_fold[87][3]-170.0/255)<.001);
     rack_load_kit(r,2,3);int active=0;for(int i=0;i<4;i++)active+=r->inserts[2][i].type!=0;assert(active>=2&&active<=3);

@@ -483,3 +483,33 @@ body.expanded-preview .studio .preview-dock .canvas-wrap{width:100%!important;he
 .preset-browser-list{max-height:220px;overflow:auto;display:grid;gap:3px;align-content:start}
 .preset-browser-list button{text-align:left}
 .preset-browser-list button[aria-selected="true"]{outline:1px solid var(--accent,#69d9d0);color:var(--accent,#69d9d0)}
+
+/* Flight console and display overlay */
+.flight-console{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(180px,1fr);gap:14px;padding:12px;border:1px solid #34484a;background:linear-gradient(135deg,#172326,#0b1114)}
+.flight-console canvas{display:block;width:100%;height:auto;cursor:crosshair;border:1px solid #486064;touch-action:manipulation}
+.flight-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;align-content:start;margin:8px 0}
+.flight-controls label{display:flex;flex-direction:column;gap:5px;min-width:0;color:#a1b9b5;font:10px var(--mono)}
+.flight-controls label:has(input[type=checkbox]){flex-direction:row;align-items:center}
+.flight-controls input,.flight-controls select{min-width:0;max-width:100%;accent-color:var(--cyan)}
+.flight-controls input:not([type=range]):not([type=checkbox]),.flight-controls select{background:#10191b;color:var(--ink);border:1px solid #3c5053;padding:7px}
+.flight-console small{display:block;margin-top:7px;color:var(--cyan);font:10px var(--mono)}
+#move-mirror{padding-top:12px}
+@media(max-width:680px){.flight-console{grid-template-columns:1fr}}
+.mix-console{border:1px solid #344247;background:#101719;padding:14px;margin:10px 0}
+.mix-console h3{margin:0 0 5px}.mix-console p{font-size:12px;color:#9ca9a6;margin:4px 0 12px}
+.mix-strips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mix-strip{min-width:0;border:1px solid #344247;padding:9px;display:grid;gap:8px;font:10px var(--mono)}
+.mix-strip label,.master-controls label{display:grid;gap:4px;min-width:0;font:10px var(--mono);color:#abb9b5}
+.mix-strip select,.mix-buttons button,.performance-grid button,.mix-strip button{background:#172124;border:1px solid #405054;color:#c9d7d2;padding:7px;font:10px var(--mono);cursor:pointer}
+.mix-buttons{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.mix-buttons button.active,.mix-strip button.active,.performance-grid button.held,.performance-grid button.active{background:#65d2ca;color:#081312}
+.mix-meter{height:76px;position:relative;background:repeating-linear-gradient(to top,#172320 0 7px,#0b1110 7px 9px);overflow:hidden}
+.mix-meter i,.mix-meter b{position:absolute;left:0;right:0;bottom:0}.mix-meter i{height:0;background:linear-gradient(to top,#41ab82,#b8d96c 70%,#f47a4f)}.mix-meter b{height:2px;background:#f4d18d}
+.master-controls,.performance-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:10px 0}
+.master-controls label{padding:8px;background:#0d1315;border:1px solid #293538}
+.master-controls output,.mix-strip output{color:#78d8cf;font:10px var(--mono)}
+.eq-graph{width:100%;height:130px;display:block;border:1px solid #354246}
+.master-meter-line{padding:9px;color:#75d7cc;font:11px var(--mono)}.master-meter-line.clipping{color:#ff846c;background:#391e19}
+.performance-grid button{min-height:36px;touch-action:none;user-select:none}.mix-buttons button.playing{outline:2px solid #e9c581}
+@media(max-width:700px){.mix-strips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){.mix-strips{grid-template-columns:1fr}}

@@ -6,9 +6,17 @@
   const still=document.getElementById('still-capture');
   const stamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
   const dialog=document.getElementById('capture-save-dialog'),nameField=document.getElementById('capture-filename'),saveNote=document.getElementById('capture-save-note');
-  let pending=null;
+  let pending=null,stems=null,stemVideo=null,stemAudio=null;
+  const zipButton=document.getElementById('capture-zip'),zipOption=document.getElementById('capture-stems');
+  zipButton.onclick=async()=>{
+    if(!stems)return;
+    try{
+      zipButton.disabled=true;const blob=await window.aftertimeCaptureZip.zip(stems);
+      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename().replace(/\.mp4$/i,'')+'-stems.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }catch(_){saveNote.textContent='ZIP creation failed. The combined MP4 is still available.';}finally{zipButton.disabled=false;}
+  };
   function offer(blob,extension){
-    pending={blob,extension};nameField.value='aftertime-stargate-'+stamp()+'.'+extension;
+    pending={blob,extension};if(zipButton)zipButton.hidden=!(extension==='mp4'&&stems);nameField.value='aftertime-stargate-'+stamp()+'.'+extension;
     saveNote.textContent=typeof window.showSaveFilePicker==='function'&&window.isSecureContext
       ?'SAVE FILE opens the system save dialog. DOWNLOAD uses browser downloads.'
       :'SAVE FILE or DOWNLOAD sends the file to browser downloads. Your browser settings control the save location.';
@@ -21,7 +29,7 @@
     const url=URL.createObjectURL(pending.blob),a=document.createElement('a');a.href=url;a.download=filename();document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);finish('DOWNLOAD REQUESTED');
   }
-  function finish(message){pending=null;dialog.close();status.textContent=message;}
+  function finish(message){pending=null;stems=null;dialog.close();status.textContent=message;}
   document.getElementById('capture-save-form').addEventListener('submit',async e=>{
     e.preventDefault();if(!pending)return;
     if(!window.isSecureContext||typeof window.showSaveFilePicker!=='function'){download();return;}
@@ -153,10 +161,29 @@
         stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:device.value},echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:2}});
       }
       video=canvas.captureStream(30);combined=new MediaStream([...video.getVideoTracks(),...stream.getAudioTracks()]);
+      stems=null;stemVideo=null;stemAudio=null;
+      let stemDone=null;
+      if(zipOption?.checked){
+        stemAudio=await window.aftertimeCaptureZip.startAudio(stream);
+        const pieces=[];stemVideo=new MediaRecorder(new MediaStream(video.getVideoTracks()),{mimeType:mime,videoBitsPerSecond:16000000});
+        stemVideo.ondataavailable=e=>{if(e.data.size)pieces.push(e.data);};
+        stemDone=new Promise(resolve=>{stemVideo.onstop=()=>resolve(new Blob(pieces,{type:'video/mp4'}));stemVideo.onerror=()=>resolve(null);});
+        stemVideo.start(1000);
+      }
       parts=[];recorder=new MediaRecorder(combined,{mimeType:mime,videoBitsPerSecond:16000000,audioBitsPerSecond:256000});
       recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
       const cleanup=()=>{combined.getTracks().forEach(t=>t.stop());stream?.getTracks().forEach(t=>t.stop());stream=null;closeMix();};
-      recorder.onstop=()=>{still.disabled=false;offer(new Blob(parts,{type:'video/mp4'}),'mp4');cleanup();record.textContent='RECORD MP4';};
+      recorder.onstop=async()=>{
+        still.disabled=false;
+        if(stemVideo&&stemAudio){
+          try{
+            if(stemVideo.state!=='inactive')stemVideo.stop();
+            const [v,a]=await Promise.all([stemDone,stemAudio.stop()]);
+            if(v)stems=[['video.mp4',v],['audio.wav',a]];
+          }catch(_){stems=null;}
+        }
+        offer(new Blob(parts,{type:'video/mp4'}),'mp4');cleanup();record.textContent='RECORD MP4';
+      };
       recorder.onerror=()=>{still.disabled=false;cleanup();record.textContent='RECORD MP4';status.textContent='RECORDING FAILED';};
       recorder.start(1000);still.disabled=true;record.textContent='STOP RECORDING';status.textContent='RECORDING CANVAS + SELECTED AUDIO';
     }catch(_){

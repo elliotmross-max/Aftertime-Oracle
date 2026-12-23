@@ -28,7 +28,7 @@ int main(void){
   rack_set(r,"morph_xy","0,0");
   rack_set(r,"morph_weight_0",".25");rack_set(r,"morph_weight_7",".75");
   assert(r->morph_direct[0]&&fabsf(r->morph_mix[0][7]-.75f)<.001f);
-  project_capture(r);assert(r->project->version==11);
+  project_capture(r);assert(r->project->version==14);
   memset(r->morph_mix,0,sizeof(r->morph_mix));memset(r->morph_direct,0,sizeof(r->morph_direct));
   project_apply(r);assert(r->morph_direct[0]&&fabsf(r->morph_mix[0][7]-.75f)<.001f);
   r->project->version=10;r->project->size=offsetof(project_t,morph_mix);

@@ -68,5 +68,6 @@
     if(credit){ctx.font='12px monospace';ctx.fillText(credit.slice(0,130),30,h-28);}
     ctx.restore();
   }
-  window.aftertimeTimeTravel={mount,location,draw,randomScene,clear(){enabled=false;credit='';}};
+  function flightYear(a,b,y){lat=a;lon=b;year=y;placeName='';enabled=true;credit='';}
+  window.aftertimeTimeTravel={mount,location,draw,randomScene,flightYear,clear(){enabled=false;credit='';}};
 })();

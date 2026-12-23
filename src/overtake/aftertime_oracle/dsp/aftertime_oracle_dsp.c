@@ -32,6 +32,7 @@
 #define SPECTRAL_FRAMES 32
 #define SPECTRAL_PARTIALS 32
 #define FX_BUFFER 32768
+#include "ladder_filter.h"
 
 typedef struct {
     unsigned char variant[DRUM_PADS],lock[SEQ_STEPS][DRUM_PADS],mask[SEQ_STEPS][DRUM_PADS];
@@ -93,6 +94,7 @@ typedef struct {
 
 typedef struct {
     float phase, envelope, noise_last, age, sample_pos, sample_rate, transpose, noise_lp, grain_phase, grain_value, strike_velocity;
+    float eq_low,comp_env;
     int active;
     unsigned noise_state;
 } drum_voice_t;
@@ -105,6 +107,8 @@ typedef struct {
 static const char *lfo_names[10]={"lfo1_rate","lfo1_depth","lfo1_target","lfo1_shape","lfo1_sync","lfo2_rate","lfo2_depth","lfo2_target","lfo2_shape","lfo2_sync"};
 typedef struct {
     int scene, engine_mode;
+    int semitone_mode;
+    float osc2_semitones;
     float intensity, decay, warp, blend;
     float side_mod[25];
     float level, attack, sustain, release, cutoff, resonance, vibrato, fifth;
@@ -118,6 +122,7 @@ typedef struct {
     float trail,motion,echo,hue,brightness;
     int waveform;
     float filter_l, filter_r;
+    oracle_ladder_t ladder[2];
     int seq_running, seq_step, seq_length, seq_note[SEQ_STEPS], seq_notes[SEQ_STEPS][8], seq_count[SEQ_STEPS], seq_velocity[SEQ_STEPS], seq_on[SEQ_STEPS];
     int drum_step, drum_length;
     unsigned drum_pattern[SEQ_STEPS];
@@ -134,6 +139,7 @@ typedef struct {
     unsigned char drum_waves[DRUM_PADS][3]; /* OSC1, OSC2, scan; 255 = automatic */
     float drum_fx[5],drum_lp_l,drum_lp_r,drum_comp;
     float drum_pitch[DRUM_PADS], drum_tail[DRUM_PADS], drum_color[DRUM_PADS];
+    float pad_fx[DRUM_PADS][4];
     float pad_extra[DRUM_PADS][4], pad_lock[SEQ_STEPS][DRUM_PADS][PAD_FIELDS];
     unsigned char pad_mask[SEQ_STEPS][DRUM_PADS];
     int seq_current_note;
@@ -179,6 +185,7 @@ static void *core_create_instance(const char *module_dir, const char *json_defau
         s->drum_pitch[i]=i==0?.35f:.25f+(float)((i*17)%60)/100.0f;
         s->drum_tail[i]=.25f+(float)((i*7)%45)/100.0f;s->drum_color[i]=.55f;
         s->pad_extra[i][0]=.75f;s->pad_extra[i][1]=.5f;s->pad_extra[i][2]=.5f;s->pad_extra[i][3]=.5f;
+        s->pad_fx[i][0]=s->pad_fx[i][1]=.5f;s->pad_fx[i][2]=s->pad_fx[i][3]=0;
     }
     for (int i=0;i<PARAM_COUNT;i++) s->locked[i]=-1.0f;
     for(int i=0;i<10;i++)s->lfo_active[i]=-1.0f;
@@ -236,6 +243,11 @@ static const char *state_value(const char *json, const char *key) {
 static void core_set_param(void *instance, const char *key, const char *value) {
     aftertime_state_t *s = instance;
     if(!s||!key||!value)return;
+    if(!strcmp(key,"semitone_mode")){s->semitone_mode=atoi(value)!=0;s->rev++;return;}
+    if(!strcmp(key,"osc2_semitones")){
+        int n=(int)lroundf(parse_float(value,s->osc2_semitones));
+        s->osc2_semitones=(float)(n < -24 ? -24 : n > 24 ? 24 : n);s->rev++;return;
+    }
     int variant_pad=-1,variant_step=-1;
     if(sscanf(key,"padvariant_%d",&variant_pad)==1&&variant_pad>=0&&variant_pad<DRUM_PADS){
         s->drum_ext.variant[variant_pad]=(unsigned char)(parse_uint(value,0)%4);s->rev++;return;
@@ -275,7 +287,7 @@ static void core_set_param(void *instance, const char *key, const char *value) {
         if(!strcmp(key,"key_layout"))s->key_layout=v<0?0:v>11?11:v;
         else if(!strcmp(key,"key_octave"))s->key_octave=v< -2?-2:v>2?2:v;
         else if(!strcmp(key,"key_root"))s->key_root=v<0?0:v>11?11:v;
-        else s->key_scale=v<0?0:v>27?27:v;
+        else s->key_scale=v<0?0:v>127?127:v;
         s->rev++;return;
     }
     if(!strncmp(key,"record_",7)){
@@ -315,6 +327,7 @@ static void core_set_param(void *instance, const char *key, const char *value) {
             seed=seed*1664525u+1013904223u;s->drum_tail[i]=.12f+(float)((seed>>16)%75)/100.0f;
             seed=seed*1664525u+1013904223u;s->drum_color[i]=.15f+(float)((seed>>16)%80)/100.0f;
             s->pad_extra[i][0]=.75f;s->pad_extra[i][1]=.5f;s->pad_extra[i][2]=.5f;s->pad_extra[i][3]=.5f;
+        s->pad_fx[i][0]=s->pad_fx[i][1]=.5f;s->pad_fx[i][2]=s->pad_fx[i][3]=0;
         }s->rev++;return;
     }
     if(!strcmp(key,"foldbank")){
@@ -340,6 +353,10 @@ static void core_set_param(void *instance, const char *key, const char *value) {
     }
     if(sscanf(key,"foldfield_%d_%d",&fp,&ff)==2){
         if(fp>=0&&fp<DRUM_PADS&&ff>=0&&ff<4){s->drum_fold[fp][ff]=clamp01(parse_float(value,0));s->rev++;}return;
+    }
+    int eqfield=-1;
+    if(sscanf(key,"padfx_%d",&eqfield)==1&&eqfield>=0&&eqfield<4){
+        s->pad_fx[s->drum_focus][eqfield]=clamp01(parse_float(value,0));s->rev++;return;
     }
     int df=-1,dw=-1,dp=-1;
     if(sscanf(key,"drum_fx_%d",&df)==1&&df>=0&&df<5){
@@ -695,6 +712,7 @@ static int core_get_param(void *instance, const char *key, char *buf, int len) {
         float pv[PAD_FIELDS]={(float)s->drum_model[pf]/15.0f,s->drum_pitch[pf],s->drum_tail[pf],s->drum_color[pf],
             s->pad_extra[pf][0],s->pad_extra[pf][1],s->pad_extra[pf][2],s->pad_extra[pf][3]};
         for(int j=0;j<PAD_FIELDS&&used<len;j++)used+=snprintf(buf+used,(size_t)(len-used),"%02x",(unsigned)(pv[j]*255.0f+.5f));
+        if(used<len)used+=snprintf(buf+used,(size_t)(len-used),"\",\"pad_fx_values\":\"%.3f,%.3f,%.3f,%.3f",(double)s->pad_fx[pf][0],(double)s->pad_fx[pf][1],(double)s->pad_fx[pf][2],(double)s->pad_fx[pf][3]);
         if(used<len)used+=snprintf(buf+used,(size_t)(len-used),"\",\"pad_bank\":\"");
         const char hex[]="0123456789abcdef";
         for(int i=0;i<DRUM_PADS&&used+16<len;i++){
@@ -783,6 +801,19 @@ static float table_osc(float phase,float hz,float x,float y,float scan){
 }
 static float fold_triangle(float x){
     float u=x+1.0f;u-=4.0f*floorf(u*.25f);return 1.0f-fabsf(u-2.0f);
+}
+/* Per-pad low/high shelving EQ, soft saturation and peak compression. */
+static float drum_pad_process(aftertime_state_t *s,drum_voice_t *d,int pad,float x){
+    const float *q=s->pad_fx[pad];
+    d->eq_low+=.035f*(x-d->eq_low);
+    float y=x+d->eq_low*(q[0]-.5f)*1.6f+(x-d->eq_low)*(q[1]-.5f)*1.6f;
+    float drive=1+q[2]*4;
+    y=y*drive/(1+fabsf(y*drive)*q[2]);
+    float peak=fabsf(y);
+    d->comp_env+=(peak>d->comp_env?.04f:.0015f)*(peak-d->comp_env);
+    float threshold=1-.78f*q[3];
+    if(d->comp_env>threshold)y*=threshold/(threshold+(d->comp_env-threshold)*(q[3]*.85f));
+    return y;
 }
 static float drum_fold_sample(const aftertime_state_t *s,const drum_voice_t *d,int pad,float x){
     float f[4];for(int j=0;j<4;j++)f[j]=(s->seq_running&&(s->fold_mask[s->drum_step][pad]&(1u<<j)))?
@@ -898,7 +929,9 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
             sample*=1.0f-ex[6]+ex[6]*v->velocity;
             filter_env=fmaxf(filter_env,v->filter_env);
             v->filter_env=fmaxf(0,v->filter_env-1.0f/(SAMPLE_RATE*(.025f+ex[5]*2.0f)));
-            v->phase_extra+=MOVEFORGE_TWO_PI*hz*ratios[interval]*vibrato/SAMPLE_RATE;
+            static const float chromatic_ratios[49]={0.250000000f,0.264865774f,0.280615512f,0.297301779f,0.314980262f,0.333709964f,0.353553391f,0.374576769f,0.396850263f,0.420448208f,0.445449359f,0.471937156f,0.500000000f,0.529731547f,0.561231024f,0.594603558f,0.629960525f,0.667419927f,0.707106781f,0.749153538f,0.793700526f,0.840896415f,0.890898718f,0.943874313f,1.000000000f,1.059463094f,1.122462048f,1.189207115f,1.259921050f,1.334839854f,1.414213562f,1.498307077f,1.587401052f,1.681792831f,1.781797436f,1.887748625f,2.000000000f,2.118926189f,2.244924097f,2.378414230f,2.519842100f,2.669679708f,2.828427125f,2.996614154f,3.174802104f,3.363585661f,3.563594873f,3.775497251f,4.000000000f};
+            float osc_ratio=s->semitone_mode?chromatic_ratios[(int)s->osc2_semitones+24]:ratios[interval];
+            v->phase_extra+=MOVEFORGE_TWO_PI*hz*osc_ratio*vibrato/SAMPLE_RATE;
             if(v->phase_extra>=MOVEFORGE_TWO_PI)v->phase_extra=fmodf(v->phase_extra,MOVEFORGE_TWO_PI);
             sample *= 1.0f + drive * 3.5f;
             sample = sample / (1.0f + fabsf(sample) * drive * 3.5f);
@@ -923,10 +956,9 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
         const float filter_amount=s->locked[35]>=0?s->locked[35]:s->extra[4];
         const float cutoff=clamp01((s->locked[5]>=0?s->locked[5]:s->cutoff)+mod[1]+filter_env*filter_amount);
         const float resonance=s->locked[6]>=0?s->locked[6]:s->resonance;
-        const float alpha=fminf(0.99f,0.015f+cutoff*0.82f);
-        const float in_l=mix_l+resonance*(mix_l-s->filter_l);
-        const float in_r=mix_r+resonance*(mix_r-s->filter_r);
-        s->filter_l += alpha*(in_l-s->filter_l); s->filter_r += alpha*(in_r-s->filter_r);
+        const float filter_drive=clamp01((s->locked[19]>=0?s->locked[19]:s->drive)+mod[4]);
+        s->filter_l=oracle_ladder_run(&s->ladder[0],mix_l,cutoff,resonance,filter_drive);
+        s->filter_r=oracle_ladder_run(&s->ladder[1],mix_r,cutoff,resonance,filter_drive);
         float drum_l=0.0f,drum_r=0.0f;
         for(int drum=0;drum<DRUM_PADS;drum++) {
             drum_voice_t *d=&s->drums[drum];
@@ -939,6 +971,7 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
                 float fade=fminf(1.0f,(float)(count-1-at)/256.0f);
                 float pan=s->pad_extra[drum][3];
                 v=drum_fold_sample(s,d,drum,v);
+                v=drum_pad_process(s,d,drum,v);
                 v*=d->envelope*fade*s->pad_extra[drum][0]*1.333333f;
                 drum_l+=v*cosf(pan*1.5707963f);drum_r+=v*sinf(pan*1.5707963f);
                 d->sample_pos+=d->sample_rate;continue;
@@ -1301,6 +1334,7 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
             if(env>.0001f)sample=drum_fold_sample(s,d,drum,sample/env)*env;
             sample*=fields[4]*1.333333f;
             sample+=noise*env*color*(pad_noise-1.0f)*0.08f;
+            sample=drum_pad_process(s,d,drum,sample);
             const float length=s->engine_mode==9?
                 (family==2?.018f+tail*tail*1.15f:family==0?.045f+tail*.48f:.025f+tail*tail*.70f+drum_decay*.06f):
                 (family==2?0.02f+drum_decay*0.22f:0.04f+drum_decay*0.45f+tail*1.3f);
@@ -1364,10 +1398,15 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
 
 /* Four independent instrument engines. The focus selects the editing target. */
 #define RACK_TRACKS 4
+#define LOOP_FRAMES (44100*8)
+typedef struct {int16_t *data;unsigned frames,pos;int mode,source,recording,playing;} loop_track_t;
+static const host_api_v1_t *oracle_host;
 #define MASTER_KEYS 16
 #define MASTER_DELAY 131072u
 #include "master_mod.h"
 #include "oracle_returns.h"
+#include "performance_fx.h"
+#include "mastering.h"
 #include "moonivibe.h"
 static const char *master_names[MASTER_KEYS]={"master_echo","master_time","master_feedback","master_tone","master_width","master_sync","master_drive","master_to_space","master_space","master_type","master_decay","master_low","master_treble","master_predelay","master_diffusion","master_spread"};
 /* Only persistent musical settings are copied. Oscillator phases, live voices,
@@ -1400,7 +1439,7 @@ typedef struct { int type; float mix,amount,tone,rate,feedback; } insert_config_
 #define SAMPLE_MAX (44100*3)
 #define INSERT_COUNT 4
 #define INSERT_DELAY 32768
-typedef struct {float l[INSERT_DELAY],r[INSERT_DELAY],lp_l,lp_r,phase;unsigned pos,hold;float held_l,held_r;} insert_state_t;
+typedef struct {float l[INSERT_DELAY],r[INSERT_DELAY],lp_l,lp_r,bp_l,bp_r,phase,env,all_l,all_r;unsigned pos,hold,anchor;float held_l,held_r;} insert_state_t;
 #define MORPH_FLOATS(X) X(level) X(attack) X(decay) X(sustain) X(release) X(cutoff) X(resonance) X(vibrato) X(fifth) X(sub) X(drive) X(fm_depth) X(fm_ratio) X(pulse_width) X(noise) X(fx_delay) X(fx_feedback) X(fx_space) X(fx_mix) X(fx_crush) X(synth_send) X(drum_send) X(drum_level) X(drum_tune) X(drum_body) X(drum_air) X(drum_decay) X(drum_snap) X(drum_noise)
 typedef struct {
     int valid,kind,engine,waveform;
@@ -1443,6 +1482,14 @@ typedef struct {
     /* Preserve the trailing alignment of the version 10 project structure. */
     _Alignas(uint64_t) float morph_mix[RACK_TRACKS][8];
     unsigned char morph_direct[RACK_TRACKS];
+    _Alignas(uint64_t) perf_sequence_t performance;
+    float pad_fx[RACK_TRACKS][DRUM_PADS][4];
+    float mastering[MK_KEYS];
+    float mixer_pan[RACK_TRACKS]; int mixer_solo[RACK_TRACKS],mixer_output[RACK_TRACKS];
+    int loop_mode[RACK_TRACKS],loop_source[RACK_TRACKS];
+    insert_config_t insert_lock[RACK_TRACKS][SEQ_STEPS][INSERT_COUNT]; unsigned char insert_mask[RACK_TRACKS][SEQ_STEPS];
+    int semitone_mode[RACK_TRACKS];
+    float osc2_semitones[RACK_TRACKS];
 } project_t;
 #define PROJECT_FIELDS(X) \
  X(scene) X(engine_mode) X(waveform) X(seq_length) X(drum_length) X(drum_focus) \
@@ -1473,7 +1520,7 @@ static void project_apply_track(aftertime_state_t *s,const project_track_t *p){
 static uint32_t project_checksum(const project_t *p){
     const unsigned char *b=(const unsigned char *)&p->focus;
     size_t size=p->version==1?offsetof(project_t,key_settings):
-        p->version==2?offsetof(project_t,spectral):p->version==3?offsetof(project_t,side_routes):p->version==4?offsetof(project_t,master_filter):p->version==5?offsetof(project_t,drum_waves):p->version==6?offsetof(project_t,pad_pitches):p->version==7?offsetof(project_t,drum_fold):p->version==8?offsetof(project_t,oracle_fx):p->version==9?offsetof(project_t,morph):p->version==10?offsetof(project_t,morph_mix):sizeof(*p);
+        p->version==2?offsetof(project_t,spectral):p->version==3?offsetof(project_t,side_routes):p->version==4?offsetof(project_t,master_filter):p->version==5?offsetof(project_t,drum_waves):p->version==6?offsetof(project_t,pad_pitches):p->version==7?offsetof(project_t,drum_fold):p->version==8?offsetof(project_t,oracle_fx):p->version==9?offsetof(project_t,morph):p->version==10?offsetof(project_t,morph_mix):p->version==11?offsetof(project_t,performance):p->version==12?offsetof(project_t,mastering):p->version==13?offsetof(project_t,semitone_mode):sizeof(*p);
     size_t n=size- offsetof(project_t,focus);
     uint32_t hash=2166136261u;for(size_t i=0;i<n;i++)hash=(hash^b[i])*16777619u;
     return hash;
@@ -1482,7 +1529,12 @@ typedef struct {
     aftertime_state_t *track[RACK_TRACKS];
     morph_bank_t morph[RACK_TRACKS];
     float morph_mix[RACK_TRACKS][8];unsigned char morph_direct[RACK_TRACKS];
+    unsigned visual_clear_rev;
     unsigned browser_request;int browser_cursor,browser_open,preview_kind,preview_index;
+    insert_config_t insert_lock[RACK_TRACKS][SEQ_STEPS][INSERT_COUNT]; unsigned char insert_mask[RACK_TRACKS][SEQ_STEPS];
+    loop_track_t loops[RACK_TRACKS]; int16_t loop_master[MOVEFORGE_BLOCK_FRAMES*2];
+    mastering_t mastering;
+    perf_sequence_t performance; perf_event_t perf_manual[2]; perf_audio_t perf_audio; int perf_last_step;
     int focus, running, record_armed, muted[RACK_TRACKS], synth_preset[RACK_TRACKS], kit_preset[RACK_TRACKS];
     side_route_t side_routes[4]; float side_env[4];
     insert_config_t inserts[RACK_TRACKS][INSERT_COUNT]; insert_state_t *insert_state;
@@ -1495,10 +1547,11 @@ typedef struct {
     project_t *project;
     pthread_t project_thread;
     atomic_int project_job,project_stop,project_last,project_error;
+    atomic_int startup_pref_dirty; int startup_last;
     int project_thread_started,project_active,project_dirty,project_pending_new,project_pending_load,project_seen_job,project_seen_last;
     unsigned project_wait,project_seed,project_id;
     char project_name[48],project_dir[512];
-    float gain[RACK_TRACKS];
+    float gain[RACK_TRACKS],mixer_pan[RACK_TRACKS]; int mixer_solo[RACK_TRACKS],mixer_output[RACK_TRACKS];
     atomic_int meter_readout[RACK_TRACKS],meter_hold_readout[RACK_TRACKS];
     float meter_level[RACK_TRACKS],meter_peak[RACK_TRACKS];
     unsigned meter_hold_frames[RACK_TRACKS];
@@ -1632,6 +1685,12 @@ static void *project_worker(void *arg){
     if(existing){fclose(existing);atomic_store(&r->project_last,1);}
     const struct timespec pause={0,20000000};
     while(!atomic_load(&r->project_stop)||atomic_load(&r->project_job)==1){
+        if(atomic_exchange(&r->startup_pref_dirty,0)){
+            char pref[640];snprintf(pref,sizeof(pref),"%s/startup.conf",r->project_dir);
+            if(mkdir(r->project_dir,0755)==0||errno==EEXIST){
+              FILE *f=fopen(pref,"w");if(f){fprintf(f,"%d\n",r->startup_last);fclose(f);}
+            }
+        }
         if(atomic_load(&r->sample_job)==1){
             r->sample_result=sample_cache_load(r,r->sample_request);
             atomic_store(&r->sample_job,r->sample_result>=0?2:3);
@@ -1650,7 +1709,7 @@ static void *project_worker(void *arg){
         }else if(job==2){
             FILE *f=fopen(last,"rb");memset(r->project,0,sizeof(*r->project));
             size_t got=f?fread(r->project,1,sizeof(*r->project),f):0;
-            int ok=(got==sizeof(*r->project)&&r->project->version==11)||(got==offsetof(project_t,morph_mix)&&r->project->version==10)||(got==offsetof(project_t,morph)&&r->project->version==9)||(got==offsetof(project_t,oracle_fx)&&r->project->version==8)||(got==offsetof(project_t,drum_fold)&&r->project->version==7)||(got==offsetof(project_t,pad_pitches)&&r->project->version==6)||(got==offsetof(project_t,drum_waves)&&r->project->version==5)||(got==offsetof(project_t,master_filter)&&r->project->version==4)||
+            int ok=(got==sizeof(*r->project)&&r->project->version==14)||(got==offsetof(project_t,semitone_mode)&&r->project->version==13)||(got==offsetof(project_t,mastering)&&r->project->version==12)||(got==offsetof(project_t,performance)&&r->project->version==11)||(got==offsetof(project_t,morph_mix)&&r->project->version==10)||(got==offsetof(project_t,morph)&&r->project->version==9)||(got==offsetof(project_t,oracle_fx)&&r->project->version==8)||(got==offsetof(project_t,drum_fold)&&r->project->version==7)||(got==offsetof(project_t,pad_pitches)&&r->project->version==6)||(got==offsetof(project_t,drum_waves)&&r->project->version==5)||(got==offsetof(project_t,master_filter)&&r->project->version==4)||
                 (got==offsetof(project_t,side_routes)&&r->project->version==3)||
                 (got==offsetof(project_t,spectral)&&r->project->version==2)||
                 (got==offsetof(project_t,key_settings)&&r->project->version==1);
@@ -1663,7 +1722,7 @@ static void *project_worker(void *arg){
             }
             if(ok)ok=!memcmp(r->project->magic,"ATOPROJ",8)&&
                 r->project->size==(r->project->version==1?offsetof(project_t,key_settings):
-                    r->project->version==2?offsetof(project_t,spectral):r->project->version==3?offsetof(project_t,side_routes):r->project->version==4?offsetof(project_t,master_filter):r->project->version==5?offsetof(project_t,drum_waves):r->project->version==6?offsetof(project_t,pad_pitches):r->project->version==7?offsetof(project_t,drum_fold):r->project->version==8?offsetof(project_t,oracle_fx):r->project->version==9?offsetof(project_t,morph):r->project->version==10?offsetof(project_t,morph_mix):sizeof(*r->project))&&r->project->checksum==project_checksum(r->project)&&
+                    r->project->version==2?offsetof(project_t,spectral):r->project->version==3?offsetof(project_t,side_routes):r->project->version==4?offsetof(project_t,master_filter):r->project->version==5?offsetof(project_t,drum_waves):r->project->version==6?offsetof(project_t,pad_pitches):r->project->version==7?offsetof(project_t,drum_fold):r->project->version==8?offsetof(project_t,oracle_fx):r->project->version==9?offsetof(project_t,morph):r->project->version==10?offsetof(project_t,morph_mix):r->project->version==11?offsetof(project_t,performance):r->project->version==12?offsetof(project_t,mastering):r->project->version==13?offsetof(project_t,semitone_mode):sizeof(*r->project))&&r->project->checksum==project_checksum(r->project)&&
                 r->project->name[sizeof(r->project->name)-1]==0;
             atomic_store(&r->project_error,!ok);
             atomic_store(&r->project_job,ok?3:0);
@@ -1674,7 +1733,7 @@ static void *project_worker(void *arg){
 }
 static void project_capture(rack_t *r){
     project_t *p=r->project;memset(p,0,sizeof(*p));
-    memcpy(p->magic,"ATOPROJ",8);p->version=11;p->size=sizeof(*p);memcpy(p->morph,r->morph,sizeof(p->morph));
+    memcpy(p->magic,"ATOPROJ",8);p->version=14;memcpy(p->insert_lock,r->insert_lock,sizeof(p->insert_lock));memcpy(p->insert_mask,r->insert_mask,sizeof(p->insert_mask));for(int t=0;t<RACK_TRACKS;t++){p->loop_mode[t]=r->loops[t].mode;p->loop_source[t]=r->loops[t].source;}memcpy(p->mixer_pan,r->mixer_pan,sizeof(p->mixer_pan));memcpy(p->mixer_solo,r->mixer_solo,sizeof(p->mixer_solo));memcpy(p->mixer_output,r->mixer_output,sizeof(p->mixer_output));memcpy(p->mastering,r->mastering.p,sizeof(p->mastering));p->size=sizeof(*p);p->performance=r->performance;memcpy(p->morph,r->morph,sizeof(p->morph));
     memcpy(p->morph_mix,r->morph_mix,sizeof(p->morph_mix));memcpy(p->morph_direct,r->morph_direct,sizeof(p->morph_direct));
     memcpy(&p->oracle_fx,&r->oracle_fx,sizeof(p->oracle_fx));
     memcpy(p->master_filter,r->master_filter,sizeof(p->master_filter));p->master_mod=r->master_mod;memcpy(p->filter_lock,r->filter_lock,sizeof(p->filter_lock));
@@ -1691,8 +1750,10 @@ static void project_capture(rack_t *r){
     for(int i=0;i<RACK_TRACKS;i++){
         aftertime_state_t *s=r->track[i];project_capture_track(&p->tracks[i],s);
         p->spectral[i]=s->spectral;p->drum_ext[i]=s->drum_ext;
+        p->semitone_mode[i]=s->semitone_mode;p->osc2_semitones[i]=s->osc2_semitones;
         memcpy(p->drum_waves[i],s->drum_waves,sizeof(s->drum_waves));
         memcpy(p->drum_fx[i],s->drum_fx,sizeof(s->drum_fx));
+        memcpy(p->pad_fx[i],s->pad_fx,sizeof(s->pad_fx));
         memcpy(p->pad_pitches[i],s->pad_pitches,sizeof(s->pad_pitches));
         memcpy(p->drum_fold[i],s->drum_fold,sizeof(s->drum_fold));
         memcpy(p->fold_lock[i],s->fold_lock,sizeof(s->fold_lock));
@@ -1712,6 +1773,18 @@ static void project_apply(rack_t *r){
     else oracle_fx_defaults(r);
     r->return_dirty=1;memset(r->return_tail,0,sizeof(r->return_tail));for(int b=0;b<2;b++)gm_rev_reset(r->return_rev[b]);
     memset(r->return_state,0,2*sizeof(*r->return_state));memset(r->grey_state,0,sizeof(*r->grey_state));
+    memset(r->insert_mask,0,sizeof(r->insert_mask));
+    if(p->version>=13){memcpy(r->insert_lock,p->insert_lock,sizeof(r->insert_lock));memcpy(r->insert_mask,p->insert_mask,sizeof(r->insert_mask));}
+    mastering_defaults(&r->mastering);if(p->version>=13)memcpy(r->mastering.p,p->mastering,sizeof(p->mastering));
+    for(int t=0;t<RACK_TRACKS;t++){
+      r->loops[t].mode=p->version>=13&&p->loop_mode[t]>=0&&p->loop_mode[t]<=2?p->loop_mode[t]:0;
+      r->loops[t].source=p->version>=13?!!p->loop_source[t]:0;r->loops[t].recording=r->loops[t].playing=0;r->loops[t].frames=r->loops[t].pos=0;
+      r->mixer_pan[t]=p->version>=13?clamp01(p->mixer_pan[t]):.5f;
+      r->mixer_solo[t]=p->version>=13?!!p->mixer_solo[t]:0;
+      r->mixer_output[t]=p->version>=13&&p->mixer_output[t]>=0&&p->mixer_output[t]<=2?p->mixer_output[t]:0;
+    }
+    if(p->version>=12)r->performance=p->performance;else perf_sequence_init(&r->performance);
+    r->perf_manual[0].preset=r->perf_manual[1].preset=-1;
     if(p->version>=5){memcpy(r->master_filter,p->master_filter,sizeof(r->master_filter));r->master_mod=p->master_mod;memcpy(r->filter_lock,p->filter_lock,sizeof(r->filter_lock));}
     else {float f[4]={.95f,.1f,0,0};memcpy(r->master_filter,f,sizeof(f));master_mod_defaults(&r->master_mod);memset(r->filter_lock,0,sizeof(r->filter_lock));}
     memset(&r->mod_runtime,0,sizeof(r->mod_runtime));
@@ -1728,6 +1801,10 @@ static void project_apply(rack_t *r){
     memcpy(r->master_mask,p->master_mask,sizeof(r->master_mask));
     for(int i=0;i<RACK_TRACKS;i++){
         aftertime_state_t *s=r->track[i];project_apply_track(s,&p->tracks[i]);
+        if(p->version>=14){s->semitone_mode=!!p->semitone_mode[i];s->osc2_semitones=fmaxf(-24,fminf(24,roundf(p->osc2_semitones[i])));}
+        if(p->version>=12)memcpy(s->pad_fx,p->pad_fx[i],sizeof(s->pad_fx));
+        else for(int j=0;j<DRUM_PADS;j++){s->pad_fx[j][0]=s->pad_fx[j][1]=.5f;s->pad_fx[j][2]=s->pad_fx[j][3]=0;}
+
         if(p->version>=7)memcpy(s->pad_pitches,p->pad_pitches[i],sizeof(s->pad_pitches));
         else memset(s->pad_pitches,0,sizeof(s->pad_pitches));
         if(p->version>=8){
@@ -1752,7 +1829,7 @@ static void project_apply(rack_t *r){
             const int *k=p->key_settings[i];
             s->key_layout=s->engine_mode?4:(k[0]>=0&&k[0]<=11&&k[0]!=4?k[0]:0);
             s->key_octave=k[1]>=-2&&k[1]<=2?k[1]:0;
-            s->key_root=k[2]>=0&&k[2]<12?k[2]:0;s->key_scale=k[3]>=0&&k[3]<28?k[3]:0;
+            s->key_root=k[2]>=0&&k[2]<12?k[2]:0;s->key_scale=k[3]>=0&&k[3]<128?k[3]:0;
         }else s->key_layout=s->engine_mode?4:0;
     }
     for(int t=0;t<RACK_TRACKS;t++)for(int d=0;d<DRUM_PADS;d++){
@@ -1959,12 +2036,20 @@ static void project_new(rack_t *r){
     struct timespec now;timespec_get(&now,TIME_UTC);
     unsigned seed=++r->project_seed+(unsigned)now.tv_sec+(unsigned)now.tv_nsec;
     unsigned pick=project_rand(&seed);r->project_id=(unsigned)now.tv_nsec^(unsigned)now.tv_sec^(++r->project_seed*2654435761u);
-    snprintf(r->project_name,sizeof(r->project_name),"%s %s %03u",first[pick%12],second[(pick/12)%12],(pick/144)%1000);
+    struct tm date;time_t seconds=now.tv_sec;localtime_r(&seconds,&date);
+    char stamp[16];strftime(stamp,sizeof(stamp),"%Y%m%d",&date);
+    snprintf(r->project_name,sizeof(r->project_name),"%s %s %s",first[pick%12],second[(pick/12)%12],stamp);
     r->running=0;r->focus=0;r->project_active=1;
     memset(r->master_mask,0,sizeof(r->master_mask));
+    memset(r->insert_mask,0,sizeof(r->insert_mask));
+    for(int t=0;t<RACK_TRACKS;t++){r->mixer_pan[t]=.5f;r->mixer_solo[t]=r->mixer_output[t]=0;r->loops[t].mode=r->loops[t].source=r->loops[t].recording=r->loops[t].playing=0;r->loops[t].frames=r->loops[t].pos=0;}
+    mastering_defaults(&r->mastering);perf_sequence_init(&r->performance);r->perf_manual[0].preset=r->perf_manual[1].preset=-1;r->perf_last_step=-1;
     const float master_defaults[MASTER_KEYS]={.12f,.38f,.35f,.6f,.75f,0,.1f,.15f,.16f,0,.38f,.5f,.5f,.04f,.8f,.75f};
     memcpy(r->master,master_defaults,sizeof(r->master));
     {float f[4]={.95f,.1f,0,0};memcpy(r->master_filter,f,sizeof(f));}
+    memset(r->insert_mask,0,sizeof(r->insert_mask));
+    for(int t=0;t<RACK_TRACKS;t++){r->mixer_pan[t]=.5f;r->mixer_solo[t]=r->mixer_output[t]=0;r->loops[t].mode=r->loops[t].source=r->loops[t].recording=r->loops[t].playing=0;r->loops[t].frames=r->loops[t].pos=0;}
+    mastering_defaults(&r->mastering);perf_sequence_init(&r->performance);r->perf_manual[0].preset=r->perf_manual[1].preset=-1;r->perf_last_step=-1;
     master_mod_defaults(&r->master_mod);memset(r->filter_lock,0,sizeof(r->filter_lock));memset(&r->mod_runtime,0,sizeof(r->mod_runtime));r->master_dirty=1;gm_rev_reset(r->reverb);
     memset(r->delay_l,0,MASTER_DELAY*sizeof(float));memset(r->delay_r,0,MASTER_DELAY*sizeof(float));r->delay_pos=0;
     unsigned prior_synth=FACTORY_SYNTH_COUNT,prior_kit=FACTORY_KIT_COUNT;
@@ -1986,19 +2071,7 @@ static void project_new(rack_t *r){
         }
         t->seq_length=i==2?12:16;t->drum_length=i==3?12:16;
         t->tempo=90+(float)(pick%51);
-        if(i>=2){
-            for(int step=0;step<t->drum_length;step++){
-                if(step%4==0||(i==3&&step%8==7))t->pad_steps[step][0]=1;
-                if(step%4==2)t->pad_steps[step][1]=1;
-                if((step+(int)(pick%2))%2==0)t->pad_steps[step][2]=1;
-            }
-        }else{
-            const int intervals[4]={0,7,12,24};int root=48+(i==2?12:0);
-            for(int step=0;step<t->seq_length;step++)if(step%(i==2?3:4)==0){
-                t->seq_count[step]=1;t->seq_on[step]=1;
-                t->seq_notes[step][0]=root+intervals[project_rand(&seed)%4];
-            }
-        }
+        /* New projects start with empty sequences and randomized instruments. */
     }
     r->project_dirty=1;r->project_wait=0;
 }
@@ -2014,6 +2087,7 @@ static void *rack_create(const char *dir,const char *defaults) {
         moonivibe_set_param(&r->vibe[b],"lamp",b?3:2);moonivibe_set_param(&r->vibe[b],"spread",.75);
     }
     r->insert_state=calloc(RACK_TRACKS*INSERT_COUNT,sizeof(insert_state_t));
+    for(int t=0;t<RACK_TRACKS;t++)r->loops[t].data=calloc(LOOP_FRAMES*2,sizeof(int16_t));
     r->preview=core_create_instance(dir,defaults);
     r->browse_undo=core_create_instance(dir,defaults);
     for(int t=0;t<RACK_TRACKS;t++)for(int j=0;j<INSERT_COUNT;j++)r->inserts[t][j]=(insert_config_t){0,.5f,.5f,.5f,.35f,.4f};
@@ -2027,6 +2101,9 @@ static void *rack_create(const char *dir,const char *defaults) {
     if(mkdir(r->sample_dir,0755)!=0&&errno!=EEXIST)r->sample_status=-1;
     for(int i=0;i<4;i++){r->side_routes[i].pad=-1;r->side_routes[i].source=1;r->side_routes[i].destination=0;r->side_routes[i].attack=.01f;r->side_routes[i].release=.2f;}
     if(!r->delay_l||!r->delay_r||!r->reverb||!r->insert_state||!r->preview||!r->browse_undo||!r->return_state||!r->grey_state||!r->return_rev[0]||!r->return_rev[1]){for(int b=0;b<2;b++)gm_rev_destroy(r->return_rev[b]);free(r->return_state);free(r->grey_state);core_destroy_instance(r->preview);core_destroy_instance(r->browse_undo);free(r->insert_state);free(r->delay_l);free(r->delay_r);gm_rev_destroy(r->reverb);free(r);return NULL;}
+    memset(r->insert_mask,0,sizeof(r->insert_mask));
+    for(int t=0;t<RACK_TRACKS;t++){r->mixer_pan[t]=.5f;r->mixer_solo[t]=r->mixer_output[t]=0;r->loops[t].mode=r->loops[t].source=r->loops[t].recording=r->loops[t].playing=0;r->loops[t].frames=r->loops[t].pos=0;}
+    mastering_defaults(&r->mastering);perf_sequence_init(&r->performance);r->perf_manual[0].preset=r->perf_manual[1].preset=-1;r->perf_last_step=-1;
     const float master_defaults[MASTER_KEYS]={.12f,.38f,.35f,.6f,.75f,0,.1f,.15f,.16f,0,.38f,.5f,.5f,.04f,.8f,.75f};
     memcpy(r->master,master_defaults,sizeof(master_defaults));r->master_dirty=1;
     gm_rev_params_default(&r->reverb_params);
@@ -2067,7 +2144,13 @@ static void *rack_create(const char *dir,const char *defaults) {
     atomic_init(&r->project_last,0);atomic_init(&r->project_error,0);
     if(r->project&&pthread_create(&r->project_thread,NULL,project_worker,r)==0)r->project_thread_started=1;
     else atomic_store(&r->project_error,1);
-    project_new(r);r->project_active=0;r->project_dirty=0;r->project_wait=0;
+    atomic_init(&r->startup_pref_dirty,0);
+    char pref[640],last[640];snprintf(pref,sizeof(pref),"%s/startup.conf",r->project_dir);
+    FILE *pf=fopen(pref,"r");if(pf){int v=0;if(fscanf(pf,"%d",&v)==1)r->startup_last=!!v;fclose(pf);}
+    snprintf(last,sizeof(last),"%s/last.atp",r->project_dir);
+    FILE *lf=r->startup_last?fopen(last,"rb"):NULL;
+    project_new(r);
+    if(lf){fclose(lf);r->project_active=0;r->project_dirty=0;r->project_pending_load=1;}
     return r;
 }
 static void rack_destroy(void *instance){
@@ -2077,7 +2160,7 @@ static void rack_destroy(void *instance){
     free(r->project);free(r->insert_state);free(r->return_state);free(r->grey_state);core_destroy_instance(r->preview);core_destroy_instance(r->browse_undo);
     for(int i=0;i<SAMPLE_SLOTS;i++)free(r->samples[i]);
     for(int i=0;i<RACK_TRACKS;i++)core_destroy_instance(r->track[i]);
-    gm_rev_destroy(r->reverb);free(r->delay_l);free(r->delay_r);free(r);
+    gm_rev_destroy(r->reverb);free(r->delay_l);free(r->delay_r);for(int t=0;t<RACK_TRACKS;t++)free(r->loops[t].data);free(r);
 }
 static void capture_browse_undo(rack_t *r){
     int slot=r->focus;
@@ -2275,6 +2358,56 @@ static void morph_read_mix(rack_t *r,float w[8]){
 }
 static void rack_set(void *instance,const char *key,const char *value){
     rack_t *r=instance;if(!r||!key||!value)return;
+    int lt=-1;char lk[24];
+    if(sscanf(key,"loop_%23[a-z]_%d",lk,&lt)==2&&lt>=0&&lt<RACK_TRACKS){
+      loop_track_t *l=&r->loops[lt];int v=(int)parse_uint(value,0);
+      if(!strcmp(lk,"mode")){l->mode=v%3;l->recording=0;l->playing=0;l->pos=0;}
+      else if(!strcmp(lk,"source"))l->source=!!v;
+      else if(!strcmp(lk,"play")){l->playing=!!v&&l->frames>0;l->pos=0;}
+      else if(!strcmp(lk,"record")){
+        if(v&&!l->recording&&l->data){l->frames=l->pos=0;l->playing=0;l->recording=1;l->mode=2;}
+        else if(!v&&l->recording){l->recording=0;l->pos=0;l->playing=l->frames>0;}
+      }else if(!strcmp(lk,"clear")){l->frames=l->pos=0;l->recording=l->playing=0;}
+      if(r->project_active){r->project_dirty=1;r->project_wait=0;}r->track[r->focus]->rev++;return;
+    }
+    int mx=-1;char mx_extra;
+    if((sscanf(key,"mixer_pan_%d%c",&mx,&mx_extra)==1||sscanf(key,"mixer_solo_%d%c",&mx,&mx_extra)==1||sscanf(key,"mixer_output_%d%c",&mx,&mx_extra)==1)&&mx>=0&&mx<RACK_TRACKS){
+      if(!strncmp(key,"mixer_pan_",10))r->mixer_pan[mx]=clamp01(parse_float(value,.5f));
+      else if(!strncmp(key,"mixer_solo_",11))r->mixer_solo[mx]=parse_uint(value,0)!=0;
+      else r->mixer_output[mx]=(int)(parse_uint(value,0)%3);
+      if(r->project_active){r->project_dirty=1;r->project_wait=0;}r->track[r->focus]->rev++;return;
+    }
+    int mk_index=-1;char mk_extra;
+    if(sscanf(key,"mastering_param_%d%c",&mk_index,&mk_extra)==1&&mk_index>=0&&mk_index<MK_KEYS){
+      r->mastering.p[mk_index]=clamp01(parse_float(value,r->mastering.p[mk_index]));
+      if(r->project_active){r->project_dirty=1;r->project_wait=0;}r->track[r->focus]->rev++;return;
+    }
+    if(!strcmp(key,"perf_audio")||!strcmp(key,"perf_visual")){
+        int t=!strcmp(key,"perf_visual");r->perf_manual[t]=perf_parse(value);
+        if(r->record_armed&&r->running&&r->perf_manual[t].preset>=0){
+            int step=r->track[0]->seq_step%PERF_STEPS;
+            r->performance.step[t][step]=r->perf_manual[t];
+            if(r->project_active){r->project_dirty=1;r->project_wait=0;}
+        }
+        r->track[r->focus]->rev++;return;
+    }
+    if(!strcmp(key,"perf_clear")){
+        int t=(int)parse_uint(value,2);
+        for(int a=0;a<2;a++)if(t==a||t==2){
+          for(int j=0;j<PERF_STEPS;j++)r->performance.step[a][j].preset=-1;
+          r->perf_manual[a].preset=-1;
+        }
+        if(r->project_active){r->project_dirty=1;r->project_wait=0;}
+        r->track[r->focus]->rev++;return;
+    }
+    if(!strcmp(key,"perf_step")){
+        int t,step,off=0;
+        if(sscanf(value,"%d,%d,%n",&t,&step,&off)==2&&t>=0&&t<2&&step>=0&&step<PERF_STEPS&&off>0){
+          r->performance.step[t][step]=perf_parse(value+off);
+          if(r->project_active){r->project_dirty=1;r->project_wait=0;}
+          r->track[r->focus]->rev++;
+        }return;
+    }
     int bus=-1,track=-1;char extra;
     if(sscanf(key,"oracle_return_%d%c",&bus,&extra)==1&&bus>=0&&bus<2){
         oracle_return_cfg_t q;int n=sscanf(value,"%d,%f,%f,%f,%f,%f,%f,%f,%f",&q.mode,&q.level,&q.time,&q.feedback,&q.grain,&q.pitch,&q.scatter,&q.tone,&q.width);
@@ -2338,7 +2471,7 @@ static void rack_set(void *instance,const char *key,const char *value){
         aftertime_state_t *dst=r->preview;
         if(r->preview_left<=0||r->preview_kind!=kind||r->preview_index!=index){
           memcpy(dst,r->track[r->focus],sizeof(*dst));memset(dst->voices,0,sizeof(dst->voices));memset(dst->drums,0,sizeof(dst->drums));
-          memset(dst->fx_l,0,sizeof(dst->fx_l));memset(dst->fx_r,0,sizeof(dst->fx_r));dst->filter_l=dst->filter_r=0;dst->seq_running=0;
+          memset(dst->fx_l,0,sizeof(dst->fx_l));memset(dst->fx_r,0,sizeof(dst->fx_r));dst->filter_l=dst->filter_r=0;memset(dst->ladder,0,sizeof(dst->ladder));dst->seq_running=0;
           dst->engine_mode=kind?1:0;
           if(kind){factory_kit_apply(dst,(unsigned)index);memset(dst->sample_data,0,sizeof(dst->sample_data));memset(dst->sample_length,0,sizeof(dst->sample_length));}
           else factory_synth_apply(dst,(unsigned)index);
@@ -2361,7 +2494,7 @@ static void rack_set(void *instance,const char *key,const char *value){
         memcpy(dst,r->track[r->focus],sizeof(*dst));
         memset(dst->voices,0,sizeof(dst->voices));memset(dst->drums,0,sizeof(dst->drums));
         memset(dst->fx_l,0,sizeof(dst->fx_l));memset(dst->fx_r,0,sizeof(dst->fx_r));
-        dst->filter_l=dst->filter_r=0;dst->seq_running=0;
+        dst->filter_l=dst->filter_r=0;memset(dst->ladder,0,sizeof(dst->ladder));dst->seq_running=0;
         dst->engine_mode=kind?1:0;
         if(kind){
             factory_kit_apply(dst,index);
@@ -2393,7 +2526,7 @@ static void rack_set(void *instance,const char *key,const char *value){
             dst->engine_mode=dst->engine_mode?dst->engine_mode:1;dst->seq_running=0;
             memset(dst->voices,0,sizeof(dst->voices));memset(dst->drums,0,sizeof(dst->drums));
             memset(dst->fx_l,0,sizeof(dst->fx_l));memset(dst->fx_r,0,sizeof(dst->fx_r));
-            dst->filter_l=dst->filter_r=0;
+            dst->filter_l=dst->filter_r=0;memset(dst->ladder,0,sizeof(dst->ladder));
             for(int i=0;i<DRUM_PADS;i++)dst->drums[i].noise_state=0x1234u+(unsigned)i*7919u;
         }
         dst->sample_data[pad]=NULL;dst->sample_length[pad]=0;
@@ -2410,9 +2543,13 @@ static void rack_set(void *instance,const char *key,const char *value){
     if(sscanf(key,"insert_%d_%d",&it,&ix)==2&&it>=0&&it<RACK_TRACKS&&ix>=0&&ix<INSERT_COUNT){
         insert_config_t q=r->inserts[it][ix];int old=q.type;
         if(sscanf(value,"%d,%f,%f,%f,%f,%f",&q.type,&q.mix,&q.amount,&q.tone,&q.rate,&q.feedback)==6&&
-           q.type>=0&&q.type<=7&&isfinite(q.mix)&&isfinite(q.amount)&&isfinite(q.tone)&&isfinite(q.rate)&&isfinite(q.feedback)){
+           q.type>=0&&q.type<=19&&isfinite(q.mix)&&isfinite(q.amount)&&isfinite(q.tone)&&isfinite(q.rate)&&isfinite(q.feedback)){
             q.mix=clamp01(q.mix);q.amount=clamp01(q.amount);q.tone=clamp01(q.tone);q.rate=clamp01(q.rate);q.feedback=clamp01(q.feedback);
             r->inserts[it][ix]=q;
+            if(r->record_armed&&r->running){
+              int step=r->track[it]->seq_step%SEQ_STEPS;
+              r->insert_lock[it][step][ix]=q;r->insert_mask[it][step]|=(unsigned char)(1u<<ix);
+            }
             if(old!=q.type)memset(&r->insert_state[it*INSERT_COUNT+ix],0,sizeof(insert_state_t));
             r->track[r->focus]->rev++;if(r->project_active){r->project_dirty=1;r->project_wait=0;}
         }return;
@@ -2439,6 +2576,9 @@ static void rack_set(void *instance,const char *key,const char *value){
     if(!strcmp(key,"click_on")){r->click_on=parse_uint(value,0)!=0;return;}
     if(!strcmp(key,"click_level")){r->click_level=clamp01(parse_float(value,.5f));return;}
 
+    if(!strcmp(key,"project_startup")){
+        r->startup_last=!!parse_uint(value,0);atomic_store(&r->startup_pref_dirty,1);return;
+    }
     if(!strcmp(key,"project_new")){
         if(!r->project_active){r->project_active=1;r->project_dirty=1;r->project_wait=0;r->track[r->focus]->rev++;return;}
         if(r->project_active&&r->project_dirty){r->project_pending_new=1;return;}
@@ -2544,9 +2684,9 @@ static void rack_set(void *instance,const char *key,const char *value){
          * Leave notes, base values and the other scopes intact. */
         int scope=(int)parse_uint(value,0);
         if(scope<0||scope>3)return;
-        if(scope==2){r->undo_valid=0;r->browse_valid=0;}
+        if(scope==2){r->undo_valid=0;r->browse_valid=0;r->visual_clear_rev++;}
         else capture_sequence_undo(r,r->focus);
-        const uint64_t video_mask=((UINT64_C(0x7f)<<10)|(UINT64_C(0xff)<<39));
+        const uint64_t video_mask=((UINT64_C(0xff)<<10)|(UINT64_C(0xff)<<39));
         for(int slot=0;slot<RACK_TRACKS;slot++){
             if(scope!=2&&slot!=r->focus)continue;
             aftertime_state_t *t=r->track[slot];
@@ -2562,8 +2702,10 @@ static void rack_set(void *instance,const char *key,const char *value){
                     memset(t->fold_mask[step],0,sizeof(t->fold_mask[step]));
                     memset(t->drum_ext.mask[step],0,sizeof(t->drum_ext.mask[step]));
                 }
+                if(scope==0||scope==1||scope==3)r->insert_mask[slot][step]=0;
                 if(scope==3)r->master_mask[slot][step]=0;
             }
+            if(scope==2)for(int i=0;i<PARAM_COUNT;i++)if(video_mask&(UINT64_C(1)<<i))t->locked[i]=-1;
             if(scope==0||scope==3){
                 for(int i=0;i<PARAM_COUNT;i++)if(scope==3||!(video_mask&(UINT64_C(1)<<i)))t->locked[i]=-1;
                 for(int i=0;i<10;i++)t->lfo_active[i]=-1;
@@ -2607,7 +2749,7 @@ static void rack_set(void *instance,const char *key,const char *value){
         for(int step=0;step<SEQ_STEPS;step++){
             char index[16];snprintf(index,sizeof(index),"%d",step);
             core_set_param(r->track[slot],"stepclear",index);
-            r->master_mask[slot][step]=0;
+            r->master_mask[slot][step]=0;r->insert_mask[slot][step]=0;
         }
         return;
     }
@@ -2637,7 +2779,7 @@ static void rack_set(void *instance,const char *key,const char *value){
     if(!strcmp(key,"record_armed")){r->record_armed=parse_uint(value,0)!=0;return;}
     if(!strncmp(key,"video_record_",13)){
         const char *name=key+13;
-        for(int i=0;i<PARAM_COUNT;i++)if(!strcmp(name,param_names[i])&&((i>=9&&i<=16)||(i>=39&&i<=46))){
+        for(int i=0;i<PARAM_COUNT;i++)if(!strcmp(name,param_names[i])&&((i>=10&&i<=17)||(i>=39&&i<=46))){
             aftertime_state_t *v=r->track[0];char lock[80];
             snprintf(lock,sizeof(lock),"lock_%d_%s",v->seq_step,name);
             core_set_param(v,lock,value);return;
@@ -2815,9 +2957,9 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
         for(int i=0;i<RACK_TRACKS;i++){types[i]=r->track[i]->engine_mode?'D':'S';mutes[i]=r->muted[i]?'1':'0';}
         types[RACK_TRACKS]=0;mutes[RACK_TRACKS]=0;
         int extra=snprintf(buf+n-1,(size_t)(len-n+1),
-            ",\"track_select\":\"%d\",\"track_mode\":\"%d\",\"track_mute\":\"%d\",\"track_gain\":\"%.3f\",\"tempo\":\"%.1f\",\"synth_preset\":\"%d\",\"kit_preset\":\"%d\",\"project_name\":\"%s\",\"project_active\":\"%d\",\"project_last\":\"%d\",\"project_job\":\"%d\",\"project_error\":\"%d\",\"rack_types\":\"%s\",\"rack_mutes\":\"%s\",\"key_layout\":\"%d\",\"key_octave\":\"%d\",\"key_root\":\"%d\",\"key_scale\":\"%d\"}",
+            ",\"track_select\":\"%d\",\"track_mode\":\"%d\",\"track_mute\":\"%d\",\"track_gain\":\"%.3f\",\"tempo\":\"%.1f\",\"synth_preset\":\"%d\",\"kit_preset\":\"%d\",\"project_name\":\"%s\",\"project_active\":\"%d\",\"project_last\":\"%d\",\"project_job\":\"%d\",\"project_error\":\"%d\",\"rack_types\":\"%s\",\"rack_mutes\":\"%s\",\"key_layout\":\"%d\",\"key_octave\":\"%d\",\"key_root\":\"%d\",\"key_scale\":\"%d\",\"semitone_mode\":\"%d\",\"osc2_semitones\":\"%.0f\"}",
             r->focus,s->engine_mode!=0,r->muted[r->focus],(double)r->gain[r->focus],(double)s->tempo,r->synth_preset[r->focus],r->kit_preset[r->focus],
-            r->project_name,r->project_active,atomic_load(&r->project_last),atomic_load(&r->project_job),atomic_load(&r->project_error),types,mutes,s->key_layout,s->key_octave,s->key_root,s->key_scale);
+            r->project_name,r->project_active,atomic_load(&r->project_last),atomic_load(&r->project_job),atomic_load(&r->project_error),types,mutes,s->key_layout,s->key_octave,s->key_root,s->key_scale,s->semitone_mode,(double)s->osc2_semitones);
         if(extra<0||n-1+extra>=len)return -1;
         int wave_used=n-1+extra;
         if(wave_used<1||buf[wave_used-1]!='}')return -1;
@@ -2846,11 +2988,41 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
             (double)mw[4],(double)mw[5],(double)mw[6],(double)mw[7]);
         if(gain_len<0||used+gain_len>=len)return -1;
         used+=gain_len-1;
+        int ps=r->track[0]->seq_step%PERF_STEPS;
+        perf_event_t pv=r->perf_manual[1];
+        if(pv.preset<0&&r->running)pv=r->performance.step[1][ps];
+        int mxw=snprintf(buf+used,(size_t)(len-used),",\"project_startup\":\"%d\",\"mixer_data\":\"",r->startup_last);
+        if(mxw<0||used+mxw>=len)return -1;used+=mxw;
+        for(int t=0;t<RACK_TRACKS;t++){
+          mxw=snprintf(buf+used,(size_t)(len-used),"%s%.3f,%d,%d",t?"|":"",(double)r->mixer_pan[t],r->mixer_solo[t],r->mixer_output[t]);
+          if(mxw<0||used+mxw>=len)return -1;used+=mxw;
+        }
+        if(used+2>=len)return -1;buf[used++]='"';buf[used]=0;
+        int loopw=snprintf(buf+used,(size_t)(len-used),",\"loop_data\":\"");
+        if(loopw<0||used+loopw>=len)return -1;used+=loopw;
+        for(int t=0;t<RACK_TRACKS;t++){
+          loop_track_t *l=&r->loops[t];loopw=snprintf(buf+used,(size_t)(len-used),"%s%d,%d,%d,%d,%u",t?"|":"",l->mode,l->source,l->recording,l->playing,l->frames);
+          if(loopw<0||used+loopw>=len)return -1;used+=loopw;
+        }
+        if(used+2>=len)return -1;buf[used++]='"';buf[used]=0;
+        int mkw=snprintf(buf+used,(size_t)(len-used),",\"mastering_data\":\"");
+        if(mkw<0||used+mkw>=len)return -1;used+=mkw;
+        for(int i=0;i<MK_KEYS;i++){mkw=snprintf(buf+used,(size_t)(len-used),"%s%.3f",i?",":"",(double)r->mastering.p[i]);if(mkw<0||used+mkw>=len)return -1;used+=mkw;}
+        mkw=snprintf(buf+used,(size_t)(len-used),"\",\"mastering_meter\":\"%d,%d,%d,%d,%d,%d\"",atomic_load(&r->mastering.meter[0]),atomic_load(&r->mastering.meter[1]),atomic_load(&r->mastering.meter[2]),atomic_load(&r->mastering.meter[3]),atomic_load(&r->mastering.meter[4]),atomic_load(&r->mastering.meter[5]));
+        if(mkw<0||used+mkw>=len)return -1;used+=mkw;
+        int pw=snprintf(buf+used,(size_t)(len-used),",\"perf_visual\":\"%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\",\"perf_grid\":\"",
+          (int)pv.preset,(double)pv.macro[0],(double)pv.macro[1],(double)pv.macro[2],(double)pv.macro[3],(double)pv.macro[4],(double)pv.macro[5],(double)pv.macro[6],(double)pv.macro[7]);
+        if(pw<0||used+pw>=len)return -1;used+=pw;
+        for(int t=0;t<2;t++)for(int j=0;j<PERF_STEPS;j++){
+          pw=snprintf(buf+used,(size_t)(len-used),"%s%d",t||j?",":"",(int)r->performance.step[t][j].preset);
+          if(pw<0||used+pw>=len)return -1;used+=pw;
+        }
+        if(used+3>=len)return -1;buf[used++]='"';buf[used]=0;
         int step=r->track[0]->seq_step;
-        int vn=snprintf(buf+used,(size_t)(len-used),",\"record_armed\":\"%d\",\"video_locks\":\"",r->record_armed);
+        int vn=snprintf(buf+used,(size_t)(len-used),",\"visual_clear_rev\":\"%u\",\"record_armed\":\"%d\",\"video_locks\":\"",r->visual_clear_rev,r->record_armed);
         if(vn<0||used+vn>=len)return -1;used+=vn;
         for(int k=0;k<16;k++){
-            int idx=k<8?9+k:39+k-8;
+            int idx=k<8?10+k:39+k-8;
             aftertime_state_t *v=r->track[0];
             float val=(v->seq_mask[step]&(UINT64_C(1)<<idx))?v->seq_lock[step][idx]:-1;
             vn=snprintf(buf+used,(size_t)(len-used),k?",%.3f":"%.3f",(double)val);
@@ -3023,6 +3195,57 @@ static void render_insert(const insert_config_t *q,insert_state_t *f,int16_t *bl
             f->phase+=MOVEFORGE_TWO_PI*freq/SAMPLE_RATE;if(f->phase>=MOVEFORGE_TWO_PI)f->phase-=MOVEFORGE_TWO_PI;
         }else if(q->type==7){float v=(1-q->amount)+q->amount*sinf(f->phase);wl=l*v;wr=r*v;
             f->phase+=MOVEFORGE_TWO_PI*freq/SAMPLE_RATE;if(f->phase>=MOVEFORGE_TWO_PI)f->phase-=MOVEFORGE_TWO_PI;}
+        if(q->type>=12&&q->type<=19){
+            unsigned len=64+(unsigned)(q->rate*q->rate*16000),pos=f->pos;
+            if(!f->hold){f->anchor=pos;f->hold=len;}
+            unsigned age=len-f->hold,read=(pos-len)&(INSERT_DELAY-1);
+            float t=(float)age/(float)len;
+            if(q->type==12){ /* rhythmic slice rearrangement */
+              unsigned part=(unsigned)(q->tone*7.99f);
+              read=(f->anchor-len+((age+part*(len/8))%len))&(INSERT_DELAY-1);
+            }else if(q->type==13||q->type==14){
+              float speed=q->type==14?1-t:1;
+              read=(f->anchor-1-(unsigned)(age*speed))&(INSERT_DELAY-1);
+            }else if(q->type==15){
+              float wobble=sinf(f->phase)*q->amount*len*.25f;
+              read=(pos-len+(unsigned)(len+wobble))&(INSERT_DELAY-1);
+            }else if(q->type==16){
+              read=(pos-(unsigned)(16+q->tone*q->tone*1800))&(INSERT_DELAY-1);
+            }
+            float dl=f->l[read],dr=f->r[read];
+            if(q->type==17){ /* envelope-driven gain */
+              float peak=fmaxf(fabsf(l),fabsf(r));
+              f->env+=(peak-f->env)*(peak>f->env?.06f:.001f+.02f*q->tone);
+              float gain=1/(1+f->env*q->amount*12);wl=l*gain;wr=r*gain;
+            }else if(q->type==18){ /* swept all-pass phase */
+              float a=.05f+.88f*(.5f+.5f*sinf(f->phase))*q->tone;
+              wl=-a*l+f->all_l;wr=-a*r+f->all_r;
+              f->all_l=l+a*wl;f->all_r=r+a*wr;
+            }else if(q->type==19){ /* overlapping cloud taps */
+              unsigned other=(pos-(len/2+(unsigned)(len*.5f*(.5f+.5f*sinf(f->phase)))))&(INSERT_DELAY-1);
+              wl=.5f*dl+.5f*f->r[other];wr=.5f*dr+.5f*f->l[other];
+            }else {wl=dl;wr=dr;}
+            f->l[pos]=l+wr*q->feedback*.85f;f->r[pos]=r+wl*q->feedback*.85f;
+            f->pos=(pos+1)&(INSERT_DELAY-1);f->hold--;
+            f->phase+=MOVEFORGE_TWO_PI*(.2f+q->tone*8)/SAMPLE_RATE;
+            if(f->phase>=MOVEFORGE_TWO_PI)f->phase-=MOVEFORGE_TWO_PI;
+            if(q->type==12||q->type==13||q->type==14){
+              float win=fminf(1,fminf(t*30,(1-t)*30));wl*=win;wr*=win;
+            }
+        }
+        if(q->type>=8&&q->type<=11){
+            /* State-variable filter with a nonlinear input and resonance. */
+            float g=.0015f+q->tone*q->tone*.93f,k=1.95f-1.8f*q->amount;
+            float drive=1+q->rate*3,den=1/(1+g*(g+k));
+            float il=tanhf(l*drive)/drive,ir=tanhf(r*drive)/drive;
+            float bl=(f->bp_l+g*(il-f->lp_l))*den,br=(f->bp_r+g*(ir-f->lp_r))*den;
+            float ll=f->lp_l+g*bl,lr=f->lp_r+g*br;
+            f->bp_l=2*bl-f->bp_l;f->bp_r=2*br-f->bp_r;
+            f->lp_l=2*ll-f->lp_l;f->lp_r=2*lr-f->lp_r;
+            float hl=il-k*bl-ll,hr=ir-k*br-lr;
+            wl=q->type==8?ll:q->type==9?hl:q->type==10?bl:hl+ll;
+            wr=q->type==8?lr:q->type==9?hr:q->type==10?br:hr+lr;
+        }
         if(q->type==1){float a=.02f+q->tone*.95f;f->lp_l+=a*(wl-f->lp_l);f->lp_r+=a*(wr-f->lp_r);wl=f->lp_l;wr=f->lp_r;}
         float a=q->mix;
         if(q->type==2||q->type==3||q->type==4||q->type==5||q->type==6){a*=q->amount;}
@@ -3088,21 +3311,47 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
         if(target>=0&&q->destination>=0&&q->destination<RACK_TRACKS)
             r->track[q->destination]->side_mod[target]+=r->side_env[j]*q->depth;
     }
+    int any_solo=0;for(int t=0;t<RACK_TRACKS;t++)any_solo|=r->mixer_solo[t];
     for(int t=0;t<RACK_TRACKS;t++){
+        loop_track_t *loop=&r->loops[t];
+        if(loop->recording&&loop->data){
+          const int16_t *source=loop->source?r->loop_master:input;
+          for(int i=0;i<frames&&loop->frames<LOOP_FRAMES;i++){
+            loop->data[2*loop->frames]=source?source[2*i]:0;
+            loop->data[2*loop->frames+1]=source?source[2*i+1]:0;loop->frames++;
+          }
+          if(loop->frames>=LOOP_FRAMES){loop->recording=0;loop->playing=1;loop->pos=0;r->track[t]->rev++;}
+        }
         core_render_block(r->track[t],block,frames);
-        for(int j=0;j<INSERT_COUNT;j++)render_insert(&r->inserts[t][j],&r->insert_state[t*INSERT_COUNT+j],block,frames);
+        if(loop->mode==1){
+          if(input)memcpy(block,input,frames*2*sizeof(int16_t));else memset(block,0,frames*2*sizeof(int16_t));
+        }else if(loop->mode==2){
+          for(int i=0;i<frames;i++){
+            int play=loop->playing&&loop->frames&&!loop->recording&&loop->data;
+            block[2*i]=play?loop->data[2*loop->pos]:0;block[2*i+1]=play?loop->data[2*loop->pos+1]:0;
+            if(play)loop->pos=(loop->pos+1)%loop->frames;
+          }
+        }
+        int ist=r->track[t]->seq_step%SEQ_STEPS;
+        for(int j=0;j<INSERT_COUNT;j++){
+          const insert_config_t *cfg=r->running&&(r->insert_mask[t][ist]&(1u<<j))?&r->insert_lock[t][ist][j]:&r->inserts[t][j];
+          render_insert(cfg,&r->insert_state[t*INSERT_COUNT+j],block,frames);
+        }
         float peak=0.0f;
-        if(!r->muted[t]){
+        int audible=!r->muted[t]&&(!any_solo||r->mixer_solo[t]);
+        float pan=r->mixer_pan[t],gl=sqrtf(2*(1-pan)),gr=sqrtf(2*pan);
+        if(audible){
             for(int i=0;i<frames*2;i++){
-                float v=(float)block[i]*r->gain[t];mix[i]+=v;
-                for(int b=0;b<2;b++)sends[b][i]+=v*r->oracle_fx.sends[t][b];
+                float v=(float)block[i]*r->gain[t]*((i&1)?gr:gl);
+                int dest=r->mixer_output[t];if(dest==0)mix[i]+=v;else sends[dest-1][i]+=v;
+                for(int b=0;b<2;b++)if(dest!=b+1)sends[b][i]+=v*r->oracle_fx.sends[t][b];
                 peak=fmaxf(peak,fabsf(v)/32768.0f);
             }
         }
         /* Post-fader stereo peak, with a 300 ms release and 750 ms peak hold. */
         float fall=expf(-(float)frames/(SAMPLE_RATE*.30f));
-        r->meter_level[t]=r->muted[t]?0:fmaxf(peak,r->meter_level[t]*fall);
-        if(r->muted[t]){r->meter_peak[t]=0;r->meter_hold_frames[t]=0;}
+        r->meter_level[t]=!audible?0:fmaxf(peak,r->meter_level[t]*fall);
+        if(!audible){r->meter_peak[t]=0;r->meter_hold_frames[t]=0;}
         else if(peak>=r->meter_peak[t]){
             r->meter_peak[t]=peak;r->meter_hold_frames[t]=(unsigned)(SAMPLE_RATE*.75f);
         }else if(r->meter_hold_frames[t]>(unsigned)frames)r->meter_hold_frames[t]-=(unsigned)frames;
@@ -3172,7 +3421,7 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
             if(++r->click_clock>=beat_frames){r->click_clock=0;r->click_beat=(r->click_beat+1)%4;}
         }
     }
-    if(input)for(int i=0;i<frames*2;i++)mix[i]+=(float)input[i]*input_gain;
+    if(input&&input_gain!=0)for(int i=0;i<frames*2;i++)mix[i]+=(float)input[i]*input_gain;
     /* Shared effect locks follow each track's step. Higher numbered tracks win ties. */
     float m[20];memcpy(m,r->master,sizeof(r->master));memcpy(m+16,r->master_filter,sizeof(r->master_filter));
     if(r->running)for(int t=0;t<RACK_TRACKS;t++){
@@ -3189,6 +3438,14 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
         synth_mod[2]=fmaxf(synth_mod[2],r->track[t]->voices[v].env);
         synth_mod[3]=fmaxf(synth_mod[3],r->track[t]->voices[v].filter_env);
     }
+    int perf_step=r->track[0]->seq_step%PERF_STEPS;
+    if(r->running&&r->record_armed&&perf_step!=r->perf_last_step){
+      for(int t=0;t<2;t++){
+        r->performance.step[t][perf_step]=r->perf_manual[t];
+      }
+      if(r->project_active){r->project_dirty=1;r->project_wait=0;}
+    }
+    r->perf_last_step=r->running?perf_step:-1;
     master_mod_tick(&r->master_mod,&r->mod_runtime,m,(float)frames/SAMPLE_RATE,r->track[r->focus]->tempo,peak,midi,r->band_env,r->side_env,synth_mod);
     master_filter_process(&r->mod_runtime,mix,frames,m);
     if(memcmp(m+9,r->master_effective+9,7*sizeof(float)))r->master_dirty=1;
@@ -3223,15 +3480,21 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
     }
     gm_rev_process(r->reverb,in_l,in_r,wet_l,wet_r,frames);
     for(int i=0;i<frames;i++){mix[i*2]+=wet_l[i]*m[8]*32768.0f;mix[i*2+1]+=wet_r[i]*m[8]*32768.0f;}
+    perf_event_t pa=r->perf_manual[0];
+    if(pa.preset<0&&r->running)pa=r->performance.step[0][perf_step];
+    perf_audio_process(&r->perf_audio,mix,frames,pa,bpm);
     for(int i=0;i<frames*2;i++){
         if((i&1)==0){
             float l=mix[i]/32768.0f,rr=mix[i+1]/32768.0f;
             or_grey_tick(r->grey_state,&r->oracle_fx.grey,r->track[r->focus]->tempo,&l,&rr);
             mix[i]=l*32768.0f;mix[i+1]=rr*32768.0f;
         }
+    }
+    mastering_process(&r->mastering,mix,frames);
+    for(int i=0;i<frames*2;i++){
         float x=mix[i]/32768.0f;
-        x=x/(1.0f+fabsf(x)*0.18f);
         out[i]=(int16_t)(fmaxf(-1.0f,fminf(0.999969f,x))*32768.0f);
+        r->loop_master[i]=out[i];
     }
     // Three overlapping bands of this rack's post-FX stereo output.
     for(int i=0;i<frames;i++){
@@ -3248,7 +3511,10 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
     if(r->band_counter>=4410u){r->band_counter=0;r->track[r->focus]->rev++;}
 }
 static void rack_render(void *instance,int16_t *out,int frames){
-    rack_render_input(instance,out,frames,NULL,0.0f);
+    const int16_t *input=NULL;
+    if(oracle_host&&oracle_host->mapped_memory&&oracle_host->audio_in_offset>0)
+      input=(const int16_t *)(oracle_host->mapped_memory+oracle_host->audio_in_offset);
+    rack_render_input(instance,out,frames,input,0.0f);
 }
 static plugin_api_v2_t api = {
     .api_version = MOVE_PLUGIN_API_VERSION_2,
@@ -3261,4 +3527,4 @@ static plugin_api_v2_t api = {
     .render_block = rack_render
 };
 
-plugin_api_v2_t *move_plugin_init_v2(const host_api_v1_t *host) { (void)host; return &api; }
+plugin_api_v2_t *move_plugin_init_v2(const host_api_v1_t *host) { oracle_host=host; return &api; }
