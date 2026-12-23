@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AFTERTIME ORACLE — Remote Studio</title>
+  <link rel="stylesheet" href="./remote-studio.css">
+  <script src="/static/schwung-remote-api.js"></script>
+  <link rel="stylesheet" href="./workspace-layout.css">
+</head>
+<body class="preview-pinned">
+  <main class="studio">
+    <header class="topbar">
+      <div class="brand"><span class="sigil">◉</span><div><p>AFTERTIME FIELD EQUIPMENT · SERIES 01</p><h1>AFTERTIME <i>ORACLE</i></h1></div></div>
+      <div class="header-actions"><button id="info-toggle" type="button" aria-pressed="false">INFO OFF</button><button id="global-play" type="button">PLAY ALL</button><button id="pin-preview" type="button" aria-pressed="true">FIXED PREVIEW</button><details class="audio-output-settings"><summary>AUDIO OUTPUT</summary>
+        <label>ROUTE <select id="audio-output-mode"><option value="move">MOVE ONLY</option><option value="both">MOVE + BROWSER</option><option value="browser">BROWSER / MOVE VOLUME DOWN</option></select></label>
+        <label>MONITOR LEVEL <input id="audio-monitor-level" type="range" min="0" max="1" step=".01" value=".7" hidden></label>
+        <small id="audio-monitor-status" role="status">MOVE OUTPUT / BROWSER MONITOR OFF</small>
+        <small>Enable Mirror Display in Schwung. Browser monitoring receives the entire Schwung capture mix. For browser-only listening, turn the physical Move master volume to zero.</small>
+      </details><div class="link-state"><b></b><span id="link-state">AWAITING INSTRUMENT LINK</span></div></div>
+    </header>
+    <section class="hero">
+      <div class="hero-copy"><p class="eyebrow">RESTRICTED INTERFACE · FIELD 01</p><h2>Signal<br><em>console.</em></h2><p>Control sound, images, and time.</p>
+        <div class="scene-tabs" id="scene-tabs" aria-label="Sixteen visual modes"></div>
+        <section class="shell-panel environment-panel"><p class="eyebrow">ENVIRONMENT SYNTHESIS</p><label>ENVIRONMENT <select id="environment-select"></select></label><div class="environment-actions"><label>WORLD SEED <input id="environment-seed" type="number" min="1" max="999999" value="4107"></label><button class="shell-clear" id="environment-reroll">REROLL SEED</button></div><small>Procedural backdrop / browser renderer</small><h3>World generator</h3><div id="field-world" class="field-world"></div><div id="world-anomalies"></div></section>
+        <section class="shell-panel"><p class="eyebrow">PANEL CONFIGURATION</p><label>INTERFACE SKIN <select id="interface-skin"><option value="stargate">STARGATE</option><option value="amber">AMBER RELAY</option><option value="mono">MONOCHROME</option><option value="ice">ICE FIELD</option></select></label><label class="button secondary" for="shell-image">SET PANEL BACKGROUND</label><input id="shell-image" type="file" accept="image/*"><button class="shell-clear" id="shell-clear">CLEAR BACKGROUND</button></section>
+      </div>
+      <aside class="preview-dock" aria-label="Pinned Stargate preview"><div class="canvas-wrap"><div class="gate-boot" id="gate-boot"><canvas id="boot-effects" aria-hidden="true"></canvas><canvas id="boot-identity" aria-hidden="true"></canvas><canvas id="transmission-noise" aria-hidden="true" width="192" height="108"></canvas><span>RECOVERED ARRAY / INITIALIZING</span><b>SEARCHING FOR TRANSMISSION</b><i></i><small>AT-01 / XENOFORM INTERFACE / HUMAN ADAPTER</small></div><canvas id="field" tabindex="0" width="1920" height="1080" aria-label="STARGATE visual field; drag to control mapped sound and image parameters"></canvas><div id="preview-resize" role="separator" aria-label="Resize preview and controls" aria-orientation="horizontal" tabindex="0"></div><div class="canvas-caption"><span>STARGATE / SIGNAL WINDOW 01</span><span id="canvas-state">AWAITING SOURCE</span></div><div class="canvas-map"><label>FIELD GESTURE <select id="xy-map"><option value="visual">VISUAL ONLY</option><option value="field">WARP / INTENSITY</option><option value="synth">FILTER / FIFTH</option><option value="drums">DRUM TUNE / HAT AIR</option><option value="fx">FX AMOUNT / SCALE</option><option value="feedback">FX RATE / FEEDBACK</option><option value="color">HUE / BRIGHTNESS</option><option value="motion">MOTION / TRAIL</option><option value="orbit">ORBIT RATE / DEPTH</option><option value="spectral">SPECTRAL SCAN / TILT</option></select></label><label><input id="pen-pressure" type="checkbox" checked> PEN PRESSURE</label><label><input id="pen-hover" type="checkbox"> PEN HOVER</label><span>DRAG FIELD TO CONTROL SOUND</span></div></div><div class="preview-tools"><div class="quick-world"><label>STARGATE WORLD <select id="quick-world" aria-label="Stargate world theme"></select></label></div><div id="quick-palette" class="quick-palette"></div><div class="preview-actions"><label class="preview-layout-label">VIEW <select id="preview-layout"><option value="center">CENTER / 16:9</option><option value="fill">FILL / CROP</option><option value="wide">WIDE / STRETCH</option></select></label><label class="touch-select">TOUCH <select id="touch-mode" aria-label="Stargate touch effect"></select></label><button id="preview-fullscreen" type="button">FULL SCREEN</button><button id="preview-popout" type="button">POP OUT</button></div></div><button id="preview-exit-fullscreen" type="button">EXIT FULL SCREEN</button></aside>
+    </section>
+    <section class="workspace">
+      <div class="source-card"><p class="eyebrow">FIELD FILE 01 / IMAGE SOURCE</p><h3>Acquire a fragment</h3><p>Import an image or video. The source stays in this browser session.</p>
+        <div class="source-actions"><label class="button" for="image-file">IMPORT IMAGE</label><input id="image-file" type="file" accept="image/*"><label class="button secondary" for="clip-file">IMPORT VIDEO</label><input id="clip-file" type="file" accept="video/*"></div>
+        <video id="media-clip" playsinline muted loop hidden></video>
+        <label class="source-note"><input id="media-overlay" type="checkbox" checked> SHOW IMPORTED OVERLAY</label>
+        <p class="source-note" id="source-note">Images and videos are loaded locally in your browser.</p>
+      </div>
+        <div class="controls-card"><div class="section-title"><div><p class="eyebrow">CONTROL ARRAY / 02</p><h3>Interrogate the signal</h3></div><div class="section-actions"><span class="move-tag" id="musical-state">MIDI / WAITING</span><a class="button secondary" id="capture-view" target="_blank" rel="opener">16:9 RECORD VIEW</a><a class="button secondary" href="./manual.html" target="_blank" rel="noopener">FIELD MANUAL</a></div></div>
+        <section class="capture-tools"><button class="button secondary" id="still-capture">SAVE STILL</button><select id="capture-audio-source" aria-label="Recording audio source"><option value="schwung">SCHWUNG LIVE MIX</option><option value="device">COMPUTER AUDIO INPUT</option><option value="deck">FILE DECK</option></select><button class="button secondary" id="audio-input">FIND AUDIO INPUT</button><select id="audio-device" aria-label="Recording audio input"><option value="">SELECT AUDIO INPUT</option></select><label><input type="checkbox" id="capture-stems"> INCLUDE SEPARATE VIDEO + WAV ZIP</label><button class="button" id="record-toggle">RECORD MP4</button><span id="capture-status" role="status">1920 × 1080 / PNG OR MP4</span></section>
+        <details class="master-fx-panel"><summary>MASTER AUDIO FX / FILTER + ECHO + SPACE</summary><div id="master-fx"></div><div id="track-inserts"></div><h3>Oracle send effects</h3><div id="oracle-returns"></div></details>
+        <section class="rack-controls" id="project-controls" aria-label="Project controls">
+          <h3>Project</h3><p id="project-status" class="source-note">Waiting for Move</p>
+          <div class="seq-toolbar"><button class="button" id="project-new">NEW PROJECT</button><button class="button secondary" id="project-load">LOAD LAST</button><button class="button secondary" id="project-save">SAVE</button></div>
+        </section>
+        <section class="rack-controls" aria-label="Instrument tracks"><h3>Instrument rack</h3><div id="rack-tracks" class="track-tabs"></div><div class="rack-options"><label>INSTRUMENT <select id="rack-mode"><option value="0">SYNTH</option><option value="1">DRUMS</option></select></label><label id="drum-engine-label" hidden>DRUM ENGINE <select id="drum-engine"><option value="0">CIRCUIT</option><option value="1">MODAL</option><option value="2">WAVETABLE</option><option value="3">NOISE BURST</option><option value="4">FM MEMBRANE</option><option value="5">RING METAL</option><option value="6">GRAIN CLOUD</option><option value="7">PULSE TRAIN</option><option value="8">IMPACT / NOISE</option></select></label><button id="generate-sound" type="button">GENERATE SOUND</button><label>LEVEL <input id="rack-gain" type="range" min="0" max="1" step=".01"></label><button id="rack-mute">MUTE</button></div><div id="rack-drumpads" class="track-tabs" hidden></div></section>
+        <nav class="studio-pages" aria-label="Studio pages"><button data-jump="rack">RACK</button><button data-page="play" class="active">PLAY</button><button data-page="synth">SYNTH</button><button data-page="sequence">SEQUENCER</button><button data-page="video">VIDEO</button><button data-page="scope">SCOPE</button><button data-jump="fx">MASTER FX</button></nav>
+        <div class="studio-page" id="page-play"><div class="octave-control"><button data-octave="-1">OCT −</button><output id="octave-readout">OCT 0</output><button data-octave="1">OCT +</button><span>SELECT A PAD LAYOUT</span></div><div class="keyboard" id="keyboard" aria-label="Four rows of eight chromatic notes, C3 to G5"></div><p class="source-note">Pads follow the Move grid from bottom-left to top-right. Hold a pad to play; use OCT − / + to transpose.</p></div>
+        <div class="studio-page" id="page-synth" hidden>
+          <div class="synth-heading"><div><p class="eyebrow">SOUND DESIGN / POLYPHONIC ENGINE</p><h3>Synth editor</h3></div><output id="synth-instrument-status"></output></div>
+          <div class="synth-track-choices" id="synth-track-choices" hidden></div>
+          <div id="synth-editor-body">
+            <div class="preset-row"><label>VOICE PRESET <select id="synth-preset"></select></label><button class="button secondary" id="save-synth-preset">SAVE USER PRESET</button><span id="preset-status"></span></div>
+            <nav class="control-banks" aria-label="Synth sections"></nav>
+            <div class="synth-controls" id="controls"></div>
+            <section id="spectral-editor" class="spectral-editor" hidden>
+              <h3>Spectral Canvas</h3>
+              <p class="source-note">Draw harmonics or import an image. Horizontal position scans through the patch; higher rows contain higher harmonics. Brightness sets partial strength.</p>
+              <canvas width="640" height="384" aria-label="Spectral drawing canvas, 32 scan positions by 32 harmonics"></canvas>
+              <div class="spectral-tools">
+                <label class="button secondary">IMPORT IMAGE <input type="file" accept="image/*" hidden></label>
+                <label>BRUSH <select data-brush><option value="0">1 cell</option><option value="1" selected>Small</option><option value="2">Medium</option><option value="4">Large</option></select></label>
+                <label><input type="checkbox" data-erase> ERASE</label>
+                <button data-pattern>GENERATE</button><button data-undo>UNDO</button><button data-clear>CLEAR</button>
+              </div>
+              <p role="status">Waiting for spectrum from Move…</p>
+            </section>
+            <section id="synth-mod-section" hidden><h3>Modulation sources</h3><div id="modulation"></div></section>
+          </div>
+        </div>
+        <div class="studio-page" id="page-sequence" hidden><div class="seq-toolbar"><button class="button" id="seq-play">PLAY ALL</button><button class="button secondary" id="seq-clear">CLEAR TRACK</button><button class="button secondary" id="seq-record">RECORD LOCKS: OFF</button><label>TEMPO <input id="tempo" type="number" min="40" max="240" value="120"></label><label>LANE LENGTH <select id="lane-length"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option selected>16</option></select></label><span id="seq-readout">STEP 01</span></div><nav class="track-tabs" aria-label="Sequencer lane"><button class="active" data-track="synth">SYNTH LANE</button><button data-track="drums">DRUM SYNTH LANE</button></nav><div class="drum-selectors" id="drum-selectors" hidden></div><div class="step-grid" id="step-grid"></div><div class="octave-control sequence-octave"><button data-octave="-1">OCT −</button><output class="octave-readout">OCT 0</output><button data-octave="1">OCT +</button><span>SELECT A PAD LAYOUT</span></div><div class="keyboard sequence-keyboard" id="seq-keyboard" aria-label="Four rows of eight chromatic sequence notes"></div><div class="drum-controls" id="drum-controls" hidden></div><p class="source-note" id="seq-help">Choose one or more notes, then tap a step. Move follows the same pad-then-step workflow. RECORD LOCKS stores every synth and visual control on each synth step.</p></div>
+        <div class="studio-page" id="page-deck" hidden><section id="file-deck"></section></div>
+        <div class="studio-page" id="page-video" hidden><p class="source-note">Mix four visual layers. MOVE follows the selected step button. SYNTH follows the oscillator shape and SCOPE uses the live trace.</p><section id="world-locations"></section><section id="flight-console"></section><section id="move-mirror"></section><section id="time-travel"></section><h3>Environment playlist</h3><div id="field-playlist"></div><h3>Color palette</h3><div id="field-palettes"></div><h3>Video MIDI mapping</h3><div id="video-midi-map" class="effect-lab"></div><h3>Touch effects</h3><div id="touch-settings" class="effect-lab"></div><h3>Image finishing</h3><div id="image-finish" class="effect-lab"></div><h3>Stargate clips</h3><section id="visual-clips"></section><h3>Visual step automation</h3><section id="visual-automation"></section><h3>Global finishing</h3><section id="post-fx"></section><h3>Projection lab</h3><div id="projection-lab" class="effect-lab"></div><h3>Global video FX</h3><p class="source-note">Processes the combined visual field. Titles stay clear above the effect.</p><div id="global-video-fx"></div><h3>Visual layers</h3><div id="video-layers"></div><h3>Signal display / recovered instrument</h3><p class="source-note">Synthetic artistic traces, driven by the performance. No medical data or diagnosis.</p><div id="signal-lab" class="effect-lab"></div><h3>Shape elements</h3><p class="source-note">Layer original geometry, motion graphics and symbols over the field.</p><div id="shape-elements" class="effect-lab"></div><h3>Film and noise lab</h3><div id="film-lab" class="effect-lab"></div><h3>Procedural field texture</h3><div id="field-textures"></div><h3>Viewpoint and figures</h3><div id="field-presence"></div><h3>Title overlay</h3><div class="text-panel" id="text-panel"></div></div>
+        <div class="studio-page" id="page-matrix" hidden><div id="master-mod"></div><div id="sidechain-panel"></div><div id="video-mod-matrix"></div></div>
+        <div class="studio-page" id="page-scope" hidden><p class="source-note">LIVE DSP OSCILLOSCOPE · four overlapping voices · waveform responds to oscillator and envelope settings.</p><canvas class="move-scope" id="scope-preview" width="960" height="220"></canvas></div>
+        <p class="source-note" id="synth-note">Four oscillator shapes, ADSR, low-pass filter, vibrato and fifth layer are available in SYNTH. A step can store locks for each of these parameters.</p>
+      </div>
+    </section>
+    <footer><span>AFTERTIME / AT-01 · RESTRICTED FIELD INTERFACE</span><span>LOCAL CAPTURE / PNG + MP4 · 1920 × 1080</span></footer>
+  </main>
+  <dialog id="capture-save-dialog">
+    <form id="capture-save-form">
+      <p class="eyebrow">LOCAL CAPTURE</p><h3>Save your capture</h3>
+      <p>The file stays on your device.</p>
+      <label>FILE NAME <input id="capture-filename" required></label>
+      <div class="source-actions"><button class="button" type="submit">SAVE FILE</button><button class="button secondary" type="button" id="capture-download">DOWNLOAD</button><button class="button secondary" type="button" id="capture-zip" hidden>DOWNLOAD ZIP STEMS</button><button class="button secondary" type="button" id="capture-discard">DISCARD</button></div>
+      <p id="capture-save-note" role="status"></p>
+    </form>
+  </dialog>
+  <script src="./environment-library.js"></script>
+  <script src="./field-atlas.js"></script>
+  <script src="./field-weather.js"></script>
+  <script src="./field-synthesis.js"></script>
+  <script src="./field-anomalies.js"></script>
+  <script src="./field-world.js"></script>
+  <script src="./field-playlist.js"></script>
+  <script src="./palette-fade.js"></script>
+  <script src="./field-palettes.js"></script>
+  <script src="./film-finish.js"></script>
+  <script src="./video-fx-shader.js"></script>
+  <script src="./global-video-fx.js"></script>
+  <script src="./video-modes.js"></script>
+  <script src="./field-textures.js"></script>
+  <script src="./field-shapes.js"></script>
+  <script src="./signal-lab.js"></script>
+  <script src="./film-lab.js"></script>
+  <script src="./field-presence.js"></script>
+  <script src="./preset-library.js"></script>
+  <script src="./master-fx.js"></script><script src="./master-mod.js"></script>
+  <script src="./modulation.js"></script>
+  <script src="./capture-zip.js"></script><script src="./capture.js"></script><script src="./file-deck.js"></script>
+  <script src="./text-overlay.js"></script>
+  <script src="./field-action-fx.js"></script>
+  <script src="./field-touch.js"></script>
+  <script src="./video-midi-map.js"></script>
+  <script src="./scope-visual.js"></script><script src="./performance-banks.js"></script><script src="./performance-fx.js"></script><script src="./mastering-ui.js"></script><script src="./scale-catalog.js"></script><script src="./key-layouts.js"></script><script src="./drum-browser.js"></script>
+  <script src="./akwf-names.js"></script>
+  <script src="./live-locks.js"></script>
+  <script src="./parameter-pages.js"></script>
+  <script src="./synth-editor.js"></script>
+  <script src="./spectral-editor.js"></script>
+  <script src="./world-locations.js"></script>
+  <script src="./earth-coastlines.js"></script><script src="./flight-console.js"></script><script src="./move-mirror.js"></script>
+  <script src="./time-travel.js"></script><script src="./startup-library.js"></script>
+  <script src="./visual-automation.js"></script>
+  <script src="./clip-follow.js"></script><script src="./field-transition.js"></script>
+  <script src="./visual-clips.js"></script>
+  <script src="./post-fx.js"></script><script src="./projection-lab.js"></script>
+  <script src="./video-mod-matrix.js"></script><script src="./sidechain.js"></script><script src="./track-inserts.js"></script><script src="./oracle-returns-ui.js"></script>
+  <script src="./boot-identity.js"></script><script src="./boot-effects.js"></script>
+  <script src="./stargate-pages.js"></script>
+  <script src="./morph-tonal.js"></script><script src="./morph-studio.js"></script><script src="./remote-studio.js"></script>
+  <script src="./workspace-layout.js"></script><script src="./info-view.js"></script>
+</body>
+</html>

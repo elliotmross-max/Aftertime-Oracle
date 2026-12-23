@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const window={};vm.runInNewContext(fs.readFileSync('src/overtake/aftertime_oracle/clip-follow.js','utf8'),{window,Math,Number});
+const f=window.aftertimeClipFollow,slots=[{}, {}, {}, null, {}];
+const run=(a,i=1,extra={},random=()=>0)=>f.resolve(f.normalize({enabled:true,a,chance:100,...extra}),i,slots,random);
+assert.equal(run('next').slot,2);assert.equal(run('next',2).slot,0);
+assert.equal(run('previous',0).slot,2);assert.equal(run('first',2).slot,0);
+assert.equal(run('last',0).slot,2);assert.equal(run('other',1).slot,0);
+assert.equal(run('any',1).slot,0);assert.equal(run('again').slot,1);
+assert.equal(run('jump',1,{jumpA:4}).slot,4);assert.equal(run('jump',1,{jumpA:3}).action,'none');
+assert.equal(run('stop').action,'stop');assert.equal(run('none').action,'none');
+assert.equal(run('next',1,{chance:0,b:'jump',jumpB:4}).slot,4);
+assert.equal(f.duration(f.normalize({loops:3}),2),24);
+assert.equal(f.duration(f.normalize({linked:false,beats:2.25}),4),2.25);
+console.log('Visual follow actions passed');

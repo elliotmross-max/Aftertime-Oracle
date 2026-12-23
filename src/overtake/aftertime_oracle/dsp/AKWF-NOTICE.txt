@@ -1,0 +1,39 @@
+Adventure Kid Waveforms by Kristoffer Ekstrand.
+Source https://github.com/KristofferKarlAxelEkstrand/AKWF-FREE
+License CC0-1.0 as distributed by AKWF-FREE.
+
+Selected files, grouped in columns of four:
+AKWF_saw.wav
+AKWF_sin.wav
+AKWF_squ.wav
+AKWF_tri.wav
+AKWF_bsaw_0001.wav
+AKWF_bsaw_0004.wav
+AKWF_bsaw_0007.wav
+AKWF_bsaw_0010.wav
+AKWF_rAsymSqu_01.wav
+AKWF_rAsymSqu_18.wav
+AKWF_rSymSqu_09.wav
+AKWF_rSymSqu_26.wav
+AKWF_fmsynth_0001.wav
+AKWF_fmsynth_0041.wav
+AKWF_fmsynth_0082.wav
+AKWF_fmsynth_0122.wav
+AKWF_granular_0001.wav
+AKWF_granular_0015.wav
+AKWF_granular_0030.wav
+AKWF_granular_0044.wav
+AKWF_hdrawn_0001.wav
+AKWF_hdrawn_0017.wav
+AKWF_hdrawn_0034.wav
+AKWF_hdrawn_0050.wav
+AKWF_overtone_0001.wav
+AKWF_overtone_0015.wav
+AKWF_overtone_0030.wav
+AKWF_overtone_0044.wav
+AKWF_vgame_0001.wav
+AKWF_vgame_0046.wav
+AKWF_vgame_0092.wav
+AKWF_vgame_0137.wav
+
+Processed into phase-aligned, band-limited 256-sample tables.

@@ -1,0 +1,22 @@
+{
+  "id": "aftertime-oracle",
+  "name": "AFTERTIME ORACLE",
+  "version": "0.19.5",
+  "description": "Audiovisual performance controller and Remote Studio",
+  "author": "Moongriffin",
+  "ui": "ui.js",
+  "dsp": "dsp.so",
+  "api_version": 2,
+  "component_type": "overtake",
+  "capabilities": {
+    "subcategory": "performance-fx",
+    "tags": [
+      "generative",
+      "has-remote-ui",
+      "polyphonic"
+    ],
+    "audio_in": true
+  },
+  "raw_ui": true,
+  "claims_master_knob": false
+}

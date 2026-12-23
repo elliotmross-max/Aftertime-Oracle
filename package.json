@@ -1,0 +1,13 @@
+{
+  "name": "aftertime-oracle",
+  "version": "0.19.5",
+  "private": true,
+  "type": "module",
+  "description": "AFTERTIME ORACLE audiovisual Overtake for Ableton Move",
+  "scripts": {
+    "build": "node scripts/build-overtake.ts",
+    "test": "bash scripts/test-aftertime-oracle.sh && node tests/test-clip-follow.cjs",
+    "morph:generate": "node scripts/build-morph-tonal.cjs"
+  },
+  "engines": {"node": ">=22.6"}
+}
