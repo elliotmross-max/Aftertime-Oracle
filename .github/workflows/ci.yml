@@ -78,6 +78,9 @@ jobs:
       #
       # To check Faust drift in CI too, the version has to be pinned — a
       # container image or a source build, not apt. Tracked as plan item 3.8.
+      - name: AFTERTIME ORACLE native regressions
+        run: bash scripts/test-aftertime-oracle.sh
+
       - run: mise run check
 
   # The browser UI. Separate from `check` because it is the one job that needs a

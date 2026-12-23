@@ -75,6 +75,11 @@ jobs:
       - name: Build web UI
         run: pnpm build:web
 
+      - name: Include Oracle guide and manual
+        run: |
+          mkdir -p web/dist/oracle-guide
+          cp docs/oracle-site/* web/dist/oracle-guide/
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
