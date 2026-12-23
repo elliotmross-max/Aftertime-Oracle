@@ -845,6 +845,7 @@
     window.aftertimeGlobalFx?.draw(ctx,w,h,{values,frame,energy:Math.max(pulse,Number(values.fx_energy)||0)});
     window.aftertimeTouch?.draw(ctx,w,h,{frame});
     window.aftertimePalettes?.grade(ctx,w,h);
+    window.aftertimeProjection?.draw(ctx,w,h,{energy:Math.max(pulse,Number(values.fx_energy)||0)});
     window.aftertimeFinish?.draw(ctx,w,h);
     window.aftertimePostFx?.draw(ctx,w,h,{frame,energy:Math.max(pulse,Number(values.fx_energy)||0)});
     window.aftertimeTimeTravel?.draw(ctx,w,h);
@@ -906,7 +907,7 @@
       const id='scene-media-'+(++mediaSceneId);
       const list=window.aftertimePlaylist?.state,entry=list?.enabled?list.items[list.index]:null;
       if(entry?.el)mediaScenes.set(id,entry.el);else if(showMedia&&image)mediaScenes.set(id,image);
-      return {values:vals,world:window.aftertimeWorld?.snapshot(),palette:window.aftertimePalettes?.snapshot(),layers,
+      return {values:vals,projection:window.aftertimeProjection?.snapshot(),world:window.aftertimeWorld?.snapshot(),palette:window.aftertimePalettes?.snapshot(),layers,
         environment:entry?.type==='env'?entry.id:environment.id,seed:environment.seed,media:mediaScenes.has(id)?id:null};
     },restore(scene){
       manualEnvironment();
@@ -914,6 +915,7 @@
       environment.seed=scene.seed;envSelect.value=environment.id;envSeed.value=String(environment.seed);
       if(quickWorld)quickWorld.value=environment.id;
       window.aftertimeWorld?.restore(scene.world);window.aftertimePalettes?.restore(scene.palette);window.aftertimeVideo?.restore(scene.layers);
+      window.aftertimeProjection?.restore(scene.projection);
       image=scene.media?mediaScenes.get(scene.media)||null:null;if(image)enableMedia();
     }};
     window.aftertimeVisualClips?.mount(document.getElementById('visual-clips'),sceneAdapter);
@@ -1027,8 +1029,10 @@
   document.getElementById('seq-clear').addEventListener('click',()=>{api?.setParam(paramKey('track_clear'),String(values.track_select));pendingNotes=[];renderSteps();});
   document.getElementById('seq-record').addEventListener('click',event=>{recordLocks=!recordLocks;if(recordLocks&&!values.seq_running)transport();event.currentTarget.textContent=`RECORD LOCKS: ${recordLocks?'ON':'OFF'}`;event.currentTarget.classList.toggle('active',recordLocks);renderControls();});
   document.getElementById('tempo').addEventListener('change',event=>api?.setParam(paramKey('tempo'),String(Math.max(40,Math.min(240,Number(event.target.value)||120)))));
+  window.aftertimeProjection?.mount(document.getElementById('projection-lab'));
   window.aftertimeShapes?.mount(document.getElementById('shape-elements'));window.aftertimeFilm?.mount(document.getElementById('film-lab'));
   window.aftertimeMasterMod?.mount(document.getElementById('master-mod'),(key,v)=>api?.setParam(paramKey(key),String(v)));
+  window.aftertimeOracleReturns?.mount(document.getElementById('oracle-returns'),(key,v)=>api?.setParam(paramKey(key),String(v)));
   const updateMaster=window.aftertimeMasterFx?.mount(document.getElementById('master-fx'),values,send);
   window.aftertimeGlobalFx?.mount(document.getElementById('global-video-fx'),values,(key,val)=>{
     send(key,val);
@@ -1068,6 +1072,7 @@
   renderSteps();renderDrumSelectors();renderDrumControls();buildKeyboard(keyboard,48);buildKeyboard(seqKeyboard,48);updateOctave();renderScenes(); renderControls();requestAnimationFrame(drawScope);
   if (api && typeof api.onParamChange === 'function') {
     api.onParamChange(params => {
+      window.aftertimeOracleReturns?.sync(Object.fromEntries(['oracle_returns','oracle_colors','oracle_sends','oracle_grey'].map(k=>[k,params[paramKey(k)]])));
       window.aftertimeSidechain?.sync(params[paramKey('side_routes')]);
       if(typeof params[paramKey('insert_configs')]==='string')values.insert_configs=params[paramKey('insert_configs')];
       window.aftertimeInserts?.sync(params[paramKey('insert_configs')]);

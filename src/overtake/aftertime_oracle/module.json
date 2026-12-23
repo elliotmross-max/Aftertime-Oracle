@@ -1,7 +1,7 @@
 {
   "id": "aftertime-oracle",
   "name": "AFTERTIME ORACLE",
-  "version": "0.18.1",
+  "version": "0.19.0",
   "description": "Audiovisual performance controller and Remote Studio",
   "author": "Moongriffin",
   "ui": "ui.js",

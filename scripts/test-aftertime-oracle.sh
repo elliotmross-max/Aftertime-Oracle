@@ -5,7 +5,7 @@ root="$PWD"
 dsp="$root/src/overtake/aftertime_oracle/dsp"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-for test in test_aftertime_oracle_dsp test_aftertime_oracle_fold; do
-  "${CC:-cc}" -std=c11 -O2 -I "$dsp" -I "$root/src" "tests/$test.c" "$dsp/gematria_reverb.c" -lm -pthread -o "$tmp/$test"
+for test in test_aftertime_oracle_dsp test_aftertime_oracle_fold test_oracle_mix_host test_oracle_returns; do
+  "${CC:-cc}" -std=c11 -O2 -I "$dsp" -I "$root/src" "tests/$test.c" "$dsp/gematria_reverb.c" "$dsp/moonivibe.c" -lm -pthread -o "$tmp/$test"
   "$tmp/$test"
 done

@@ -9,7 +9,7 @@ import { decodeDelta, invalidateLedCache, setLED, setButtonLED } from '/data/Use
 const PARAMS = ['waveform', 'level', 'attack', 'decay', 'sustain', 'release', 'cutoff', 'resonance'];
 const NAMES = ['SHAPE', 'LEVEL', 'ATTACK', 'DECAY', 'SUSTAIN', 'RELEASE', 'CUTOFF', 'RESONANCE'];
 const SCENES = ['VEIL','TRACE','ECHO','BLOOM','LATTICE','WAVE','PRISM','VORTEX','SPECTRUM','CONTOUR','GLITCH','GHOST','RIPPLE','ORBIT','DUST','FRACTURE'];
-const values = { key_layout:0,key_octave:0,key_root:0,key_scale:0, rack_types:'SSDD',rack_mutes:'0000',pad_variants:'',project_name:'',project_active:0,project_last:0,project_job:0,project_error:0,scene: 0, intensity: 0.62, decay: 0.48, warp: 0.22, blend: 0.7, trail:0.55,motion:0.45,echo:0.3,hue:0.5,brightness:0.6,tempo:120,insert_configs:'',level:0.72, attack:0.02, sustain:0.78, release:0.35, cutoff:0.78, resonance:0.12, vibrato:0.15, fifth:0.22, waveform_id:0, seq_step:0, seq_running:0,seq_length:16,drum_step:0,drum_length:16,drum_level:0.72,drum_tune:0.5,drum_body:0.55,drum_air:0.55,drum_decay:0.42,drum_data:'0000000000000000',pulse_rev: 0, pulse_pad: 68,
+const values = { key_layout:0,key_octave:0,key_root:0,key_scale:0, rack_types:'SSDD',rack_mutes:'0000',pad_variants:'',project_name:'',project_active:0,project_last:0,project_job:0,project_error:0,scene: 0, intensity: 0.62, decay: 0.48, warp: 0.22, blend: 0.7, trail:0.55,motion:0.45,echo:0.3,hue:0.5,brightness:0.6,tempo:120,insert_configs:'',oracle_returns:'',oracle_colors:'',oracle_sends:'',oracle_grey:'',level:0.72, attack:0.02, sustain:0.78, release:0.35, cutoff:0.78, resonance:0.12, vibrato:0.15, fifth:0.22, waveform_id:0, seq_step:0, seq_running:0,seq_length:16,drum_step:0,drum_length:16,drum_level:0.72,drum_tune:0.5,drum_body:0.55,drum_air:0.55,drum_decay:0.42,drum_data:'0000000000000000',pulse_rev: 0, pulse_pad: 68,
   midi_root: -1, midi_quality: 0, midi_count: 0, midi_velocity: 0, midi_rev: 0, scope_voices: 0, waveform: '',seq_data:'',drum_voices:'',
   sub:0.08,drive:0.12,fm_depth:0,fm_ratio:0.34,pulse_width:0.5,noise:0,drum_snap:0.6,drum_noise:0.55 };
 const GLOBAL_FX_NAMES=["OFF", "RIPPLE", "RGB SPLIT", "MIRROR", "TRAILS", "BLOOM", "SCAN", "INVERT", "KALEIDOSCOPE", "LUMA SMEAR", "CHROMA KEY", "LUMA CONTOUR", "TUNNEL", "DATAMOSH", "DOT SCREEN", "BIT PLANES", "SINE GRID", "DIFFERENCE", "PRISM", "FEEDBACK ZOOM", "WAVE FOLD", "LUMA SLICE", "TILE SHIFT", "PHOSPHOR"];
@@ -17,7 +17,7 @@ const GLOBAL_FX_NAMES=["OFF", "RIPPLE", "RGB SPLIT", "MIRROR", "TRAILS", "BLOOM"
 const SHIFT_PAGES=[22,-1,-1,-1,31,-1,-1,-1,21,-1,-1,-1,-1,-1,-1,-1];
 const SHIFT_AVAILABLE=new Set([0,4,5,7,8,9]);
 let fullVelocity=false, drumPitches=true, drumPitchOctave=0;
-const PAGE_NAMES=['PLAY','SEQ','OSC / AMP','MOD / TONE','VISUAL','SCOPE','DRUMS','AUDIO FX','LFO','TRACK','OSC 2 / FILTER','GLOBAL FX','PATCHES','SEQ SET','MASTER ECHO','SPACE','WAVE TABLE','RACK','DRUM KIT','DRUM BANK','DRUM SOUND B','KEY LAYOUT','PROJECT','SPECTRAL','MIXER','OSCILLATORS','FILTER','AMPLITUDE','MODULATION','SETTINGS','EXIT TO MOVE','GLOBAL SETTINGS','SOUND BROWSER','TRACK INSERTS','MASTER FILTER','MOD ROUTES','RACK LFO','RACK ENV','DRUM BUS','DRUM WAVES','DRUM FOLD'];
+const PAGE_NAMES=['PLAY','SEQ','OSC / AMP','MOD / TONE','VISUAL','SCOPE','DRUMS','AUDIO FX','LFO','TRACK','OSC 2 / FILTER','GLOBAL FX','PATCHES','SEQ SET','MASTER ECHO','SPACE','WAVE TABLE','RACK','DRUM KIT','DRUM BANK','DRUM SOUND B','KEY LAYOUT','PROJECT','SPECTRAL','MIXER','OSCILLATORS','FILTER','AMPLITUDE','MODULATION','SETTINGS','EXIT TO MOVE','GLOBAL SETTINGS','SOUND BROWSER','TRACK INSERTS','MASTER FILTER','MOD ROUTES','RACK LFO','RACK ENV','DRUM BUS','DRUM WAVES','DRUM FOLD','ORACLE RETURN','RETURN COLOR','TRACK SENDS','FADE TO GREY'];
 const LOCKABLE_PARAMS=['spectral_mix','spectral_x','spectral_y','spectral_motion','spectral_rate','level','attack','decay','sustain','release','cutoff','resonance','waveform','vibrato','fifth','intensity','warp','blend','trail','motion','echo','hue','brightness','sub','drive','fm_depth','fm_ratio','pulse_width','noise','fx_delay','fx_feedback','fx_space','fx_mix','fx_crush','synth_send','drum_send','osc2_shape','osc2_interval','osc2_mix','osc2_width','filter_env','filter_decay','velocity','spread','vfx_mode','vfx_amount','vfx_rate','vfx_scale','vfx_feedback','vfx_react','vfx_mix','vfx_phase','table_mix','table_x','table_y','orbit_depth','orbit_rate','orbit_shape'];
 const PARAM_BANKS=[
   ['level','attack','decay','sustain','release','cutoff','resonance','vibrato'],
@@ -199,7 +199,7 @@ function drawStartup(){
 const SECTION_NAMES=['TRACKS','MIXER','PATCHES','SOUND','SEQUENCER','VISUALS','EFFECTS','SYSTEM'];
 function sections(){return [
   [],[24],[12],trackMode?[6,32,20,39,40,18,19,38]:[25,26,27,28,23,16],
-  [0,1,13],[4,11],[34,35,36,37,33,38,7,14,15],[21,22,29,30,31]
+  [0,1,13],[4,11],[40,41,42,43,34,35,36,37,33,38,7,14,15],[21,22,29,30,31]
 ];}
 function openSection(){
   const lists=sections(),list=lists[menuSection];
@@ -412,14 +412,47 @@ function publishPulse(pad) {
 }
 
 function menuPages(){
-  return trackMode?[24,0,12,6,32,20,39,18,19,33,7,8,9,1,13,4,11,14,15,5,21,22,29,30]:
-    [24,0,12,25,26,27,28,23,16,33,7,8,9,1,13,4,11,14,15,5,21,22,29,30];
+  return trackMode?[24,0,12,6,32,20,39,18,19,40,41,42,43,33,7,8,9,1,13,4,11,14,15,5,21,22,29,30]:
+    [24,0,12,25,26,27,28,23,16,40,41,42,43,33,7,8,9,1,13,4,11,14,15,5,21,22,29,30];
 }
 function adjacentPage(direction){
   const pages=menuPages(),i=pages.indexOf(page);
   selectPage(pages[(Math.max(0,i)+Math.sign(direction)+pages.length)%pages.length]);
 }
 
+let oracleBus=0;
+function oracleRows(key,fallback){
+  const rows=String(values[key]||'').split('|').map(r=>r.split(',').map(Number));
+  return rows.length===fallback.length&&rows.every((r,i)=>r.length===fallback[i].length&&r.every(Number.isFinite))?rows:fallback.map(r=>r.slice());
+}
+function oracleEdit(page,knob,d){
+  const step=Math.sign(d),v=d/(shiftHeld?1024:127);
+  if(page===40||page===41){
+    if(knob===0){oracleBus=(oracleBus+step+2)%2;dirty=true;return;}
+    if(page===40){
+      const rows=oracleRows('oracle_returns',[[0,.65,.5,.55,.45,.5,.65,.7,.7],[2,.55,.35,.48,.35,.5,.4,.8,.8]]);
+      const index=knob;
+      rows[oracleBus][index]=index===0?(rows[oracleBus][0]+step+4)%4:clamp01(rows[oracleBus][index]+v);
+      values.oracle_returns=rows.map(r=>r.join(',')).join('|');shadow_set_param(0,'overtake_dsp:oracle_return_'+oracleBus,rows[oracleBus].join(','));
+    }else{
+      if(knob>5)return;
+      const color=oracleRows('oracle_colors',[[.35,.25,.35],[.35,.25,.35]]);
+      if(knob<=2){const rows=oracleRows('oracle_returns',[[0,.65,.5,.55,.45,.5,.65,.7,.7],[2,.55,.35,.48,.35,.5,.4,.8,.8]]);
+        rows[oracleBus][knob===1?7:8]=clamp01(rows[oracleBus][knob===1?7:8]+v);
+        values.oracle_returns=rows.map(r=>r.join(',')).join('|');shadow_set_param(0,'overtake_dsp:oracle_return_'+oracleBus,rows[oracleBus].join(','));
+      }else{color[oracleBus][knob-3]=clamp01(color[oracleBus][knob-3]+v);
+        values.oracle_colors=color.map(r=>r.join(',')).join('|');shadow_set_param(0,'overtake_dsp:oracle_color_'+oracleBus,color[oracleBus].join(','));}
+    }
+  }else if(page===42){
+    const a=String(values.oracle_sends||'0,0,0,0,0,0,0,0').split(',').map(Number);if(a.length!==8)return;
+    a[knob]=clamp01(a[knob]+v);values.oracle_sends=a.join(',');
+    shadow_set_param(0,'overtake_dsp:oracle_send_'+Math.floor(knob/2)+'_'+knob%2,String(a[knob]));
+  }else if(page===43&&knob<3){
+    const a=String(values.oracle_grey||'0,.5,.55').split(',').map(Number);
+    a[knob]=clamp01(a[knob]+v);values.oracle_grey=a.join(',');shadow_set_param(0,'overtake_dsp:oracle_grey',a.join(','));
+  }
+  dirty=true;
+}
 function draw() {
   if(bootUntil>Date.now()){drawStartup();return;}
   if(Date.now()<noticeUntil){clear_screen();print(2,8,'AFTERTIME / SEQUENCE',1);print(2,30,noticeText,1);return;}
@@ -435,7 +468,13 @@ function draw() {
     print(2,52,menuDepth===0?'CLICK TO EXPAND':'CLICK OPEN / BACK',1);dirty=false;return;
   }
   print(2, 2, `T${track+1} ${trackMode?'DRUM':'SYNTH'} / ${PAGE_NAMES[page]}${recordLocks?' REC':''}`, 1);
-  if(page===32){
+  if(page>=40&&page<=43){
+    const labels=page===40?['RETURN','ALGORITHM','LEVEL','CLOCK','FEEDBACK','GRAIN','PITCH','SCATTER']:page===41?['RETURN','TONE','WIDTH','MOONIVIBE','GEMATRIA','VIBE RATE','','']:page===42?['T1 A','T1 B','T2 A','T2 B','T3 A','T3 B','T4 A','T4 B']:['AMOUNT','TIME','FEEDBACK','','','','',''];
+    print(2,18,page===40||page===41?'RETURN '+(oracleBus+1):page===42?'POST FADER SENDS':'MASTER TRANSITION',1);
+    print(2,34,(focusKnob+1)+' '+labels[focusKnob],1);
+    print(2,50,page===40?'K1 SELECT / K2 TYPE':page===41?'K1 SELECT / K2-6 COLOR':page===42?'K1-8 SEND LEVELS':'K1 FADE / K2 TIME / K3 FB',1);
+  }
+  else if(page===32){
     const b=globalThis.aftertimeDrumBrowser;
     print(2,18,b.names[soundGroup]+' / '+(soundIndex+1),1);
     print(2,34,b.sounds[soundGroup][soundIndex].name,1);
@@ -630,8 +669,8 @@ function pullRemoteState() {
     if(typeof next.master_sources==='string')next.master_sources.split('|').forEach((x,i)=>{if(i<6)hwSources[i]=x.split(',').map(Number);});
     let changed = false;
     for (const key of Object.keys(values)) {
-      if (next[key] !== undefined && values[key] !== ((key==='rack_meters'||key==='rack_types'||key==='rack_mutes'||key==='pad_variants'||key==='pad_pitches'||key==='fold_data'||key==='fold_bank'||key==='project_name'||key === 'waveform'||key==='seq_data'||key==='drum_data'||key==='drum_voices') ? String(next[key]) : Number(next[key]))) {
-        values[key] = (key==='rack_meters'||key==='rack_types'||key==='rack_mutes'||key==='pad_variants'||key==='pad_pitches'||key==='fold_data'||key==='fold_bank'||key==='project_name'||key === 'waveform'||key==='seq_data'||key==='drum_data'||key==='drum_voices') ? String(next[key]) : Number(next[key]);
+      if (next[key] !== undefined && values[key] !== ((key.startsWith('oracle_')||key==='rack_meters'||key==='rack_types'||key==='rack_mutes'||key==='pad_variants'||key==='pad_pitches'||key==='fold_data'||key==='fold_bank'||key==='project_name'||key === 'waveform'||key==='seq_data'||key==='drum_data'||key==='drum_voices') ? String(next[key]) : Number(next[key]))) {
+        values[key] = (key.startsWith('oracle_')||key==='rack_meters'||key==='rack_types'||key==='rack_mutes'||key==='pad_variants'||key==='pad_pitches'||key==='fold_data'||key==='fold_bank'||key==='project_name'||key === 'waveform'||key==='seq_data'||key==='drum_data'||key==='drum_voices') ? String(next[key]) : Number(next[key]);
         changed = true;
       }
     }
@@ -914,6 +953,7 @@ globalThis.onMidiMessageInternal = function (data) {
       dirty=true;ledDirty=true;stepLedsDirty=true;ledIndex=0;return;
     }
     if(page===32){const d=decodeDelta(velocity);if(d){if(knob===1)browseSound(d,true);else if(knob===2)auditionSound();else if(knob===0)browseSound(d);}return;}
+    if(page>=40&&page<=43){const d=decodeDelta(velocity);if(d)oracleEdit(page,knob,d);return;}
     if(page===33){
       const d=decodeDelta(velocity);if(!d)return;
       if(knob===0){insertSlot=(insertSlot+Math.sign(d)+4)%4;dirty=true;return;}

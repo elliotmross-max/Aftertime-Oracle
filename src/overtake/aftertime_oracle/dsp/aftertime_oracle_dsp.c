@@ -1301,6 +1301,8 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
 #define MASTER_KEYS 16
 #define MASTER_DELAY 131072u
 #include "master_mod.h"
+#include "oracle_returns.h"
+#include "moonivibe.h"
 static const char *master_names[MASTER_KEYS]={"master_echo","master_time","master_feedback","master_tone","master_width","master_sync","master_drive","master_to_space","master_space","master_type","master_decay","master_low","master_treble","master_predelay","master_diffusion","master_spread"};
 /* Only persistent musical settings are copied. Oscillator phases, live voices,
    delay buffers and transport position are deliberately excluded. */
@@ -1355,6 +1357,7 @@ typedef struct {
     signed char pad_pitches[RACK_TRACKS][SEQ_STEPS][DRUM_PADS];
     float drum_fold[RACK_TRACKS][DRUM_PADS][4],fold_lock[RACK_TRACKS][SEQ_STEPS][DRUM_PADS][4];
     unsigned char fold_mask[RACK_TRACKS][SEQ_STEPS][DRUM_PADS];
+    struct { oracle_return_cfg_t returns[2]; float sends[RACK_TRACKS][2]; float color[2][3]; oracle_grey_cfg_t grey; } oracle_fx;
 } project_t;
 #define PROJECT_FIELDS(X) \
  X(scene) X(engine_mode) X(waveform) X(seq_length) X(drum_length) X(drum_focus) \
@@ -1385,7 +1388,7 @@ static void project_apply_track(aftertime_state_t *s,const project_track_t *p){
 static uint32_t project_checksum(const project_t *p){
     const unsigned char *b=(const unsigned char *)&p->focus;
     size_t size=p->version==1?offsetof(project_t,key_settings):
-        p->version==2?offsetof(project_t,spectral):p->version==3?offsetof(project_t,side_routes):p->version==4?offsetof(project_t,master_filter):p->version==5?offsetof(project_t,drum_waves):p->version==6?offsetof(project_t,pad_pitches):p->version==7?offsetof(project_t,drum_fold):sizeof(*p);
+        p->version==2?offsetof(project_t,spectral):p->version==3?offsetof(project_t,side_routes):p->version==4?offsetof(project_t,master_filter):p->version==5?offsetof(project_t,drum_waves):p->version==6?offsetof(project_t,pad_pitches):p->version==7?offsetof(project_t,drum_fold):p->version==8?offsetof(project_t,oracle_fx):sizeof(*p);
     size_t n=size- offsetof(project_t,focus);
     uint32_t hash=2166136261u;for(size_t i=0;i<n;i++)hash=(hash^b[i])*16777619u;
     return hash;
@@ -1431,10 +1434,22 @@ typedef struct {
     float undo_master_lock[SEQ_STEPS][MASTER_KEYS];
     unsigned undo_master_mask[SEQ_STEPS];
     int undo_valid,undo_slot;
+    __typeof__(((project_t*)0)->oracle_fx) oracle_fx;
+    moonivibe_t vibe[2]; gm_rev_t *return_rev[2]; int return_dirty; unsigned return_tail[2];
+    oracle_return_state_t *return_state;
+    oracle_grey_state_t *grey_state;
     int master_dirty;
     gm_rev_params_t reverb_params;
 } rack_t;
 
+static void oracle_fx_defaults(rack_t *r){
+    memset(&r->oracle_fx,0,sizeof(r->oracle_fx));
+    r->oracle_fx.returns[0]=(oracle_return_cfg_t){0,.65f,.5f,.55f,.45f,.5f,.65f,.7f,.7f};
+    r->oracle_fx.returns[1]=(oracle_return_cfg_t){2,.55f,.35f,.48f,.35f,.5f,.4f,.8f,.8f};
+    r->oracle_fx.grey=(oracle_grey_cfg_t){0,.5f,.55f};
+    for(int b=0;b<2;b++){r->oracle_fx.color[b][0]=.35f;r->oracle_fx.color[b][1]=.25f;r->oracle_fx.color[b][2]=.35f;}
+    r->return_dirty=1;
+}
 /* Expand a kit deterministically across all 88 pads. Each bank retains the
    four anchor circuits, with related tuning, decay, level, sweep and pan. */
 static int project_write(const char *path,const project_t *p){
@@ -1543,7 +1558,7 @@ static void *project_worker(void *arg){
         }else if(job==2){
             FILE *f=fopen(last,"rb");memset(r->project,0,sizeof(*r->project));
             size_t got=f?fread(r->project,1,sizeof(*r->project),f):0;
-            int ok=(got==sizeof(*r->project)&&r->project->version==8)||(got==offsetof(project_t,drum_fold)&&r->project->version==7)||(got==offsetof(project_t,pad_pitches)&&r->project->version==6)||(got==offsetof(project_t,drum_waves)&&r->project->version==5)||(got==offsetof(project_t,master_filter)&&r->project->version==4)||
+            int ok=(got==sizeof(*r->project)&&r->project->version==9)||(got==offsetof(project_t,oracle_fx)&&r->project->version==8)||(got==offsetof(project_t,drum_fold)&&r->project->version==7)||(got==offsetof(project_t,pad_pitches)&&r->project->version==6)||(got==offsetof(project_t,drum_waves)&&r->project->version==5)||(got==offsetof(project_t,master_filter)&&r->project->version==4)||
                 (got==offsetof(project_t,side_routes)&&r->project->version==3)||
                 (got==offsetof(project_t,spectral)&&r->project->version==2)||
                 (got==offsetof(project_t,key_settings)&&r->project->version==1);
@@ -1556,7 +1571,7 @@ static void *project_worker(void *arg){
             }
             if(ok)ok=!memcmp(r->project->magic,"ATOPROJ",8)&&
                 r->project->size==(r->project->version==1?offsetof(project_t,key_settings):
-                    r->project->version==2?offsetof(project_t,spectral):r->project->version==3?offsetof(project_t,side_routes):r->project->version==4?offsetof(project_t,master_filter):r->project->version==5?offsetof(project_t,drum_waves):r->project->version==6?offsetof(project_t,pad_pitches):r->project->version==7?offsetof(project_t,drum_fold):sizeof(*r->project))&&r->project->checksum==project_checksum(r->project)&&
+                    r->project->version==2?offsetof(project_t,spectral):r->project->version==3?offsetof(project_t,side_routes):r->project->version==4?offsetof(project_t,master_filter):r->project->version==5?offsetof(project_t,drum_waves):r->project->version==6?offsetof(project_t,pad_pitches):r->project->version==7?offsetof(project_t,drum_fold):r->project->version==8?offsetof(project_t,oracle_fx):sizeof(*r->project))&&r->project->checksum==project_checksum(r->project)&&
                 r->project->name[sizeof(r->project->name)-1]==0;
             atomic_store(&r->project_error,!ok);
             atomic_store(&r->project_job,ok?3:0);
@@ -1567,7 +1582,8 @@ static void *project_worker(void *arg){
 }
 static void project_capture(rack_t *r){
     project_t *p=r->project;memset(p,0,sizeof(*p));
-    memcpy(p->magic,"ATOPROJ",8);p->version=8;p->size=sizeof(*p);
+    memcpy(p->magic,"ATOPROJ",8);p->version=9;p->size=sizeof(*p);
+    memcpy(&p->oracle_fx,&r->oracle_fx,sizeof(p->oracle_fx));
     memcpy(p->master_filter,r->master_filter,sizeof(p->master_filter));p->master_mod=r->master_mod;memcpy(p->filter_lock,r->filter_lock,sizeof(p->filter_lock));
     memcpy(p->side_routes,r->side_routes,sizeof(p->side_routes));
     memcpy(p->inserts,r->inserts,sizeof(p->inserts));
@@ -1596,6 +1612,10 @@ static void project_capture(rack_t *r){
 static void project_apply(rack_t *r){
     r->undo_valid=0;
     project_t *p=r->project;
+    if(p->version>=9)memcpy(&r->oracle_fx,&p->oracle_fx,sizeof(r->oracle_fx));
+    else oracle_fx_defaults(r);
+    r->return_dirty=1;memset(r->return_tail,0,sizeof(r->return_tail));for(int b=0;b<2;b++)gm_rev_reset(r->return_rev[b]);
+    memset(r->return_state,0,2*sizeof(*r->return_state));memset(r->grey_state,0,sizeof(*r->grey_state));
     if(p->version>=5){memcpy(r->master_filter,p->master_filter,sizeof(r->master_filter));r->master_mod=p->master_mod;memcpy(r->filter_lock,p->filter_lock,sizeof(r->filter_lock));}
     else {float f[4]={.95f,.1f,0,0};memcpy(r->master_filter,f,sizeof(f));master_mod_defaults(&r->master_mod);memset(r->filter_lock,0,sizeof(r->filter_lock));}
     memset(&r->mod_runtime,0,sizeof(r->mod_runtime));
@@ -1800,6 +1820,11 @@ static void rack_load_kit(rack_t *r,int slot,unsigned index){
     r->kit_preset[slot]=(int)index;
 }
 static void project_new(rack_t *r){
+    oracle_fx_defaults(r);
+    memset(r->return_state,0,2*sizeof(*r->return_state));
+    memset(r->grey_state,0,sizeof(*r->grey_state));
+    memset(r->return_tail,0,sizeof(r->return_tail));
+    for(int b=0;b<2;b++)gm_rev_reset(r->return_rev[b]);
     r->undo_valid=0;
     static const char *first[]={"Cobalt","Quiet","Lunar","Amber","Glass","Violet","Solar","Polar","Hidden","Echo","Silver","Electric"};
     static const char *second[]={"Transit","Reef","Signal","Orbit","Delta","Chamber","Garden","Relay","Field","Circuit","Current","Bloom"};
@@ -1854,6 +1879,12 @@ static void *rack_create(const char *dir,const char *defaults) {
     if(!r)return NULL;
     r->delay_l=calloc(MASTER_DELAY,sizeof(float));r->delay_r=calloc(MASTER_DELAY,sizeof(float));
     r->reverb=gm_rev_create(SAMPLE_RATE);
+    r->return_state=calloc(2,sizeof(*r->return_state));r->grey_state=calloc(1,sizeof(*r->grey_state));
+    for(int b=0;b<2;b++){
+        moonivibe_init(&r->vibe[b],SAMPLE_RATE);r->return_rev[b]=gm_rev_create(SAMPLE_RATE);
+        moonivibe_set_param(&r->vibe[b],"mode",1);moonivibe_set_param(&r->vibe[b],"output",1.0);
+        moonivibe_set_param(&r->vibe[b],"lamp",b?3:2);moonivibe_set_param(&r->vibe[b],"spread",.75);
+    }
     r->insert_state=calloc(RACK_TRACKS*INSERT_COUNT,sizeof(insert_state_t));
     r->preview=core_create_instance(dir,defaults);
     for(int t=0;t<RACK_TRACKS;t++)for(int j=0;j<INSERT_COUNT;j++)r->inserts[t][j]=(insert_config_t){0,.5f,.5f,.5f,.35f,.4f};
@@ -1866,7 +1897,7 @@ static void *rack_create(const char *dir,const char *defaults) {
     snprintf(r->sample_dir,sizeof(r->sample_dir),"%s",sample_dir?sample_dir:"/data/UserData/schwung/aftertime-oracle-samples");
     if(mkdir(r->sample_dir,0755)!=0&&errno!=EEXIST)r->sample_status=-1;
     for(int i=0;i<4;i++){r->side_routes[i].pad=-1;r->side_routes[i].source=1;r->side_routes[i].destination=0;r->side_routes[i].attack=.01f;r->side_routes[i].release=.2f;}
-    if(!r->delay_l||!r->delay_r||!r->reverb||!r->insert_state||!r->preview){core_destroy_instance(r->preview);free(r->insert_state);free(r->delay_l);free(r->delay_r);gm_rev_destroy(r->reverb);free(r);return NULL;}
+    if(!r->delay_l||!r->delay_r||!r->reverb||!r->insert_state||!r->preview||!r->return_state||!r->grey_state||!r->return_rev[0]||!r->return_rev[1]){for(int b=0;b<2;b++)gm_rev_destroy(r->return_rev[b]);free(r->return_state);free(r->grey_state);core_destroy_instance(r->preview);free(r->insert_state);free(r->delay_l);free(r->delay_r);gm_rev_destroy(r->reverb);free(r);return NULL;}
     const float master_defaults[MASTER_KEYS]={.12f,.38f,.35f,.6f,.75f,0,.1f,.15f,.16f,0,.38f,.5f,.5f,.04f,.8f,.75f};
     memcpy(r->master,master_defaults,sizeof(master_defaults));r->master_dirty=1;
     gm_rev_params_default(&r->reverb_params);
@@ -1874,6 +1905,7 @@ static void *rack_create(const char *dir,const char *defaults) {
         r->track[i]=core_create_instance(dir,defaults);
         if(!r->track[i]){
             for(int j=0;j<i;j++)core_destroy_instance(r->track[j]);
+            for(int b=0;b<2;b++)gm_rev_destroy(r->return_rev[b]);free(r->return_state);free(r->grey_state);
             core_destroy_instance(r->preview);free(r->insert_state);free(r->delay_l);free(r->delay_r);gm_rev_destroy(r->reverb);free(r);return NULL;
         }
         r->track[i]->engine_mode=i<2?0:i-1;r->track[i]->key_layout=i>=2?4:0;
@@ -1912,7 +1944,8 @@ static void *rack_create(const char *dir,const char *defaults) {
 static void rack_destroy(void *instance){
     rack_t *r=instance;if(!r)return;
     if(r->project_thread_started){atomic_store(&r->project_stop,1);pthread_join(r->project_thread,NULL);}
-    free(r->project);free(r->insert_state);core_destroy_instance(r->preview);
+    for(int b=0;b<2;b++)gm_rev_destroy(r->return_rev[b]);
+    free(r->project);free(r->insert_state);free(r->return_state);free(r->grey_state);core_destroy_instance(r->preview);
     for(int i=0;i<SAMPLE_SLOTS;i++)free(r->samples[i]);
     for(int i=0;i<RACK_TRACKS;i++)core_destroy_instance(r->track[i]);
     gm_rev_destroy(r->reverb);free(r->delay_l);free(r->delay_r);free(r);
@@ -1948,6 +1981,32 @@ static void restore_sequence_undo(rack_t *r){
 }
 static void rack_set(void *instance,const char *key,const char *value){
     rack_t *r=instance;if(!r||!key||!value)return;
+    int bus=-1,track=-1;char extra;
+    if(sscanf(key,"oracle_return_%d%c",&bus,&extra)==1&&bus>=0&&bus<2){
+        oracle_return_cfg_t q;int n=sscanf(value,"%d,%f,%f,%f,%f,%f,%f,%f,%f",&q.mode,&q.level,&q.time,&q.feedback,&q.grain,&q.pitch,&q.scatter,&q.tone,&q.width);
+        if(n==9&&q.mode>=0&&q.mode<4&&isfinite(q.level)&&isfinite(q.time)&&isfinite(q.feedback)&&isfinite(q.grain)&&isfinite(q.pitch)&&isfinite(q.scatter)&&isfinite(q.tone)&&isfinite(q.width)){
+            q.level=clamp01(q.level);q.time=clamp01(q.time);q.feedback=clamp01(q.feedback);q.grain=clamp01(q.grain);
+            q.pitch=clamp01(q.pitch);q.scatter=clamp01(q.scatter);q.tone=clamp01(q.tone);q.width=clamp01(q.width);
+            r->return_dirty=1;r->oracle_fx.returns[bus]=q;r->track[r->focus]->rev++;if(r->project_active){r->project_dirty=1;r->project_wait=0;}
+        }return;
+    }
+    if(sscanf(key,"oracle_send_%d_%d%c",&track,&bus,&extra)==2&&track>=0&&track<RACK_TRACKS&&bus>=0&&bus<2){
+        float v=parse_float(value,0);if(isfinite(v)){r->oracle_fx.sends[track][bus]=clamp01(v);r->track[r->focus]->rev++;if(r->project_active){r->project_dirty=1;r->project_wait=0;}}return;
+    }
+    if(sscanf(key,"oracle_color_%d%c",&bus,&extra)==1&&bus>=0&&bus<2){
+        float a,b,c;
+        if(sscanf(value,"%f,%f,%f",&a,&b,&c)==3&&isfinite(a)&&isfinite(b)&&isfinite(c)){
+            r->oracle_fx.color[bus][0]=clamp01(a);r->oracle_fx.color[bus][1]=clamp01(b);r->oracle_fx.color[bus][2]=clamp01(c);
+            r->return_dirty=1;r->track[r->focus]->rev++;if(r->project_active){r->project_dirty=1;r->project_wait=0;}
+        }return;
+    }
+    if(!strcmp(key,"oracle_grey")){
+        oracle_grey_cfg_t q;
+        if(sscanf(value,"%f,%f,%f",&q.amount,&q.time,&q.feedback)==3&&isfinite(q.amount)&&isfinite(q.time)&&isfinite(q.feedback)){
+            q.amount=clamp01(q.amount);q.time=clamp01(q.time);q.feedback=clamp01(q.feedback);
+            r->oracle_fx.grey=q;r->track[r->focus]->rev++;if(r->project_active){r->project_dirty=1;r->project_wait=0;}
+        }return;
+    }
     if(!strcmp(key,"sample_load")){
         int track,pad;char name[SAMPLE_NAME]={0};
         if(sscanf(value,"%d,%d,%95s",&track,&pad,name)!=3||track<0||track>=RACK_TRACKS||pad<0||pad>=DRUM_PADS||
@@ -2458,6 +2517,21 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
             if(w<0||used+w>=len)return -1;used+=w;
         }
         if(used+3>=len)return -1;buf[used++]='"';buf[used]=0;
+        int ow=snprintf(buf+used,(size_t)(len-used),",\"oracle_returns\":\"");
+        if(ow<0||used+ow>=len)return -1;used+=ow;
+        for(int j=0;j<2;j++){oracle_return_cfg_t *q=&r->oracle_fx.returns[j];
+            ow=snprintf(buf+used,(size_t)(len-used),"%s%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f",j?"|":"",q->mode,(double)q->level,(double)q->time,(double)q->feedback,(double)q->grain,(double)q->pitch,(double)q->scatter,(double)q->tone,(double)q->width);
+            if(ow<0||used+ow>=len)return -1;used+=ow;
+        }
+        ow=snprintf(buf+used,(size_t)(len-used),"\",\"oracle_sends\":\"%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\",\"oracle_grey\":\"%.3f,%.3f,%.3f\"",
+            (double)r->oracle_fx.sends[0][0],(double)r->oracle_fx.sends[0][1],(double)r->oracle_fx.sends[1][0],(double)r->oracle_fx.sends[1][1],
+            (double)r->oracle_fx.sends[2][0],(double)r->oracle_fx.sends[2][1],(double)r->oracle_fx.sends[3][0],(double)r->oracle_fx.sends[3][1],
+            (double)r->oracle_fx.grey.amount,(double)r->oracle_fx.grey.time,(double)r->oracle_fx.grey.feedback);
+        if(ow<0||used+ow>=len)return -1;used+=ow;
+        ow=snprintf(buf+used,(size_t)(len-used),",\"oracle_colors\":\"%.3f,%.3f,%.3f|%.3f,%.3f,%.3f\"",
+            (double)r->oracle_fx.color[0][0],(double)r->oracle_fx.color[0][1],(double)r->oracle_fx.color[0][2],
+            (double)r->oracle_fx.color[1][0],(double)r->oracle_fx.color[1][1],(double)r->oracle_fx.color[1][2]);
+        if(ow<0||used+ow>=len)return -1;used+=ow;
         int sw=snprintf(buf+used,(size_t)(len-used),",\"sample_status\":\"%d\",\"sample_catalog\":\"",r->sample_status);
         if(sw<0||used+sw>=len)return -1;used+=sw;
         for(int i=0;i<SAMPLE_SLOTS;i++){
@@ -2592,6 +2666,7 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
     if(frames>MOVEFORGE_BLOCK_FRAMES)frames=MOVEFORGE_BLOCK_FRAMES;
     float mix[MOVEFORGE_BLOCK_FRAMES*2]={0};
     int16_t block[MOVEFORGE_BLOCK_FRAMES*2];
+    float sends[2][MOVEFORGE_BLOCK_FRAMES*2]={{0}};
     for(int t=0;t<RACK_TRACKS;t++)memset(r->track[t]->side_mod,0,sizeof(r->track[t]->side_mod));
     static const int side_targets[7]={-1,1,2,4,0,3,15};
     for(int j=0;j<4;j++){
@@ -2617,6 +2692,7 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
         if(!r->muted[t]){
             for(int i=0;i<frames*2;i++){
                 float v=(float)block[i]*r->gain[t];mix[i]+=v;
+                for(int b=0;b<2;b++)sends[b][i]+=v*r->oracle_fx.sends[t][b];
                 peak=fmaxf(peak,fabsf(v)/32768.0f);
             }
         }
@@ -2630,6 +2706,44 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
         else {r->meter_hold_frames[t]=0;r->meter_peak[t]=fmaxf(peak,r->meter_peak[t]*fall);}
         atomic_store(&r->meter_readout[t],(int)(fminf(1,r->meter_level[t])*1000+.5f));
         atomic_store(&r->meter_hold_readout[t],(int)(fminf(1,r->meter_peak[t])*1000+.5f));
+    }
+    if(r->return_dirty){
+        for(int b=0;b<2;b++){
+            float *c=r->oracle_fx.color[b];
+            moonivibe_set_param(&r->vibe[b],"speed",.02+3.98*c[2]);
+            moonivibe_set_param(&r->vibe[b],"intensity",.15+.85*c[0]);
+            moonivibe_set_param(&r->vibe[b],"mix",1.0);
+            gm_rev_params_t p;gm_rev_params_default(&p);
+            p.type=b?GM_REV_SPRING:GM_REV_PLATE;p.decay=.25f+.45f*c[1];
+            p.diffusion=.75f;p.width=.85f;p.twang=.7f;
+            gm_rev_set(r->return_rev[b],&p);
+        }
+        r->return_dirty=0;
+    }
+    for(int b=0;b<2;b++){
+        int signal=0;for(int i=0;i<frames*2;i++)if(fabsf(sends[b][i])>1.0f){signal=1;break;}
+        if(signal)r->return_tail[b]=44100u*12u;
+        else if(r->return_tail[b]>(unsigned)frames)r->return_tail[b]-=(unsigned)frames;
+        else if(r->return_tail[b]){r->return_tail[b]=0;memset(&r->return_state[b],0,sizeof(r->return_state[b]));gm_rev_reset(r->return_rev[b]);}
+        if(!r->return_tail[b])continue;
+        float wet_l[MOVEFORGE_BLOCK_FRAMES],wet_r[MOVEFORGE_BLOCK_FRAMES];
+        float rev_l[MOVEFORGE_BLOCK_FRAMES],rev_r[MOVEFORGE_BLOCK_FRAMES];
+        float *color=r->oracle_fx.color[b];
+        for(int i=0;i<frames;i++){
+            or_return_tick(&r->return_state[b],&r->oracle_fx.returns[b],sends[b][2*i]/32768.0f,sends[b][2*i+1]/32768.0f,r->track[r->focus]->tempo,&wet_l[i],&wet_r[i]);
+            block[2*i]=(int16_t)(fmaxf(-.9999f,fminf(.9999f,wet_l[i]))*32768);
+            block[2*i+1]=(int16_t)(fmaxf(-.9999f,fminf(.9999f,wet_r[i]))*32768);
+        }
+        if(color[0]>0)moonivibe_render(&r->vibe[b],block,frames);
+        for(int i=0;i<frames;i++){
+            wet_l[i]=wet_l[i]*(1-color[0])+(block[2*i]/32768.0f)*color[0];
+            wet_r[i]=wet_r[i]*(1-color[0])+(block[2*i+1]/32768.0f)*color[0];
+        }
+        gm_rev_process(r->return_rev[b],wet_l,wet_r,rev_l,rev_r,frames);
+        for(int i=0;i<frames;i++){
+            mix[2*i]+=32768.0f*(wet_l[i]*(1-color[1])+rev_l[i]*color[1]);
+            mix[2*i+1]+=32768.0f*(wet_r[i]*(1-color[1])+rev_r[i]*color[1]);
+        }
     }
     if(r->preview_left>0){
         if(r->preview_release && r->preview_left<=SAMPLE_RATE){
@@ -2707,6 +2821,11 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
     gm_rev_process(r->reverb,in_l,in_r,wet_l,wet_r,frames);
     for(int i=0;i<frames;i++){mix[i*2]+=wet_l[i]*m[8]*32768.0f;mix[i*2+1]+=wet_r[i]*m[8]*32768.0f;}
     for(int i=0;i<frames*2;i++){
+        if((i&1)==0){
+            float l=mix[i]/32768.0f,rr=mix[i+1]/32768.0f;
+            or_grey_tick(r->grey_state,&r->oracle_fx.grey,r->track[r->focus]->tempo,&l,&rr);
+            mix[i]=l*32768.0f;mix[i+1]=rr*32768.0f;
+        }
         float x=mix[i]/32768.0f;
         x=x/(1.0f+fabsf(x)*0.18f);
         out[i]=(int16_t)(fmaxf(-1.0f,fminf(0.999969f,x))*32768.0f);

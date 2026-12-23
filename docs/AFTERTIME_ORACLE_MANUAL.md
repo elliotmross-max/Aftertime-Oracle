@@ -1,6 +1,6 @@
 # AFTERTIME ORACLE
 ## Performance manual
-Moongriffin · Version 0.18.1 · Ableton Move / Schwung Overtake
+Moongriffin · Version 0.19.0 · Ableton Move / Schwung Overtake
 
 AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based visual instrument. Each track can be a polyphonic synth or a drum machine. The Move provides pads, steps, encoders and transport. Remote Studio provides detailed editors, visual performance and capture.
 
@@ -55,6 +55,10 @@ Generate Sound creates a new sound on the selected track. Randomize Kit generate
 Select Mixer on Move to adjust track levels and mute states. Remote Studio displays track meters and offers the same track controls. Use the Track Inserts section to select a track and one of four serial insert slots. Choose Off, Drive, Low Pass, Bit Crush, Delay, Space, Chorus or Ring Mod and adjust mix, amount, tone, rate and feedback. Inserts operate before the master effects.
 Master FX contains the master filter, echo and space controls. Set filter cutoff, resonance, mode and mix before adjusting delay time, feedback, tone, width and send to space. Space controls include decay, predelay, diffusion, tone and spread. Start with modest feedback and return levels. External Schwung effect hosting is not included in this build.
 
+## Oracle send effects
+In Remote Studio open Master Audio FX, then Oracle send effects. Each of the two shared stereo returns has four algorithms, a character preset, and individual sends for all four tracks. Raise a track send and return level to hear it. Clock division follows the project tempo. Pitch selects octave and fifth ratios. Feedback, grain size, scatter, tone and width shape the repeats. MooniVibe depth and speed add phase movement. Gematria space blends a plate on return 1 and a spring on return 2.
+Fade to Grey applies a band-limited master echo. Adjust Amount, Delay time and Feedback, or hold the performance button to fade temporarily. Release returns to the previous amount. The Move Effects section includes the return and grey pages. Project saves include these settings. Start with low sends and feedback, especially when several tracks are active.
+
 ## Modulation and sidechain
 Open Mod Matrix or Mod Routes to assign a source and destination, depth and polarity or amount as shown. LFO and envelope controls define sources. Master modulation can target master effects. Use the video modulation panel for visual targets. Sidechain routes can follow a selected drum or track and apply an envelope to supported synth or video destinations. Raise depth gradually and listen while watching the field.
 A route changes a target around its base value. If the target seems stuck, check the source level, depth and any active step locks. Disable a route to compare the unmodulated sound. MIDI mapping is available for supported video controls in the mapping panel.
@@ -83,6 +87,10 @@ Select a palette in the color section. Grade enables palette processing. Fade bl
 ## Layers and global effects
 Layers provides four media or procedural layers. Select an image or video for a layer, then adjust opacity, blend, position, scale, motion and mask. Video playback and seek controls appear for video sources. Imported media stays in the browser session unless added to the Startup Media Library.
 Global FX processes the combined field. Choose an effect and adjust amount, rate, scale, feedback, audio reaction, mix and phase. Use Film and texture controls for grain, glow and related finishing treatments. Test a low feedback value first to avoid obscuring the source. Title Overlay adds text such as your artist name and controls its size, opacity and position.
+
+## Projection lab
+In Stargate choose FX, then Projection. Select a Look for liquid light, a planetarium, night survey, phantom exposure or prism colors. Projection chooses the underlying treatment. Intensity blends it with the current field. Motion speed, Scale, Flow and Light shape the animation. Overlay adds projector grain, film wear or light leaks. Overlay strength controls the amount.
+Color LUT selects a built-in grade. LUT strength blends the grade with the image. Import a standard 0–1 domain 3D .cube file with 2 to 64 points per axis for a custom grade. Imported LUTs remain in the current browser session and must be reimported after a reload. Built-in projection settings are captured in visual scenes. Imported LUT data is not embedded in scene exports. WebGL support is required for this lab.
 
 ## Touch performance
 Choose a touch effect beside the preview. Click, drag or use a touchscreen to paint into the field. Size, Power and Time control the live response. Gesture Routing can map movement to visual or sound parameters. Pen pressure and hover are available on compatible devices. Edit Touch opens the deeper controls. Browser and device support determine multitouch and pen behavior.

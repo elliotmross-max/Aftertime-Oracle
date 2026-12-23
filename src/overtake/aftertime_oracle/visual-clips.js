@@ -15,6 +15,7 @@
     const values={};for(const k of keys)if(Number.isFinite(s.values[k]))values[k]=clamp(s.values[k]);
     return {values,world:s.world&&typeof s.world==='object'?s.world:null,
       palette:s.palette&&typeof s.palette==='object'?s.palette:null,
+      projection:s.projection&&typeof s.projection==='object'?s.projection:null,
       layers:Array.isArray(s.layers)?s.layers:null,
       environment:typeof s.environment==='string'?s.environment.slice(0,80):null,
       seed:clamp(s.seed,1,999999),media:typeof s.media==='string'?s.media:null};

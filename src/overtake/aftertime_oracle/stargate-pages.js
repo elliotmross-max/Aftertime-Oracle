@@ -13,6 +13,7 @@
       ['SCENE MODES',[take('#scene-tabs')]],
       ['LAYERS',[take('#video-layers')]],
       ['COLOR',[take('#field-palettes')]],
+      ['PROJECTION',[take('#projection-lab')]],
       ['GLOBAL FX',[take('#global-video-fx')]],
       ['TOUCH',[take('#touch-settings')]],
       ['IMAGE FINISH',[take('#image-finish'),take('#post-fx')]],
@@ -29,7 +30,7 @@
       ['WORLD',['WORLD','LOCATION / TIME','PLAYLIST']],
       ['MEDIA',['SOURCES','SCENE MODES','LAYERS']],
       ['COLOR',['COLOR','IMAGE FINISH']],
-      ['FX',['GLOBAL FX','TOUCH']],
+      ['FX',['PROJECTION','GLOBAL FX','TOUCH']],
       ['DETAIL',['FILM / TEXTURE','SHAPES','SIGNAL']],
       ['CONTROL',['VISUAL SEQUENCE','MIDI MAP']],
       ['DISPLAY',['TITLE','INTERFACE']]
