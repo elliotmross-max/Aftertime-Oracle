@@ -2,7 +2,7 @@
   'use strict';
   const canvas=document.getElementById('field'),status=document.getElementById('capture-status');
   const device=document.getElementById('audio-device'),record=document.getElementById('record-toggle');
-  let recorder=null,stream=null,parts=[],mix=null,starting=false;
+  let recorder=null,stream=null,parts=[],mix=null,recordingAudio=null,starting=false,meterFrame=0;
   const still=document.getElementById('still-capture');
   const stamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
   const dialog=document.getElementById('capture-save-dialog'),nameField=document.getElementById('capture-filename'),saveNote=document.getElementById('capture-save-note');
@@ -46,6 +46,8 @@
     catch(_){status.textContent='STILL CAPTURE FAILED';}
   });
   const sourceSelect=document.getElementById('capture-audio-source'),find=document.getElementById('audio-input');
+  const safety=document.getElementById('capture-safety'),peakMeter=document.getElementById('capture-peak-meter');
+  const peakReadout=document.getElementById('capture-peak-readout');
   function sourceMode(){
     const external=sourceSelect.value==='device';find.hidden=!external;device.hidden=!external;
   }
@@ -56,6 +58,32 @@
     resource.ctx?.close().catch(()=>{});
   }
   function closeMix(){closeResource(mix);mix=null;}
+  function makeRecordingAudio(input){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)throw Error('Recording audio safety is unavailable');
+    const ctx=new AC({latencyHint:'balanced'}),source=ctx.createMediaStreamSource(input);
+    const compressor=ctx.createDynamicsCompressor(),analyser=ctx.createAnalyser();
+    const dest=ctx.createMediaStreamDestination();
+    compressor.threshold.value=-2.0;compressor.knee.value=0;compressor.ratio.value=20;
+    compressor.attack.value=.002;compressor.release.value=.08;analyser.fftSize=1024;
+    source.connect(compressor);compressor.connect(dest);compressor.connect(analyser);
+    return {ctx,source,compressor,analyser,dest,stream:dest.stream,
+      close(){dest.stream.getTracks().forEach(t=>t.stop());ctx.close().catch(()=>{});}};
+  }
+  function updateCaptureMeter(resource){
+    cancelAnimationFrame(meterFrame);if(!resource||!peakMeter)return;
+    const samples=new Float32Array(resource.analyser.fftSize);
+    const draw=()=>{
+      if(recordingAudio!==resource)return;
+      resource.analyser.getFloatTimeDomainData(samples);
+      let peak=0;for(const value of samples)peak=Math.max(peak,Math.abs(value));
+      peakMeter.value=Math.min(1,peak);
+      peakReadout.textContent=peak>0?(20*Math.log10(peak)).toFixed(1)+' dBFS':'−∞ dBFS';
+      peakReadout.classList.toggle('hot',peak>=.98);
+      meterFrame=requestAnimationFrame(draw);
+    };
+    draw();
+  }
   // The host mirror carries the whole capture mix before Move master volume.
   // Monitoring is opt-in and uses the same PCM format as MP4 capture.
   async function openSchwungAudio(monitor=false,onLost=()=>{}){
@@ -163,11 +191,19 @@
       }else{
         stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:device.value},echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:2}});
       }
-      video=canvas.captureStream(30);combined=new MediaStream([...video.getVideoTracks(),...stream.getAudioTracks()]);
+      video=canvas.captureStream(30);
+      let recordingStream=stream;
+      if(safety?.checked){
+        recordingAudio=makeRecordingAudio(stream);
+        await recordingAudio.ctx.resume();
+        recordingStream=recordingAudio.stream;
+        updateCaptureMeter(recordingAudio);
+      }
+      combined=new MediaStream([...video.getVideoTracks(),...recordingStream.getAudioTracks().map(track=>track.clone?.()||track)]);
       stems=null;stemVideo=null;stemAudio=null;
       let stemDone=null;
       if(zipOption?.checked){
-        stemAudio=await window.aftertimeCaptureZip.startAudio(stream);
+        stemAudio=await window.aftertimeCaptureZip.startAudio(recordingStream);
         const pieces=[];stemVideo=new MediaRecorder(new MediaStream(video.getVideoTracks()),{mimeType:mime,videoBitsPerSecond:16000000});
         stemVideo.ondataavailable=e=>{if(e.data.size)pieces.push(e.data);};
         stemDone=new Promise(resolve=>{stemVideo.onstop=()=>resolve(new Blob(pieces,{type:'video/mp4'}));stemVideo.onerror=()=>resolve(null);});
@@ -175,7 +211,12 @@
       }
       parts=[];recorder=new MediaRecorder(combined,{mimeType:mime,videoBitsPerSecond:16000000,audioBitsPerSecond:256000});
       recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
-      const cleanup=()=>{combined.getTracks().forEach(t=>t.stop());stream?.getTracks().forEach(t=>t.stop());stream=null;closeMix();};
+      const cleanup=()=>{
+        cancelAnimationFrame(meterFrame);meterFrame=0;
+        combined.getTracks().forEach(t=>t.stop());
+        if(sourceSelect.value==='device')stream?.getTracks().forEach(t=>t.stop());
+        stream=null;recordingAudio?.close();recordingAudio=null;closeMix();
+      };
       recorder.onstop=async()=>{
         still.disabled=false;
         if(stemVideo&&stemAudio){
@@ -188,9 +229,10 @@
         offer(new Blob(parts,{type:'video/mp4'}),'mp4');cleanup();record.textContent='RECORD MP4';
       };
       recorder.onerror=()=>{still.disabled=false;cleanup();record.textContent='RECORD MP4';status.textContent='RECORDING FAILED';};
-      recorder.start(1000);still.disabled=true;record.textContent='STOP RECORDING';status.textContent='RECORDING CANVAS + SELECTED AUDIO';
+      recorder.start(1000);still.disabled=true;record.textContent='STOP RECORDING';status.textContent='RECORDING STARGATE ONLY + SELECTED AUDIO'+(recordingAudio?' / PEAK SAFETY ON':'');
     }catch(_){
-      video?.getTracks().forEach(t=>t.stop());stream?.getTracks().forEach(t=>t.stop());stream=null;closeMix();
+      video?.getTracks().forEach(t=>t.stop());if(sourceSelect.value==='device')stream?.getTracks().forEach(t=>t.stop());
+      stream=null;recordingAudio?.close();recordingAudio=null;closeMix();
       status.textContent=sourceSelect.value==='schwung'?'NO SCHWUNG AUDIO. ENABLE MIRROR DISPLAY AND CHECK YOUR CONNECTION.':'AUDIO INPUT COULD NOT START. CHECK PERMISSIONS.';
     }finally{starting=false;}
   });

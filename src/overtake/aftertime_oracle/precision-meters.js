@@ -2,13 +2,13 @@
 (() => {
   'use strict';
   const clamp=x=>Math.max(-90,Math.min(12,x));
-  const position=db=>Math.max(0,Math.min(1,(db+60)/66));
+  const position=db=>Math.max(0,Math.min(1,(db+60)/60));
   const text=db=>db<=-89.99?'−∞':db.toFixed(1);
   function mount(parent,label){
     const wrap=document.createElement('div');wrap.className='precision-meter';
     const canvas=document.createElement('canvas');canvas.width=32;canvas.height=240;
     canvas.setAttribute('role','meter');canvas.setAttribute('aria-label',label);
-    canvas.setAttribute('aria-valuemin','-60');canvas.setAttribute('aria-valuemax','6');
+    canvas.setAttribute('aria-valuemin','-60');canvas.setAttribute('aria-valuemax','0');
     const read=document.createElement('output');read.textContent='−∞ dB';
     wrap.append(canvas,read);parent.append(wrap);
     let target=[-90,-90,-90],shown=[-90,-90,-90],last=performance.now(),clipUntil=0;
@@ -21,7 +21,7 @@
       const y=db=>bottom-position(db)*span;
       ctx.fillStyle='#101918';ctx.fillRect(0,0,w,h);
       const g=ctx.createLinearGradient(0,bottom,0,top);
-      g.addColorStop(0,'#28a77a');g.addColorStop(.68,'#99d467');g.addColorStop(.87,'#f0ba5f');g.addColorStop(1,'#ff604e');
+      g.addColorStop(0,'#28a77a');g.addColorStop(.70,'#99d467');g.addColorStop(.90,'#f0ba5f');g.addColorStop(.97,'#ff604e');g.addColorStop(1,'#ff3939');
       ctx.fillStyle=g;ctx.globalAlpha=.42;ctx.fillRect(2,y(shown[0]),w-4,bottom-y(shown[0]));
       ctx.globalAlpha=1;ctx.fillRect(5,y(shown[1]),w-10,bottom-y(shown[1]));
       ctx.strokeStyle='#74827c';ctx.lineWidth=1;
@@ -39,7 +39,7 @@
       if(target[2]>=0)clipUntil=performance.now()+1000;
       read.textContent=text(target[2])+' dB';
       read.title='Peak '+text(target[0])+' dBFS · RMS '+text(target[1])+' dBFS · Hold '+text(target[2])+' dBFS';
-      canvas.setAttribute('aria-valuenow',String(Math.max(-60,Math.min(6,target[0]))));
+      canvas.setAttribute('aria-valuenow',String(Math.max(-60,Math.min(0,target[0]))));
     };
   }
   function decode(raw){

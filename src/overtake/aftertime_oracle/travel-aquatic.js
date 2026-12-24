@@ -10,7 +10,7 @@
   };
   function draw(c,w,h,frame,s){
     const f=forms[s.mode];if(!f)return;
-    const [base,light,label]=f,W=960,H=540,t=frame/60,swim=Math.sin(t*2.4),follow=s.pose!=='cockpit';
+    const [base,light,label]=f,W=960,H=540,t=frame/60,swim=Math.sin(t*2.4),follow=s.pose!=='first';
     const water=['diver','mermaid','shark','whale','squid','sea_dragon'].includes(s.mode);
     const creature=s.perspective==='creature';
     function poly(pts,col,stroke){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=col;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1.3;c.stroke();}}

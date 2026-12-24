@@ -1,0 +1,201 @@
+/* The audio and visual instruments each own an independently scrolling workspace. */
+body.studio-shell:not(.capture-mode) .studio{
+  padding:10px 14px!important;gap:10px!important;
+  background:#0b1013;color:#dce6e7;
+}
+body.studio-shell .studio>.topbar{
+  display:flex!important;align-items:center;justify-content:space-between;
+  flex-wrap:wrap!important;gap:8px 16px!important;padding:2px 0 8px;
+  border-bottom:1px solid #304047;
+}
+body.studio-shell .brand h1{font-size:clamp(16px,2vw,24px);letter-spacing:.06em}
+body.studio-shell .header-actions{display:flex;align-items:center;gap:7px!important;flex-wrap:wrap}
+.studio-dual-workspace{
+  --audio-share:50%;display:grid;grid-template-columns:minmax(0,var(--audio-share)) 10px minmax(0,1fr);
+  flex:1 1 0;min-height:0;min-width:0;overflow:hidden;
+}
+.studio-audio-pane,.studio-visual-pane{
+  display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+  background:#111a1e;border:1px solid #304047;border-radius:7px;
+}
+.instrument-heading{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 12px;
+  border-bottom:1px solid #304047;flex:none;background:#152126;
+}
+.instrument-heading-text{flex:1;min-width:0}
+.instrument-heading-text span{font:10px var(--mono);letter-spacing:.12em;color:#79d5d0}
+.visual-heading .instrument-heading-text span{color:#e9b878}
+.instrument-heading h2{margin:2px 0 0;font-size:clamp(18px,2vw,25px);line-height:1.1;letter-spacing:-.035em}
+.instrument-heading button{font:10px var(--mono);padding:6px 8px;white-space:nowrap}
+.visual-view-controls{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap;margin-left:auto;max-width:100%}
+.visual-view-controls label{display:flex;align-items:center;gap:5px;color:#9db6b9;font:9px var(--mono);white-space:nowrap}
+.visual-view-controls select{min-height:29px;max-width:132px;background:#10191c;border:1px solid #40545a;color:#c7d7d7;padding:5px 7px;font:9px var(--mono)}
+.preview-resize-grip{position:absolute;right:0;bottom:0;z-index:6;width:34px;height:34px;padding:0!important;border:1px solid #82bbb4!important;border-radius:8px 0 0 0!important;background:#0b1417d9!important;cursor:nwse-resize;touch-action:none;box-shadow:0 0 12px #0008}
+.preview-resize-grip span{position:absolute;right:6px;bottom:6px;width:15px;height:15px;border-right:2px solid #a5ded6;border-bottom:2px solid #a5ded6}
+.preview-resize-grip span:after{content:"";position:absolute;right:4px;bottom:0;width:9px;height:9px;border-right:1px solid #a5ded6;border-bottom:1px solid #a5ded6}
+.preview-resize-grip:focus-visible{outline:2px solid #e9b878;outline-offset:2px}
+.studio-divider{position:relative;cursor:col-resize;touch-action:none;outline:none}
+.studio-divider:after{content:"";position:absolute;left:4px;top:calc(50% - 24px);width:2px;height:48px;border-radius:3px;background:#547078}
+.studio-divider:hover:after,.studio-divider:focus-visible:after{background:#79d5d0}
+body.studio-shell .studio-audio-pane .operator-bar{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  flex:none!important;width:100%;min-width:0;gap:7px!important;padding:9px!important;
+  border:0!important;border-bottom:1px solid #304047!important;background:#111a1e;
+}
+body.studio-shell .operator-bar .rack-controls{display:flex;flex-wrap:wrap!important;gap:6px;min-width:0}
+body.studio-shell .operator-bar .track-tabs{display:flex;flex-wrap:wrap!important;gap:4px}
+body.studio-shell .operator-bar .studio-pages{
+  display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:4px!important;flex:initial!important;
+}
+body.studio-shell .operator-bar .studio-pages button{
+  min-height:28px;white-space:normal;padding:5px 8px!important;border-radius:4px;font:10px var(--mono);
+}
+body.studio-shell .operator-bar .live-track-meters{display:flex;gap:8px;flex-wrap:wrap}
+body.studio-shell .studio-audio-pane .parameter-scroll,
+body.studio-shell .visual-parameter-scroll{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;overflow:auto!important;
+  padding:9px!important;scrollbar-gutter:stable;overscroll-behavior:contain;
+}
+body.studio-shell .parameter-scroll .controls-card{padding:0!important;border:0!important;background:transparent!important}
+body.studio-shell .studio-visual-pane .preview-dock{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+  position:relative!important;top:auto!important;flex:none!important;width:100%!important;height:auto!important;
+  min-height:0!important;max-height:none!important;overflow:visible!important;padding:8px!important;margin:0!important;
+  gap:6px!important;border:0!important;border-bottom:1px solid #304047!important;
+}
+body.studio-shell .studio-visual-pane .preview-dock .canvas-wrap{
+  position:relative!important;flex:none!important;width:min(var(--stargate-preview-width,100%),100%)!important;height:auto!important;
+  min-height:0!important;max-height:none!important;aspect-ratio:16/9!important;margin:0!important;
+  align-self:center!important;
+}
+body.studio-shell .studio-visual-pane .preview-dock #field{
+  width:100%!important;height:100%!important;display:block!important;object-fit:contain!important;
+}
+body.studio-shell .studio-visual-pane .preview-dock[data-layout=fill] #field{object-fit:cover!important}
+body.studio-shell .studio-visual-pane .preview-dock[data-layout=wide] #field{object-fit:fill!important}
+body.studio-shell .studio-visual-pane .video-quick-nav,
+body.studio-shell .studio-visual-pane .touch-quick{
+  display:flex!important;flex-wrap:wrap!important;align-items:center;gap:5px!important;
+}
+body.studio-shell .studio-visual-pane .touch-quick label{min-width:0}
+body.studio-shell .studio-visual-pane .field-settings{display:block;position:relative}
+body.studio-shell .studio-visual-pane .field-settings>summary{cursor:pointer;color:#91b4b8;font:10px var(--mono)}
+body.studio-shell .studio-visual-pane .field-settings .preview-tools{
+  display:flex!important;flex-wrap:wrap!important;gap:6px!important;align-items:center;
+}
+body.studio-shell .studio-visual-pane .gate-page-nav,
+body.studio-shell .studio-audio-pane .synth-page-nav{
+  position:sticky!important;top:0;z-index:5;background:#152126;
+}
+body.studio-shell .visual-parameter-scroll #page-video{display:block!important}
+body.studio-shell .studio-audio-pane .studio-page[hidden],
+body.studio-shell .gate-page-panel[hidden]{display:none!important}
+body.studio-shell .studio-visual-pane .gate-section-tabs,
+body.studio-shell .studio-visual-pane .gate-bank-tabs{display:flex!important;flex-wrap:wrap!important;gap:4px}
+body.studio-shell .studio-visual-pane .gate-page-content{padding:6px 0}
+body.studio-shell .studio-visual-pane .preview-dock:fullscreen,
+body.studio-shell .studio-visual-pane .preview-dock.inline-record-view{
+  width:100%!important;height:100%!important;background:#050809;
+}
+body.studio-shell .studio-visual-pane .preview-dock:fullscreen .canvas-wrap,
+body.studio-shell .studio-visual-pane .preview-dock.inline-record-view .canvas-wrap{
+  height:100%!important;aspect-ratio:auto!important;
+}
+body.studio-shell .studio-visual-pane .preview-dock:fullscreen .field-settings,
+body.studio-shell .studio-visual-pane .preview-dock:fullscreen .video-quick-nav,
+body.studio-shell .studio-visual-pane .preview-dock:fullscreen .touch-quick{display:none!important}
+.visual-only-workspace{grid-template-columns:minmax(0,1fr)}
+.visual-only-workspace>.studio-audio-pane,.visual-only-workspace>.studio-divider{display:none!important}
+@media(max-width:620px){
+  body.studio-shell:not(.capture-mode) .studio{padding:6px!important;gap:5px!important}
+  .studio-dual-workspace:not(.visual-only-workspace){
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,42%) minmax(0,1fr);gap:6px;
+  }
+  .studio-dual-workspace:not(.visual-only-workspace)>.studio-visual-pane{grid-row:1}
+  .studio-dual-workspace:not(.visual-only-workspace)>.studio-audio-pane{grid-row:2}
+  .studio-divider{display:none}
+  .instrument-heading{padding:6px 9px}
+  .instrument-heading h2{font-size:18px}
+  body.studio-shell .studio-visual-pane .preview-dock{padding:5px!important}
+  body.studio-shell .studio-visual-pane .preview-dock .canvas-wrap{max-height:24dvh!important;aspect-ratio:16/9!important}
+}
+/* Menus open into the viewport even when they are the first header item. */
+body.studio-shell .studio-links .files-help-items{left:0!important;right:auto!important;z-index:100}
+body.studio-shell .studio-audio-pane .operator-bar{max-height:38%;overflow:auto}
+body.studio-shell .studio-visual-pane .preview-dock .canvas-wrap{max-width:100%!important}
+body.studio-shell .studio-visual-pane .preview-dock .canvas-wrap[hidden]{display:none!important}
+@media(max-width:620px){
+  body.studio-shell .studio-visual-pane .preview-dock .canvas-wrap{
+    width:min(100%, 42dvh)!important;max-height:none!important;align-self:center;
+  }
+  body.studio-shell .studio-audio-pane .operator-bar{max-height:40%}
+}
+@media(min-width:621px){
+  .studio-dual-workspace:not(.visual-only-workspace){
+    grid-template-columns:minmax(0,var(--audio-share)) 10px minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);gap:0;
+  }
+  .studio-dual-workspace:not(.visual-only-workspace)>.studio-visual-pane,
+  .studio-dual-workspace:not(.visual-only-workspace)>.studio-audio-pane{grid-row:auto}
+  .studio-divider{display:block}
+}
+/* Prevent a height-limited column flexbox from wrapping its children offscreen. */
+body.studio-shell .studio-audio-pane .operator-bar{
+  flex-wrap:nowrap!important;overflow:auto!important;align-items:stretch!important;
+}
+body.studio-shell .operator-bar>*{flex:0 0 auto!important;min-width:0;max-width:100%}
+body.studio-shell .operator-bar .rack-controls{display:block!important}
+body.studio-shell .operator-bar .track-tabs{display:flex!important;flex-wrap:wrap!important;margin:0 0 5px}
+body.studio-shell .operator-bar .rack-options{display:flex!important;flex-wrap:wrap!important;margin:4px 0!important}
+body.studio-shell .operator-bar .studio-pages{
+  display:flex!important;flex-wrap:wrap!important;align-items:center;margin:0!important;padding:0!important;
+}
+body.studio-shell .operator-bar .live-track-meters{width:auto!important}
+/* Several legacy component styles set display explicitly. Honor DOM visibility. */
+body.studio-shell [hidden]{display:none!important}
+body.studio-shell .studio-visual-pane .video-quick-nav{display:none!important}
+body.studio-shell .controls-card:before{display:none!important}
+.touch-performance-tools>summary{cursor:pointer;color:#90d9d1;font:11px var(--mono);padding:5px 3px}
+body.studio-shell .touch-performance-tools .touch-quick{padding:3px!important}
+.studio-mobile-nav{display:none}
+@media(max-width:620px){
+  body.studio-shell .studio-mobile-nav{display:flex;gap:5px;flex:none}
+  .studio-mobile-nav button{flex:1;min-height:34px;background:#142126;border:1px solid #304047;color:#b9c9ca;font:11px var(--mono)}
+  .studio-mobile-nav button.active{color:#081514;background:#79d5d0}
+  .studio-dual-workspace:not(.visual-only-workspace){
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:4px;
+  }
+  .studio-dual-workspace:not(.visual-only-workspace)>.studio-visual-pane{display:contents;grid-row:auto}
+  .studio-dual-workspace:not(.visual-only-workspace) .visual-heading{grid-row:1;grid-column:1;padding:4px 7px}
+  .studio-dual-workspace:not(.visual-only-workspace) .preview-dock{grid-row:2;grid-column:1}
+  .studio-dual-workspace:not(.visual-only-workspace)>.studio-audio-pane,
+  .studio-dual-workspace:not(.visual-only-workspace) .visual-parameter-scroll{grid-row:3;grid-column:1;min-height:0}
+  .studio-dual-workspace[data-mobile-panel=audio] .visual-parameter-scroll{display:none}
+  .studio-dual-workspace[data-mobile-panel=visual]>.studio-audio-pane{display:none}
+  body.studio-shell .studio-visual-pane .preview-dock .canvas-wrap{width:min(var(--stargate-preview-width,100%), 46dvh)!important}
+  body.studio-shell .visual-view-controls{width:100%;justify-content:flex-start;margin-left:0}
+  body.studio-shell .visual-view-controls select{max-width:118px}
+  body.studio-shell .studio-audio-pane .operator-bar{max-height:40%}
+  .visual-only-workspace + .studio-mobile-nav,.visual-only-workspace~.studio-mobile-nav{display:none}
+  body.studio-shell.visual-only .studio-mobile-nav{display:none}
+}
+body.studio-shell .preview-dock:fullscreen .preview-resize-grip,
+body.studio-shell .preview-dock:-webkit-full-screen .preview-resize-grip,
+body.studio-shell.capture-mode .preview-resize-grip{display:none!important}
+.track-settings>summary{cursor:pointer;color:#9db6b9;font:11px var(--mono);padding:4px 0}
+body.studio-shell .operator-bar .track-settings{max-width:100%;flex:none!important}
+@media(max-width:620px){
+  body.studio-shell .studio-audio-pane .operator-bar{max-height:50%}
+  body.studio-shell .operator-bar .studio-pages button{font-size:9px;min-height:26px;padding:4px 6px!important}
+}
+/* Explanations span the visual control grid; inputs stay inside their cells. */
+body.studio-shell .visual-parameter-scroll .effect-lab{
+  grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));align-items:start;
+}
+body.studio-shell .visual-parameter-scroll .effect-lab>:is(p,small,h3,h4,fieldset,details){
+  grid-column:1/-1;min-width:0;
+}
+body.studio-shell .visual-parameter-scroll .effect-lab label,
+body.studio-shell .visual-parameter-scroll .effect-lab select,
+body.studio-shell .visual-parameter-scroll .effect-lab input{min-width:0;max-width:100%}
+body.studio-shell .visual-parameter-scroll .effect-lab select{width:100%}

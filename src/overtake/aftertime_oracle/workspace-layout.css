@@ -291,7 +291,7 @@ body.layout-studio .synth-page-nav{display:flex;flex-wrap:wrap;gap:4px;padding:4
 .anomaly-controls label,.akwf-picker{display:inline-flex;align-items:center;gap:5px;font:10px var(--mono);color:var(--muted)}
 .anomaly-controls select,.akwf-picker select,.anomaly-controls button{background:#172321;color:var(--cyan);border:1px solid var(--line);padding:6px;font:10px var(--mono)}
 .akwf-picker{margin:4px 0 8px}
-body.layout-studio:not(.capture-mode)[data-skin=stargate] .studio>.topbar,
+body.layout-studio:not(.capture-mode) .studio>.topbar,
 body.layout-studio:not(.capture-mode) .operator-bar,
 body.layout-studio:not(.capture-mode) .preview-tools{
   background:repeating-linear-gradient(115deg,#17211e 0,#17211e 3px,#192420 4px,#15201c 6px);
@@ -749,3 +749,62 @@ body.layout-studio .video-quick-nav button{min-height:28px}
 .floating-stargate>.floating-grip{z-index:10}
 /* The record view contains the canvas only. Hide the local pointer there too. */
 body.capture-mode,body.capture-mode *{cursor:none!important}
+
+body.layout-studio .studio .topbar .info-view,
+.studio .topbar .info-view{position:static;order:20;flex:1 0 100%;width:100%;padding:7px 12px;display:flex;align-items:center;gap:14px;box-shadow:none;background:#142322}
+.studio .topbar .info-view[hidden]{display:none!important}
+.studio .topbar .info-view>div{flex-shrink:0}
+.studio .topbar .info-view p{margin:0;font-size:13px}
+.studio .topbar{flex-wrap:wrap}
+@media(max-width:600px){.studio .topbar .info-view{align-items:flex-start;flex-direction:column;gap:4px}}
+
+/* The single View menu contains sizing and window actions. */
+.layout-menu:not([open]) .layout-tools{display:none!important}
+.layout-menu .layout-tools{flex-wrap:wrap;gap:8px}
+
+/* File actions stay inside the Studio when the host blocks new tabs. */
+body.layout-studio .studio-links{position:relative;z-index:60}
+body.layout-studio .files-help-items{display:none}
+body.layout-studio .studio-links[open]>.files-help-items{
+  position:absolute;top:calc(100% + 4px);right:0;display:flex;flex-direction:column;
+  min-width:180px;padding:8px;gap:5px;background:#14201e;border:1px solid var(--line);
+}
+body.layout-studio .files-help-items button{text-align:left;white-space:nowrap}
+.oracle-manual-dialog{
+  width:min(1100px,94vw);height:min(850px,90dvh);max-width:none;max-height:none;
+  padding:12px;background:#111a19;color:#dbe6df;border:1px solid #496057;
+}
+.oracle-manual-dialog[open]{display:flex;flex-direction:column;gap:8px}
+.oracle-manual-dialog::backdrop{background:#000a}
+.oracle-manual-dialog header,.record-view-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.oracle-manual-dialog iframe{width:100%;flex:1;min-height:0;border:1px solid #496057;background:white}
+.oracle-manual-dialog a{color:#83d8cd}
+.oracle-manual-dialog p:empty{display:none}
+body.layout-studio .studio .preview-dock.inline-record-view{
+  position:fixed!important;inset:0!important;z-index:9999!important;width:100vw!important;height:100dvh!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  padding:0!important;background:#050808!important;overflow:hidden!important;
+}
+body.layout-studio .preview-dock.inline-record-view>:not(.canvas-wrap):not(.record-view-bar),
+body.layout-studio .preview-dock.inline-record-view .canvas-wrap>:not(#field):not(.gate-boot){display:none!important}
+body.layout-studio .preview-dock.inline-record-view .canvas-wrap{
+  position:relative!important;width:min(100vw,177.7778dvh)!important;height:auto!important;aspect-ratio:16/9!important;
+  max-height:100dvh!important;min-height:0!important;margin:0!important;border:0!important;
+}
+body.layout-studio .preview-dock.inline-record-view #field{width:100%!important;height:100%!important;object-fit:contain!important}
+body.layout-studio .record-view-bar{
+  position:absolute;z-index:5;top:8px;right:8px;padding:5px;background:#14201ecc;flex-wrap:wrap;
+}
+.view-window-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.view-window-actions label{display:flex;align-items:center;gap:4px}
+
+.sequence-context,.sequence-lane-status,.sequence-playing-surface{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.sequence-context{justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.sequence-lane-status{font:11px var(--mono);color:var(--cyan)}
+.sequence-playing-surface{display:block;padding:10px 0}
+.sequence-playing-surface h4{margin:0 0 8px;font:10px var(--mono);letter-spacing:.12em;color:var(--muted)}
+.sequence-playing-surface #rack-drumpads:not([hidden]){display:block}
+.sequence-playing-surface #rack-drumpads[hidden],#seq-keyboard,.sequence-octave{display:none!important}
+#keyboard button.staged,#keyboard button.sounding{background:var(--cyan);color:#08100f;border-color:var(--cyan)}

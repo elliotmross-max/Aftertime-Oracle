@@ -16,6 +16,30 @@
     ['Antarctica','Antarctica','McMurdo Station',-77.85,166.67,'glacier']
   ];
   function seed(lat,lon){let h=2166136261;for(const c of lat.toFixed(3)+','+lon.toFixed(3))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)%999999+1;}
+  // Broad artistic regions for offline scene selection, not a land-cover dataset.
+  function resolve(lat,lon,land=true){
+    if(!land)return {family:'Ocean',name:'Open ocean'};
+    const wrap=n=>Math.abs(((n+540)%360)-180);
+    let nearest=null,best=Infinity;
+    for(const p of places){
+      const d=Math.hypot(p[3]-lat,wrap(p[4]-lon)*Math.cos(lat*Math.PI/180));
+      if(d<best){best=d;nearest=p;}
+    }
+    if(best<.7&&nearest){
+      const families={tokyo:'City',cityday:'City',jungle:'Jungle',desert:'Desert',canyon:'Desert',
+        savanna:'Grassland',alpine:'Alpine',glacier:'Tundra',aurora:'Tundra',coast:'Coast',storm:'Grassland',valley:'Grassland'};
+      return {family:families[nearest[5]]||'Grassland',name:nearest[2]};
+    }
+    const regions=[
+      [-60,-10,-80,-48,'Jungle'],[ -8,8,9,32,'Jungle'],[ -12,20,95,145,'Jungle'],
+      [12,36,-18,40,'Desert'],[15,35,40,65,'Desert'],[-36,-18,115,145,'Desert'],
+      [26,38,65,105,'Alpine'],[-55,8,-80,-65,'Alpine'],[35,65,-125,-105,'Alpine'],
+      [42,49,5,17,'Alpine'],[-35,-15,15,35,'Grassland'],[-45,-25,-68,-50,'Grassland']
+    ];
+    for(const [s,n,w,e,family] of regions)if(lat>=s&&lat<=n&&lon>=w&&lon<=e)return {family,name:family+' region'};
+    const family=Math.abs(lat)>60?'Tundra':Math.abs(lat)<12?'Jungle':'Grassland';
+    return {family,name:family+' region'};
+  }
   function mount(root,apply){
     if(!root)return;
     root.innerHTML='<h3>World coordinates</h3><p class="source-note">Choose a region or enter coordinates to generate a repeatable interpretation. Location access is optional.</p><div class="visual-seq-tools"><select data-cont aria-label="Continent"></select><select data-country aria-label="Country"></select><select data-city aria-label="City"></select><button data-use>GENERATE LOCATION</button></div><div class="visual-seq-tools"><label>LAT <input data-lat type="number" min="-90" max="90" step=".001" value="35.68"></label><label>LON <input data-lon type="number" min="-180" max="180" step=".001" value="139.69"></label><button data-coord>GENERATE COORDINATES</button><button data-locate>USE DEVICE LOCATION</button></div><small data-status role="status"></small>';
@@ -29,11 +53,9 @@
     q('cont').onchange=countries;q('country').onchange=cities;q('city').onchange=coords;
     function generate(lat,lon,place){
       if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){q('status').textContent='Enter valid latitude and longitude.';return;}
-      let nearest=place;
-      if(!nearest){let best=Infinity;for(const p of places){const d=(p[3]-lat)**2+(((p[4]-lon+540)%360)-180)**2*Math.cos(lat*Math.PI/180)**2;if(d<best){best=d;nearest=p;}}}
-      const id=nearest&&Math.abs(nearest[3]-lat)<5&&Math.abs(nearest[4]-lon)<8?nearest[5]:
-        Math.abs(lat)>65?'glacier':Math.abs(lat)<20?'jungle':Math.abs(lat)<35?'desert':'valley';
-      const n=seed(lat,lon);window.aftertimeTimeTravel?.location(lat,lon,place?.[2]);apply(id,n);q('status').textContent=(place?place[2]:'Coordinates')+' / '+lat.toFixed(3)+', '+lon.toFixed(3)+' / seed '+n;
+      const n=seed(lat,lon);window.aftertimeFlight?.goEarth(lat,lon);
+      window.aftertimeTimeTravel?.location(lat,lon,place?.[2]);
+      q('status').textContent=(place?place[2]:'Coordinates')+' / '+lat.toFixed(3)+', '+lon.toFixed(3);
     }
     q('use').onclick=()=>{const p=places.find(p=>p[0]===q('cont').value&&p[1]===q('country').value&&p[2]===q('city').value);if(p)generate(p[3],p[4],p);};
     q('coord').onclick=()=>generate(Number(q('lat').value),Number(q('lon').value));
@@ -44,7 +66,7 @@
         ()=>{q('status').textContent='Location unavailable or denied. Enter coordinates instead.';},{timeout:10000,maximumAge:60000});
     };
   }
-  window.aftertimeLocations={mount,random(){
+  window.aftertimeLocations={mount,resolve,random(){
     const p=places[Math.floor(Math.random()*places.length)];
     return {name:p[2],lat:p[3],lon:p[4],biome:p[5],seed:seed(p[3],p[4])};
   }};

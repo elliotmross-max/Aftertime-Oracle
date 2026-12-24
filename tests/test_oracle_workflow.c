@@ -6,6 +6,17 @@
 #include "aftertime_oracle_dsp.c"
 int main(void){
   rack_t *r=rack_create("/tmp","");assert(r);
+  assert(r->startup_last==1); /* Last saved project is the default startup behavior. */
+  /* A hardware Play press during async last-project restore is retained until
+     project loading has settled, rather than starting the temporary boot rack. */
+  r->project_pending_load=1;
+  rack_set(r,"seq_running","1");
+  assert(r->project_resume_transport&&!r->running);
+  r->project_pending_load=0;
+  rack_render_input(r,(int16_t[256]){0},128,(int16_t[256]){0},0);
+  assert(!r->project_resume_transport&&r->running);
+  for(int i=0;i<4;i++)assert(r->track[i]->seq_running);
+  rack_set(r,"seq_running","0");
   rack_set(r,"groove",".65");rack_set(r,"full_velocity","1");
   for(int i=0;i<4;i++){assert(fabsf(r->track[i]->groove-.65f)<.001f);assert(r->track[i]->full_velocity);}
   rack_set(r,"arp_mode","1");rack_set(r,"arp_rate","2");
@@ -25,6 +36,22 @@ int main(void){
   rack_set(r,"drum_release","4");assert(!r->track[2]->drum_held[4]);
   rack_set(r,"trig_1_3","4,65,20,2,75,90");rack_set(r,"quantize_clip","1");
   assert(r->track[2]->trig[1][3][2]==0&&r->track[2]->trig[1][3][0]==3);
+  /* Extended gate lengths survive the existing project format and release
+     sequenced voices independently of the next step. */
+  rack_set(r,"track_select","0");
+  rack_set(r,"trig_0_0","1,100,0,0,120,100");
+  aftertime_state_t *gate_track=r->track[0];
+  assert(gate_track->trig_ex[0][0][1]==120);
+  gate_track->trig_spacing[0]=1000;
+  assert(trig_duration(gate_track,0,0)==3000);
+  gate_track->seq_on[0]=1;gate_track->seq_count[0]=1;
+  gate_track->seq_notes[0][0]=60;gate_track->seq_velocity[0]=100;
+  trigger_seq_event(gate_track,0,0);
+  int gated=0;
+  for(int i=0;i<VOICE_COUNT;i++)if(gate_track->voices[i].active&&gate_track->voices[i].sequenced){
+    assert(gate_track->voices[i].gate_samples==3000);gated++;
+  }
+  assert(gated>0);
   /* Momentary synth pads target one track and release without altering the patch. */
   float cutoff=r->track[0]->cutoff;
   rack_set(r,"perf_audio","112,0.8,1,0.3,0.2,0.5,0.4,0.5,0");
@@ -45,6 +72,7 @@ int main(void){
   rack_set(r,"perf_audio","104,0.5,0.8,0.3,0.4,0.5,0.4,0.5,0.8");
   rack_render_input(r,b,128,in,1);rack_set(r,"perf_audio","-1");
   project_capture(r);project_apply(r);
+  assert(r->track[0]->trig_ex[0][0][1]==120);
   assert(r->track[2]->arp_mode==2&&fabsf(r->track[0]->groove-.65f)<.001f);
   char *state=malloc(1024*1024);assert(state);
   assert(rack_get(r,"state",state,1024*1024)>0);

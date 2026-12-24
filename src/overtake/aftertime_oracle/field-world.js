@@ -239,9 +239,13 @@
   }
   function direction(d){
     const lat=Math.abs(d.lat),text=d.prompt||'';
-    const family=/city|urban|street|skyline|tokyo|subway/i.test(text)?'City':/ocean|underwater|reef|sea/i.test(text)?'Ocean':/alien|xeno/i.test(text)?'Alien':/space|orbit|planet/i.test(text)?'Orbit':/desert|dune/i.test(text)?'Desert':/forest|jungle|rainforest/i.test(text)?'Jungle':/cavern|cave|underground/i.test(text)?'Cavern':/snow|ice|arctic/i.test(text)?'Tundra':lat>62?'Tundra':lat<17?'Jungle':lat<32?'Desert':'Alpine';
+    const family=d.family||(/city|urban|street|skyline|tokyo|subway/i.test(text)?'City':/ocean|underwater|reef|sea/i.test(text)?'Ocean':/alien|xeno/i.test(text)?'Alien':/space|orbit|planet/i.test(text)?'Orbit':/desert|dune/i.test(text)?'Desert':/forest|jungle|rainforest/i.test(text)?'Jungle':/cavern|cave|underground/i.test(text)?'Cavern':/snow|ice|arctic/i.test(text)?'Tundra':lat>62?'Tundra':lat<17?'Jungle':lat<32?'Desert':'Alpine');
     const choices=atlas.biomes.filter(b=>b.family===family);
-    if(choices.length){config.biome=choices[atlas.hash(d.lat+','+d.lon+','+d.year)%choices.length].id;if(!config.keep)biomeElements(config.biome);}
+    if(choices.length){config.biome=choices[atlas.hash(d.lat+','+d.lon+','+d.year)%choices.length].id;if(!config.keep||d.replace)biomeElements(config.biome);}
+    if(d.replace){
+      const weather={City:'Ground Mist',Jungle:'Drizzle',Ocean:'Ground Mist',Desert:'Clear sky',Tundra:'Snowfall',Alpine:'Snowfall',Cavern:'Ground Mist',Orbit:'Clear sky'};
+      config.weather=weather[family]||'Clear sky';config.weather2='Clear sky';config.keep=false;
+    }
     syncControls();return config.biome;
   }
   window.aftertimeWorld={draw,mount,snapshot,restore,direction,randomize:()=>refreshWorld(),signature:seed=>(atlas.hash(JSON.stringify([seed,config.biome,config.style,config.art,config.weather,config.weather2,config.elements]))%1000000)+1};

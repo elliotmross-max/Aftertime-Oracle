@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.join(__dirname,'../src/overtake/aftertime_oracle');
+const html=fs.readFileSync(path.join(root,'web_ui.html'),'utf8');
+const start=html.indexOf('id="page-video"');
+const end=html.indexOf('id="page-matrix"',start);
+assert(start>=0&&end>start,'Stargate video page is present');
+const stargate=html.slice(start,end);
+assert.match(stargate,/class="shell-panel environment-panel"/,'World Generator belongs to the Stargate page');
+assert.match(stargate,/id="field-world"/,'biome/style/element controls stay with the World page');
+assert.doesNotMatch(html.slice(0,start),/class="shell-panel environment-panel"/,'World Generator is not left in the startup hero');
+const pages=fs.readFileSync(path.join(root,'stargate-pages.js'),'utf8');
+assert.match(pages,/const worldPanel=take\('\.environment-panel'\)\|\|document\.querySelector\('\.environment-panel'\)/,'World section has a safe panel lookup');
+assert.match(pages,/panels\.forEach\(panel=>panel\.hidden=true\)/,'inactive Stargate pages are hidden before the initial page is shown');
+console.log('Stargate WORLD page contains and opens the World Generator panel');

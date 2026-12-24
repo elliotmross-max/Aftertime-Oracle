@@ -10,7 +10,25 @@
     if(!root)return;
     const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
     const mixer=el('section');mixer.className='mix-console';root.append(mixer);
-    mixer.append(el('h3','Mix / routing'),el('p','Four instrument channels feed the master or a return. Sends are post-fader.'));
+    mixer.append(el('h3','Mixer'),el('p','Track and master levels in dBFS. Red indicates peaks at or above 0 dBFS.'));
+    const history=el('div');history.className='mix-buttons';
+    for(const [label,key] of [['UNDO','sequence_undo'],['REDO','sequence_redo']]){
+      const button=el('button',label);button.type='button';button.onclick=()=>send(key,1);history.append(button);
+    }
+    mixer.append(history);
+    const cross=el('section');cross.className='mix-console';mixer.append(cross);
+    cross.append(el('h3','Track crossfader'),el('p','Assign tracks to A, B or bypass. The fader uses equal-power gain and preserves each track’s level.'));
+    const active=el('input');active.type='checkbox';const enableLabel=el('label','ENABLE CROSSFADE ');enableLabel.append(active);cross.append(enableLabel);
+    active.onchange=()=>send('crossfade_enabled',+active.checked);
+    const crossFader=el('input');crossFader.type='range';crossFader.min=0;crossFader.max=1;crossFader.step=.001;crossFader.value=.5;
+    const crossLabel=el('label','A / B '),crossValue=el('output','50%');crossLabel.append(crossFader,crossValue);cross.append(crossLabel);
+    crossFader.oninput=()=>{crossValue.textContent=Math.round(+crossFader.value*100)+'%';send('crossfade_position',crossFader.value);};
+    const sides=[];
+    for(let t=0;t<4;t++){
+      const label=el('label','TRACK '+(t+1)+' '),s=el('select');
+      ['Bypass','A','B'].forEach((n,i)=>{const o=el('option',n);o.value=i;s.append(o);});
+      s.value=String(t%2+1);s.onchange=()=>send('crossfade_side_'+t,s.value);label.append(s);cross.append(label);sides.push(s);
+    }
     const strips=el('div');strips.className='mix-strips';mixer.append(strips);
     const trackControls=[],precision=[];
     for(let t=0;t<4;t++){
@@ -49,7 +67,8 @@
     }
     const master=el('section');master.className='mix-console';root.append(master);
     master.append(el('h3','Master / mastering'),el('p','EQ → compression → saturation → peak limiter. Meters show peak, RMS and peak hold in dBFS.'));
-    const masterStrip=el('div');masterStrip.className='mix-strip mix-master-strip';strips.append(masterStrip);masterStrip.append(el('strong','MASTER'));
+    const masterStrip=el('div');masterStrip.className='mix-strip mix-master-strip';strips.append(masterStrip);masterStrip.append(el('strong','MASTER OUT'));
+    const masterStatus=el('output','WAITING FOR SIGNAL');masterStatus.className='master-status';masterStrip.append(masterStatus);
     const meterLine=el('div');meterLine.className='master-meter-line';masterStrip.append(meterLine);
     const masterMeter=el('div');masterMeter.className='mix-meter master-output-meter';
     masterMeter.setAttribute('role','meter');masterMeter.setAttribute('aria-label','Master output sample peak');
@@ -131,8 +150,19 @@
     }
     sections.forEach((n,i)=>{const b=el('button',n);b.onclick=()=>{page=i;render();};tabs.append(b);});
     function sync(v){
+      const cf=String(v.crossfade_data||'').split(',').map(Number);
+      if(cf.length===6&&cf.every(Number.isFinite)){
+        active.checked=!!cf[0];if(document.activeElement!==crossFader){crossFader.value=cf[1];crossValue.textContent=Math.round(cf[1]*100)+'%';}
+        sides.forEach((s,t)=>{if(document.activeElement!==s)s.value=String(cf[t+2]);});
+      }
       const detail=window.aftertimePrecisionMeters?.decode(v.meter_detail);
-      if(detail)precision.forEach((update,i)=>update?.(detail[i]));
+      if(detail){
+        precision.forEach((update,i)=>update?.(detail[i]));
+        const peak=Math.max(detail[4][2],detail[5][2])/100;
+        masterStatus.textContent=peak<=-89?'SILENT':peak>=0?'RED / CLIP  '+peak.toFixed(1)+' dBFS':peak>=-3?'HOT  '+peak.toFixed(1)+' dBFS':'PEAK  '+peak.toFixed(1)+' dBFS';
+        masterStrip.classList.toggle('master-hot',peak>=-3);
+        masterStrip.classList.toggle('master-clipped',peak>=0);
+      }
       root.classList.toggle('has-precision-meters',!!detail);
       const raw=String(v.mastering_data||'').split(',').map(Number);
       if(raw.length===46&&raw.every(Number.isFinite)){

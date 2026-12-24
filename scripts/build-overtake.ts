@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { copyFile, mkdir, cp, readFile, writeFile, readdir } from 'node:fs/promises';
+import { copyFile, mkdir, cp, readFile, writeFile, readdir, unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { commandExists, die, run } from './lib/exec.ts';
 
@@ -41,13 +41,25 @@ async function main(): Promise<void> {
     arg === `${source}/dsp/aftertime_oracle_dsp.c` ? `${source}/dsp/oracle_mix_host.c` :
     arg === `${buildDir}/dsp.so` ? `${buildDir}/visual-only.so` : arg)]);
   await mkdir(distDir, { recursive: true });
-  for (const file of ['module.json', 'ui.js', 'web_ui.html', 'remote-studio.css', 'remote-studio.js', 'manual.html', 'manual.pdf', 'environment-library.js', 'video-modes.js', 'field-textures.js', 'field-presence.js', 'field-playlist.js', 'field-palettes.js', 'palette-fade.js', 'film-finish.js', 'video-midi-map.js', 'global-video-fx.js', 'video-fx-shader.js', 'cinematic-world.js', 'field-world.js', 'field-anomalies.js', 'earth-coastlines.js', 'scale-catalog.js', 'performance-banks.js', 'performance-fx.js', 'browser-performance-audio.js', 'mastering-ui.js', 'scope-visual.js', 'capture-zip.js', 'flight-console.js', 'move-mirror.js', 'field-shapes.js', 'signal-lab.js', 'film-lab.js', 'master-fx.js', 'master-mod.js', 'field-atlas.js', 'field-weather.js', 'field-synthesis.js', 'preset-library.js', 'modulation.js', 'capture.js', 'file-deck.js', 'text-overlay.js', 'signage.js', 'field-touch.js', 'touch-presets.js', 'field-action-fx.js', 'web-video.js', 'spectral-visuals.js', 'key-layouts.js', 'synth-editor.js', 'spectral-editor.js', 'visual-automation.js', 'clip-follow.js', 'field-transition.js', 'visual-clips.js', 'post-fx.js', 'world-locations.js', 'time-travel.js', 'startup-library.js', 'workspace-layout.js', 'workspace-layout.css', 'cockpit-skins.css', 'boot-effects.js', 'visual-evolution.js', 'audio-motion.js', 'video-mod-matrix.js', 'parameter-pages.js', 'live-locks.js', 'akwf-names.js', 'boot-identity.js', 'moongriffin-mark.png', 'stargate-pages.js', 'info-view.js', 'sidechain.js', 'track-inserts.js', 'drum-browser.js', 'projection-lab.js', 'oracle-returns-ui.js', 'morph-studio.js', 'morph-tonal.js']) {
+  // Remove the retired stylesheet from prior generated builds.
+  for (const dir of [distDir, 'dist/aftertime-stargate']) {
+    await unlink(`${dir}/cockpit-skins.css`).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+  }
+  for (const file of ['module.json', 'ui.js', 'web_ui.html', 'remote-studio.css', 'remote-studio.js', 'manual.html', 'manual.pdf', 'environment-library.js', 'video-modes.js', 'field-textures.js', 'field-presence.js', 'field-playlist.js', 'field-palettes.js', 'palette-fade.js', 'film-finish.js', 'video-midi-map.js', 'global-video-fx.js', 'video-fx-shader.js', 'cinematic-world.js', 'field-world.js', 'field-anomalies.js', 'earth-coastlines.js', 'scale-catalog.js', 'performance-banks.js', 'performance-fx.js', 'browser-performance-audio.js', 'mastering-ui.js', 'scope-visual.js', 'capture-zip.js', 'flight-console.js', 'move-mirror.js', 'field-shapes.js', 'signal-lab.js', 'film-lab.js', 'master-fx.js', 'master-mod.js', 'field-atlas.js', 'field-weather.js', 'field-synthesis.js', 'preset-library.js', 'modulation.js', 'capture.js', 'file-deck.js', 'text-overlay.js', 'signage.js', 'field-touch.js', 'touch-presets.js', 'field-action-fx.js', 'web-video.js', 'spectral-visuals.js', 'key-layouts.js', 'synth-editor.js', 'spectral-editor.js', 'visual-automation.js', 'clip-follow.js', 'field-transition.js', 'visual-clips.js', 'post-fx.js', 'world-locations.js', 'time-travel.js', 'startup-library.js', 'workspace-layout.js', 'workspace-layout.css', 'boot-effects.js', 'visual-evolution.js', 'audio-motion.js', 'video-mod-matrix.js', 'parameter-pages.js', 'live-locks.js', 'akwf-names.js', 'boot-identity.js', 'moongriffin-mark.png', 'stargate-pages.js', 'info-view.js', 'sidechain.js', 'track-inserts.js', 'drum-browser.js', 'drum-samples-ui.js', 'projection-lab.js', 'oracle-returns-ui.js', 'morph-studio.js', 'morph-tonal.js']) {
     await copyFile(`${source}/${file}`, `${distDir}/${file}`);
   }
   // Include browser assets added by the module, including their local imports.
   for (const file of await readdir(source)) {
     if (/\.(js|css)$/.test(file)) await copyFile(`${source}/${file}`, `${distDir}/${file}`);
   }
+  const manifest = JSON.parse(await readFile(`${distDir}/module.json`, 'utf8')) as { version: string };
+  const ui = await readFile(`${distDir}/ui.js`, 'utf8');
+  if (!ui.includes("const BUILD_VERSION='__ORACLE_BUILD_VERSION__';")) {
+    die('Could not inject the module version into the Move startup display.');
+  }
+  await writeFile(`${distDir}/ui.js`, ui.replace("const BUILD_VERSION='__ORACLE_BUILD_VERSION__';", `const BUILD_VERSION=${JSON.stringify(manifest.version)};`));
   await copyFile(`${source}/tools/aftertime-relay.mjs`, `${distDir}/aftertime-relay.mjs`);
   await copyFile(`${buildDir}/dsp.so`, `${distDir}/dsp.so`);
   await copyFile(`${source}/dsp/AKWF-NOTICE.txt`, `${distDir}/AKWF-NOTICE.txt`);

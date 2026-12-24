@@ -5,9 +5,10 @@
   function mount(root){
     if(!root||root.querySelector('.gate-page-nav'))return;
     const take=s=>root.querySelector(s);
+    const worldPanel=take('.environment-panel')||document.querySelector('.environment-panel');
     const hero=take('.hero-copy');
     const groups=[
-      ['WORLD',[take('.environment-panel')]],
+      ['WORLD',[worldPanel]],
       ['TRAVEL',[take('#flight-console')]],
       ['LOCATION / TIME',[take('#world-locations'),take('#time-travel')]],
       ['SOURCES',[take('.source-card'),take('#web-video'),take('.capture-tools')]],
@@ -27,16 +28,16 @@
       ['MIDI MAP',[take('#video-midi-map')]],
       ['PLAYLIST',[take('#field-playlist')]],
       ['TITLE',[take('#text-panel')]],
-      ['INTERFACE',[take('.shell-panel:not(.environment-panel)')]]
     ].filter(([,nodes])=>nodes.some(Boolean));
     const sections=[
-      ['WORLD',['WORLD','TRAVEL','LOCATION / TIME','PLAYLIST']],
+      ['WORLD',['WORLD','LOCATION / TIME','PLAYLIST']],
+      ['TRAVEL',['TRAVEL']],
       ['MEDIA',['SOURCES','SCENE MODES','LAYERS']],
       ['COLOR',['COLOR','IMAGE FINISH']],
       ['FX',['PROJECTION','GLOBAL FX','TOUCH','PERFORMANCE']],
       ['DETAIL',['FILM / TEXTURE','SHAPES','SIGNAL']],
       ['CONTROL',['VISUAL SEQUENCE','MIDI MAP']],
-      ['DISPLAY',['SCOPE OVERLAY','TITLE','INTERFACE']]
+      ['DISPLAY',['SCOPE OVERLAY','TITLE']]
     ];
     const nav=document.createElement('nav');nav.className='gate-page-nav';nav.setAttribute('aria-label','Stargate sections');
     const tabs=document.createElement('div');tabs.className='gate-section-tabs';nav.append(tabs);
@@ -70,7 +71,8 @@
       const b=document.createElement('button');b.type='button';b.textContent=name;
       b.onclick=()=>showPage(names.find(n=>pageIndex(n)>=0));tabs.append(b);
     });
-    showPage('WORLD');
+    panels.forEach(panel=>panel.hidden=true);
+    showPage(pageIndex('WORLD')>=0?'WORLD':groups[0]?.[0]);
     return {open(name){if(pageIndex(name)<0)return false;showPage(name);return true;}};
   }
   window.aftertimeStargatePages={mount(root){instance=mount(root);},open(name){return instance?.open(name);}};

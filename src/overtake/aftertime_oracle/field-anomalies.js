@@ -11,7 +11,8 @@
     'BIOLOGICAL SIGNALS':['Spore bloom','Mycelium web','Cell division'],
     'ATMOSPHERIC EVENTS':['Plasma curtains','Ball lightning','Gravity rain'],
     'MACHINE RELICS':['Radar sweep','Walking relay','Burning circuitry'],
-    'OPTICAL PHENOMENA':['Mirror aperture','Prism fan','Interference rings']
+    'OPTICAL PHENOMENA':['Mirror aperture','Prism fan','Interference rings'],
+    'ABSTRACT ART':['Spectral ribbons','Glass torus','Ink currents','Contour field','Folded lattice','Chromatic caustics','Kinetic moiré','Cellular glass']
   };
   const enabled=Object.fromEntries(Object.values(groups).flat().map(n=>[n,false]));
   const themes={
@@ -22,7 +23,11 @@
     'Storm encounter':['Plasma curtains','Ball lightning','Gravity rain'],
     'Machine burial':['Radar sweep','Walking relay','Burning circuitry','Crash debris'],
     'Optical laboratory':['Mirror aperture','Prism fan','Interference rings'],
-    'Orbital encounter':['Mothership','UFO formation','Orbital debris','Survey probes']
+    'Orbital encounter':['Mothership','UFO formation','Orbital debris','Survey probes'],
+    'Spectral gallery':['Spectral ribbons','Chromatic caustics'],
+    'Impossible geometry':['Glass torus','Folded lattice'],
+    'Liquid pigment':['Ink currents','Contour field'],
+    'Kinetic optics':['Kinetic moiré','Cellular glass']
   };
   let style='CINEMATIC',speed=1;
   function snapshot(){return {enabled:{...enabled},style,speed};}
@@ -221,12 +226,71 @@
     if(enabled['Interference rings'])for(let i=0;i<12;i++){
       const r=12+wrap(i*15+t*8,180);ring(320,240,r,r*.8,p[4]+'88');ring(600,260,r,r*.8,p[3]+'88');
     }
+    // Layered, animated curves use bounded geometry and the scene palette.
+    if(enabled['Spectral ribbons']||enabled['Ink currents']){
+      const inkMode=enabled['Ink currents'];
+      for(let band=0;band<12;band++){
+        ctx.beginPath();
+        for(let j=0;j<=90;j++){
+          const u=j/90,x=u*1080-60;
+          const y=270+(band-5.5)*9+Math.sin(u*8+t*.42+band*.16)*(45+band*3)
+            +Math.sin(u*19-t*.3+band*.28)*(inkMode?23:9);
+          j?ctx.lineTo(x,y):ctx.moveTo(x,y);
+        }
+        ctx.strokeStyle=p[5+band%3]+(inkMode?'55':'aa');ctx.lineWidth=inkMode?2+band*.35:1.6;ctx.stroke();
+      }
+    }
+    if(enabled['Glass torus']){
+      const project=(u,v)=>{
+        const r=85+30*Math.cos(v),x=r*Math.cos(u),y=r*Math.sin(u),z=30*Math.sin(v);
+        const a=t*.18+.65,yy=y*Math.cos(a)-z*Math.sin(a),zz=y*Math.sin(a)+z*Math.cos(a),k=320/(320+zz);
+        return [480+x*k,265+yy*k];
+      };
+      for(let v=0;v<14;v++){
+        const pts=[];for(let j=0;j<=80;j++)pts.push(project(j*TAU/80,v*TAU/14));
+        line(pts,p[5+v%3]+(v%3?'77':'dd'),1.5);
+      }
+    }
+    if(enabled['Contour field']||enabled['Chromatic caustics']){
+      for(let i=0;i<24;i++){
+        const pts=[];
+        for(let j=0;j<=100;j++){
+          const x=j*10-20,y=100+i*15+Math.sin(x*.012+t*.35+i*.11)*28+
+            Math.cos(x*.021-t*.23+i*.18)*18;
+          pts.push([x,y]);
+        }
+        line(pts,p[5+i%3]+(enabled['Chromatic caustics']?'88':'55'),i%4===0?2:1);
+      }
+    }
+    if(enabled['Folded lattice']){
+      for(let i=0;i<18;i++){
+        const pts=[];for(let j=0;j<26;j++){
+          const x=125+j*28,y=135+i*15+Math.sin(j*.29+i*.18+t*.35)*45;
+          pts.push([x,y]);
+        }line(pts,p[4]+'77',1);
+      }
+    }
+    if(enabled['Kinetic moiré']){
+      for(let i=0;i<22;i++){
+        const r=12+i*8;
+        ring(430+Math.sin(t*.25)*25,260,r,r*.72,p[5]+'77');
+        ring(530,260+Math.cos(t*.3)*12,r,r*.72,p[6]+'66');
+      }
+    }
+    if(enabled['Cellular glass']){
+      for(let i=0;i<28;i++){
+        const x=rnd(i+1800)*960,y=rnd(i+1840)*540,r=10+rnd(i+1880)*22;
+        const pts=[];for(let j=0;j<=6;j++){const a=j*TAU/6+t*.08;
+          pts.push([x+Math.cos(a)*r,y+Math.sin(a)*r*.72]);}
+        line(pts,p[5+i%3]+'aa',1.5);
+      }
+    }
     ctx.restore();
   }
   function mount(root,apply){
     if(!root)return;
     const box=document.createElement('details');box.className='anomaly-controls';box.open=true;
-    const summary=document.createElement('summary');summary.textContent='FIELD PHENOMENA / XENO SIGNALS';box.append(summary);root.append(box);
+    const summary=document.createElement('summary');summary.textContent='FIELD PHENOMENA / ART & SIGNALS';box.append(summary);root.append(box);
     const select=document.createElement('select');for(const name of ['CINEMATIC','PULP COMIC']){const o=document.createElement('option');o.textContent=name;select.append(o);}select.onchange=()=>{style=select.value;save();apply();};const label=document.createElement('label');label.textContent='ART DIRECTION ';label.append(select);box.append(label);
     const rate=document.createElement('input');rate.type='range';rate.min='.1';rate.max='2';rate.step='.1';rate.value='1';rate.oninput=()=>{speed=Number(rate.value);save();apply();};const rl=document.createElement('label');rl.textContent='FLIGHT SPEED ';rl.append(rate);box.append(rl);
     for(const [name,items] of Object.entries(groups)){
@@ -243,5 +307,12 @@
     themeLabel.append(theme);box.prepend(themeLabel);sync();
     const preset=document.createElement('button');preset.type='button';preset.textContent='CRASH SITE SCENE';preset.onclick=()=>{for(const k of Object.keys(enabled))enabled[k]=themes['Crash site'].includes(k);style='PULP COMIC';save();select.value=style;box.querySelectorAll('input[type=checkbox]').forEach((el,i)=>el.checked=enabled[Object.values(groups).flat()[i]]);apply();};box.append(preset);
   }
-  window.aftertimeAnomalies={draw,mount,snapshot,restore,themes};
+  function randomArt(){
+    const art=groups['ABSTRACT ART'];
+    for(const k of Object.keys(enabled))enabled[k]=false;
+    const shuffled=art.slice().sort(()=>Math.random()-.5);
+    for(const k of shuffled.slice(0,1+Math.floor(Math.random()*3)))enabled[k]=true;
+    save();sync();
+  }
+  window.aftertimeAnomalies={draw,mount,snapshot,restore,themes,randomArt};
 })();

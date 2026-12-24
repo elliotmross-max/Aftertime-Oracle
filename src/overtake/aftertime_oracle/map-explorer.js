@@ -2,7 +2,7 @@
    element and is never copied into the recording canvas. */
 (() => {
   'use strict';
-  let map=null,library=null,loading=null,overlay=null,last='',active=false,status=null,keyUsed='';
+  let map=null,library=null,loading=null,overlay=null,last='',active=false,status=null,keyUsed='',selectOnClick=true;
   const say=s=>{if(status)status.textContent=s;};
   function load(key){
     if(library)return Promise.resolve(library);
@@ -40,6 +40,14 @@
     }
     if(!map){
       map=new lib.Map3DElement({center:coords(),mode:'SATELLITE',tilt:70,range:700,heading:0});
+      map.addEventListener('gmp-click',event=>{
+        const p=event.position;
+        if(!selectOnClick||!p)return;
+        const lat=Number(p.lat),lon=Number(p.lng);
+        if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+        event.preventDefault();
+        if(window.aftertimeFlight?.goEarth(lat,lon))say('Location selected. Stargate ecosystem updated.');
+      });
       map.style.cssText='display:block;width:100%;height:100%';overlay.append(map);
     }
     active=true;overlay.hidden=false;last='';sync();say('Google 3D view active. Attribution remains visible. Return to Stargate to record.');
@@ -48,6 +56,10 @@
     const box=document.createElement('details');box.className='vehicle-console';
     box.innerHTML='<summary>GLOBAL 3D MAP / GOOGLE</summary><p class="source-note">Optional Google 3D imagery requires your own API key and billing. Coverage varies. The map is a separate live view and cannot be recorded by Stargate.</p><div class="flight-controls"><label>MAPS API KEY <input data-key type="password" autocomplete="off"></label><button type="button" data-open>OPEN 3D MAP</button><button type="button" data-close>RETURN TO STARGATE</button><label>LATITUDE <input data-lat type="number" min="-90" max="90" step="any"></label><label>LONGITUDE <input data-lon type="number" min="-180" max="180" step="any"></label><button type="button" data-go>GO TO COORDINATES</button><label>PLACE SEARCH <input data-query placeholder="Oregon coast"></label><button type="button" data-search>SEARCH PLACE</button><button type="button" data-center>USE MAP CENTER</button><button type="button" data-fly>FLY FROM HERE</button></div><small data-status role="status"></small>';
     root.append(box);const q=k=>box.querySelector('[data-'+k+']');status=q('status');
+    const pick=document.createElement('label'),check=document.createElement('input');
+    check.type='checkbox';check.checked=selectOnClick;check.onchange=()=>selectOnClick=check.checked;
+    pick.append(check,document.createTextNode(' Click map to switch Stargate ecosystem'));
+    box.querySelector('.flight-controls').prepend(pick);
     const fill=()=>{const p=coords();q('lat').value=p.lat.toFixed(5);q('lon').value=p.lng.toFixed(5);};
     const go=(lat,lon)=>{
       if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw Error('Enter valid latitude and longitude.');

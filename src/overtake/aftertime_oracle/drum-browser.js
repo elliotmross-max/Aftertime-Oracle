@@ -15,7 +15,7 @@
   const category=(model,variant=0)=>model===15&&variant===3?4:Math.max(0,Math.min(3,Math.floor(model/4)));
   const encode=(pad,g,i)=>{const q=sounds[g][i];return [pad,q.model,q.variant,q.pitch,q.tail,q.color].join(',');};
   const nearest=(g,model)=>Math.max(0,sounds[g].findIndex(q=>q.model===model));
-  const engines=['CIRCUIT','MODAL','WAVETABLE','NOISE BURST','FM MEMBRANE','RING METAL','GRAIN CLOUD','PULSE TRAIN','IMPACT / NOISE'];
+  const engines=['CIRCUIT','MODAL','WAVETABLE','NOISE BURST','FM MEMBRANE','RING METAL','GRAIN CLOUD','PULSE TRAIN','IMPACT / NOISE','PHYSICAL MODEL'];
   const roles=['Sub kick','Driven kick','Metal impact','Digital zap','Snare','Clap','Rim','Brush','Closed hat','Open hat','Ride','Shaker','Wood','Bell','Tom','Glitch'];
   globalThis.aftertimeDrumBrowser={names,sounds,category,encode,nearest,engines,roles};
 })();

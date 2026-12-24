@@ -8,7 +8,7 @@
   function draw(ctx,w,h,frame,s,mode){
     if(!['submarine','underground','space','lunar'].includes(mode))return false;
     const W=960,H=540,t=frame/60,water=mode==='submarine',cave=mode==='underground',space=mode==='space',lunar=mode==='lunar';
-    const travel=s.travel||0,pose=s.pose||'cockpit',view=s.view||'cinema',detail=s.detail??.65;
+    const travel=s.travel||0,pose=s.pose||'first',view=s.view||'cinema',detail=s.detail??.65;
     const pitch=(s.pitch||0)*Math.PI/180,roll=(s.roll||0)*Math.PI/180;
     const cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
     const zoom=s.zoom||1, focal=440*zoom, heading=(s.heading||0)*Math.PI/180;

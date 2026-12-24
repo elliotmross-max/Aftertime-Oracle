@@ -1,0 +1,16 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const moduleDir = path.join(root, 'src/overtake/aftertime_oracle');
+const version = require(path.join(root, 'package.json')).version;
+const ui = fs.readFileSync(path.join(moduleDir, 'ui.js'), 'utf8');
+const builder = fs.readFileSync(path.join(root, 'scripts/build-overtake.ts'), 'utf8');
+const manifest = JSON.parse(fs.readFileSync(path.join(moduleDir, 'module.json'), 'utf8'));
+assert.equal(manifest.version, version, 'Move module and package versions match');
+assert.match(ui, /const BUILD_VERSION='__ORACLE_BUILD_VERSION__';/, 'source UI has a build-time version token');
+assert.match(ui, /print\(2,54,'BUILD '\+BUILD_VERSION,1\)/, 'Move startup screen displays the build version');
+assert.match(ui, /const melt=\(t-\.70\)\/\.30/, 'startup ending has a timed melt/dissolve');
+assert.match(builder, /manifest\.version/, 'build reads the version from module metadata');
+assert.match(builder, /const BUILD_VERSION=\$\{JSON\.stringify\(manifest\.version\)\}/, 'build injects the exact manifest version');
+console.log(`Move startup build label and dissolve are wired to module v${version}`);

@@ -3,9 +3,11 @@
   'use strict';
   const button=document.getElementById('info-toggle');if(!button)return;
   const help={
+    'SOUND CONTROLS':'Show the sound workspace on a narrow screen. The Stargate preview stays visible.',
+    'STARGATE CONTROLS':'Show visual controls on a narrow screen while keeping the preview visible.',
+    'TRACK SETTINGS':'Open the selected track instrument type, level and mute controls.',
+    'TOUCH PERFORMANCE':'Choose a touch effect and adjust its size, strength and duration beside the live preview.',
     'STARGATE PREVIEW':'The live visual output. Drag or touch the field to perform the selected touch effect and mapped XY controls. Choose a mapping in Gesture Routing. The canvas is included in recordings, while the pointer and browser controls are excluded.',
-    'FLOAT PREVIEW':'Float the live preview inside Studio. Drag its title bar to move it and drag the lower-right handle to resize it.',
-    'DOCK PREVIEW':'Return the floating preview to its previous docked position.',
     'MIX / ROUTING':'Control each track’s level, pan, mute, solo, output destination and post-fader return sends.',
     'GLUE COMP':'Set stereo-linked compression. Threshold, ratio, attack and release shape the gain reduction.',
     'LIMITER':'Set the sample-peak ceiling and release. Watch gain reduction and lower the mix if limiting stays high.',
@@ -91,9 +93,8 @@
     'FADE ON':'Enable color transitions between the selected palettes.',
     'FADE OFF':'Enable color transitions between the selected palettes.',
     'FADE SETTINGS':'Open color fade rate, intensity and dissolve controls.',
-    'REPLAY ACQUISITION':'Replay the Stargate startup sequence.',
-    'ENABLE RADIO':'Enable the optional startup radio transmission and crackling static.',
-    'RADIO ON':'Turn off startup radio audio.',
+    'VIEW':'Open Studio layout settings.',
+    'AUDIO OUTPUT':'Choose where to monitor the Schwung audio mix.',
     'FULL SCREEN':'Expand the Stargate preview to the screen.',
     'POP OUT':'Open a separate Stargate preview window.',
     'RECORD MP4':'Start recording the Stargate canvas with the selected audio input, when supported by the browser.',
@@ -118,7 +119,8 @@
   panel.setAttribute('aria-label','Contextual information');
   const head=document.createElement('div'),title=document.createElement('strong'),close=document.createElement('button'),body=document.createElement('p');
   close.type='button';close.textContent='×';close.setAttribute('aria-label','Close info view');
-  head.append(title,close);panel.append(head,body);document.body.append(panel);
+  head.append(title,close);panel.append(head,body);const header=document.querySelector('.studio .topbar');
+  if(header)header.append(panel);else document.body.append(panel);
   let enabled=false,timer,active=null;
   function set(on){
     enabled=on;button.setAttribute('aria-pressed',String(on));button.textContent=on?'INFO ON':'INFO OFF';
@@ -129,7 +131,7 @@
   function describe(target){
     if(!(target instanceof Element)||panel.contains(target)||button.contains(target))return;
     const field=target.closest('.canvas-wrap');
-    const isField=field&&!target.closest('input,select,textarea,button,label,summary,#preview-resize');
+    const isField=field&&!target.closest('input,select,textarea,button,label,summary');
     const el=isField?field.querySelector('#field'):target.closest('input,select,textarea,button,label,summary,[data-param],[data-info]');
     if(!el)return;
     if(isField||el.id==='field'){
@@ -162,11 +164,29 @@
   close.onclick=()=>set(false);
   document.addEventListener('pointerover',e=>{if(enabled&&e.pointerType!=='touch')describe(e.target);});
   document.addEventListener('focusin',e=>{if(enabled)describe(e.target);});
-  document.addEventListener('pointerdown',e=>{if(enabled&&e.pointerType==='touch'){describe(e.target);clearTimeout(timer);timer=setTimeout(()=>{panel.hidden=true;},6000);}});
-  document.addEventListener('pointerout',e=>{if(enabled&&active&&active.contains(e.target)&&!active.contains(e.relatedTarget)&&!panel.contains(e.relatedTarget)){
-    clearTimeout(timer);timer=setTimeout(()=>{if(!panel.matches(':hover')&&!panel.contains(document.activeElement))panel.hidden=true;},600);
-  }});
-  panel.addEventListener('pointerenter',()=>clearTimeout(timer));
+  document.addEventListener('pointerdown',e=>{if(enabled&&e.pointerType==='touch'){describe(e.target);clearTimeout(timer);}});
+
+
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&enabled)panel.hidden=true;});
-  try{if(localStorage.getItem('aftertime-info-view')==='1')set(true);}catch(_){}
+  // Keep menus available while they are being used. Close them after five
+  // seconds without pointer, keyboard, touch or form activity.
+  const menuSelector='details.layout-menu,details.studio-links,details.audio-output-settings,details.field-settings,details.gesture-settings';
+  const menuTimers=new WeakMap();
+  function armMenu(menu){
+    clearTimeout(menuTimers.get(menu));
+    if(!menu.open)return;
+    menuTimers.set(menu,setTimeout(()=>{
+      if(menu.contains(document.activeElement)&&!document.activeElement.matches('summary'))document.activeElement.blur();
+      menu.open=false;
+    },5000));
+  }
+  document.addEventListener('toggle',e=>{if(e.target.matches?.(menuSelector))armMenu(e.target);},true);
+  for(const event of ['pointermove','pointerdown','keydown','input','change','focusin']){
+    document.addEventListener(event,e=>{
+      const menu=e.target.closest?.(menuSelector);if(menu?.open)armMenu(menu);
+    },true);
+  }
+  try{if(localStorage.getItem('aftertime-info-view')==='1'){
+    set(true);title.textContent='INFO VIEW';body.textContent='Hover or focus a control for help. Tap a control on touch screens.';panel.hidden=false;
+  }}catch(_){}
 })();

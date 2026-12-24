@@ -2,8 +2,7 @@
 (() => {
   'use strict';
   const pages=[
-    {id:25,name:'OSCILLATORS',keys:['waveform','pulse_width','sub','noise','osc2_shape','osc2_interval','osc2_mix','osc2_width']},
-    {id:56,name:'PITCH TUNING',keys:['semitone_mode','osc2_semitones']},
+    {id:25,name:'OSCILLATORS',keys:['waveform','pulse_width','osc2_shape','osc2_interval','osc2_mix','osc2_width','semitone_mode','osc2_semitones']},
     {id:23,name:'SPECTRAL',keys:['spectral_mix','spectral_x','spectral_y','spectral_motion','spectral_rate']},
     {id:16,name:'WAVE TABLE',keys:['table_mix','table_x','table_y','orbit_depth','orbit_rate','orbit_shape','osc2_mix','osc2_width']},
     {id:26,name:'FILTER',keys:['cutoff','resonance','filter_env','filter_decay','drive','velocity','spread','level']},

@@ -23,7 +23,7 @@ async function sendSample(req,res){
   let dir;
   try{
     const parts=[];let size=0;
-    for await(const chunk of req){size+=chunk.length;if(size>300000)throw Error('Sample too large');parts.push(chunk);}
+    for await(const chunk of req){size+=chunk.length;if(size>8000000)throw Error('Sample too large');parts.push(chunk);}
     const b=Buffer.concat(parts);
     if(b.length<44||b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',8,12)!=='WAVE')throw Error('Invalid WAV');
     const name='field_'+randomBytes(8).toString('hex')+'.wav';

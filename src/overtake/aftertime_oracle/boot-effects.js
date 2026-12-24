@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   let canvas,ctx,mask,mctx,im,field,sparks,last=-1;
-  const W=384,H=216,seed=Math.random()*10000;
+  const W=384,H=216,seed=Math.random()*10000,art=Math.floor(Math.random()*3);
   function init(){
     canvas=document.getElementById('boot-effects');if(!canvas)return false;
     canvas.width=W;canvas.height=H;ctx=canvas.getContext('2d');
@@ -25,8 +25,21 @@
     ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,W,H);
     ctx.fillStyle='#090b0b';ctx.fillRect(0,0,W,H);
     if(noiseCanvas)ctx.drawImage(noiseCanvas,0,0,W,H);
-    // Diffuse smoke drifts across the damaged carrier.
-    for(let i=0;i<13;i++){
+    // Alternate optical fields give the acquisition several visual characters.
+    if(art!==2){
+      ctx.save();ctx.globalCompositeOperation='screen';
+      for(let i=0;i<18;i++){
+        ctx.beginPath();
+        for(let j=0;j<=64;j++){
+          const u=j/64,x=u*W,y=H*.5+(i-8.5)*7+
+            Math.sin(u*(art?15:8)+now*.0012+i*.21)*(art?12:23);
+          j?ctx.lineTo(x,y):ctx.moveTo(x,y);
+        }
+        ctx.strokeStyle=art?'rgba(132,151,255,.23)':'rgba(91,221,196,.22)';
+        ctx.lineWidth=1+(i%3)*.35;ctx.stroke();
+      }ctx.restore();
+    }
+    for(let i=0;i<(art===2?13:4);i++){
       const x=((i*73+now*(.008+i%3*.003))%(W+130))-65;
       const y=H*.5+Math.sin(now*.001+i*2.7)*H*.42;
       const r=24+(i%4)*12,g=ctx.createRadialGradient(x,y,0,x,y,r);
@@ -37,18 +50,18 @@
     const threshold=-.12+burn*1.22,d=im.data;
     for(let i=0;i<field.length;i++){
       const dist=field[i]-threshold,edge=Math.max(0,1-Math.abs(dist)/.035),j=i*4;
-      d[j]=255;d[j+1]=Math.round(110+120*edge);d[j+2]=Math.round(32+100*edge);
+      d[j]=art===2?255:Math.round(85+110*edge);d[j+1]=art===2?Math.round(110+120*edge):Math.round(165+75*edge);d[j+2]=art===2?Math.round(32+100*edge):245;
       d[j+3]=dist<0?0:Math.round(255*Math.min(1,dist/.025));
     }
     mctx.putImageData(im,0,0);ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);ctx.globalCompositeOperation='source-over';
     for(let i=0;i<field.length;i++){
       const dist=field[i]-threshold,j=i*4,edge=Math.max(0,1-Math.abs(dist)/.022);
-      d[j]=255;d[j+1]=Math.round(90+150*edge);d[j+2]=Math.round(30+95*edge);d[j+3]=Math.round(edge*210);
+      d[j]=art===2?255:120;d[j+1]=art===2?Math.round(90+150*edge):220;d[j+2]=art===2?Math.round(30+95*edge):255;d[j+3]=Math.round(edge*210);
     }
     mctx.putImageData(im,0,0);ctx.drawImage(mask,0,0);
     // Hot, rising gases along the advancing char line.
     const heat=Math.max(0,Math.min(1,(progress-.48)/.48));
-    if(heat>0&&heat<1){
+    if(art===2&&heat>0&&heat<1){
       const strength=Math.sin(heat*Math.PI);
       ctx.save();
       for(let i=0;i<34;i++){

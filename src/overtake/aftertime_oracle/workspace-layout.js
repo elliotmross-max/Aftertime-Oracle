@@ -12,14 +12,15 @@
     details.append(summary,map);dock.querySelector('.preview-tools').append(details);
   }
   const previewActions=dock.querySelector('.preview-actions');
-  let settingsPanel;
+  // One View menu owns preview size and window controls. Keep touch controls live.
+  const viewActions=document.createElement('div');viewActions.className='view-window-actions';
   if(previewActions){
-    const settings=document.createElement('details');settings.className='preview-settings';
-    const summary=document.createElement('summary');summary.textContent='VIEW SETTINGS';
-    settingsPanel=document.createElement('div');settingsPanel.className='preview-settings-panel';
-    settings.append(summary,settingsPanel);
-    for(const child of [...previewActions.children])settingsPanel.append(child);
-    studio.querySelector('.header-actions').prepend(settings);
+    for(const child of [...previewActions.children]){
+      if(child.id==='preview-popout')studio.querySelector('.header-actions').append(child);
+      else if(child.classList.contains('touch-select'))dock.querySelector('.preview-tools').append(child);
+      else viewActions.append(child);
+    }
+    previewActions.remove();
   }
   // Secondary field settings stay collapsed until needed.
   const toolsRow=dock.querySelector('.preview-tools');
@@ -29,7 +30,56 @@
   const links=studio.querySelector('.header-actions .section-actions');
   if(links){
     const menu=document.createElement('details');menu.className='studio-links';
-    const summary=document.createElement('summary');summary.textContent='FILES / HELP';menu.append(summary,links);
+    const summary=document.createElement('summary');summary.textContent='FILES / HELP';
+    const items=document.createElement('div');items.className='files-help-items';
+    const manualLink=links.querySelector('a[href*="manual"]');
+    const recordLink=links.querySelector('#capture-view');
+    const status=links.querySelector('#musical-state');
+    if(status)studio.querySelector('.header-actions').append(status);
+    function menuButton(name,action){
+      const button=document.createElement('button');button.type='button';button.textContent=name;
+      button.addEventListener('click',()=>{menu.open=false;action();});items.append(button);
+    }
+    const dialog=document.createElement('dialog');dialog.className='oracle-manual-dialog';
+    const heading=document.createElement('header');heading.textContent='FIELD MANUAL';
+    const close=document.createElement('button');close.type='button';close.textContent='CLOSE';
+    close.onclick=()=>dialog.close();heading.append(close);
+    const frame=document.createElement('iframe');frame.title='Aftertime Oracle field manual';
+    const manualStatus=document.createElement('p');manualStatus.setAttribute('role','status');
+    const manualFallback=document.createElement('a');manualFallback.textContent='Open manual directly';
+    manualFallback.target='_blank';manualFallback.rel='noopener';
+    manualFallback.href=manualLink?.href||new URL('./manual.html',document.baseURI).href;
+    dialog.append(heading,manualStatus,frame,manualFallback);document.body.append(dialog);
+    let manualLoaded=false;
+    menuButton('FIELD MANUAL',()=>{
+      if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+      if(manualLoaded)return;
+      manualStatus.textContent='Loading manual…';
+      fetch(manualFallback.href).then(response=>{
+        if(!response.ok)throw new Error('Manual unavailable');return response.text();
+      }).then(html=>{
+        frame.srcdoc=html;manualLoaded=true;manualStatus.textContent='';
+      }).catch(()=>{manualStatus.textContent='The manual could not be loaded here. Use the direct link below.';});
+    });
+    // The Manager may sandbox new tabs. Keep the record view usable in place.
+    const recordBar=document.createElement('div');recordBar.className='record-view-bar';
+    const exit=document.createElement('button');exit.type='button';exit.textContent='RETURN TO STUDIO';
+    const separate=document.createElement('button');separate.type='button';separate.textContent='OPEN SEPARATE WINDOW';
+    const feedback=document.createElement('span');feedback.setAttribute('role','status');
+    function closeRecord(){dock.classList.remove('inline-record-view');recordBar.remove();}
+    exit.onclick=closeRecord;
+    separate.onclick=()=>{
+      const url=new URL(window.location.href);url.searchParams.set('capture','1');
+      let popup=null;try{popup=window.open(url.href,'aftertime-record-view','popup=yes,width=1280,height=720,resizable=yes');}catch(_){}
+      feedback.textContent=popup?'Window opened.':'Pop-up blocked. The in-studio view remains available.';
+    };
+    recordBar.append(exit,separate,feedback);
+    menuButton('16:9 RECORD VIEW',()=>{
+      dock.classList.add('inline-record-view');dock.append(recordBar);exit.focus();
+    });
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&dock.classList.contains('inline-record-view'))closeRecord();});
+    links.remove();
+    menu.append(summary,items);
     studio.querySelector('.header-actions').prepend(menu);
   }
   const rackOptions=bar.querySelector('.rack-options');
@@ -47,41 +97,8 @@
   for(const [value,name] of [['mini','MINI / HEADER'],['compact','COMPACT'],['balanced','BALANCED'],['large','LARGE'],['hidden','HIDDEN']]){
     const opt=document.createElement('option');opt.value=value;opt.textContent=name;select.append(opt);
   }
-  label.append(select);tools.append(label);menu.append(tools);
-  // Keep interface finishes available from every workspace.
-  const skinSelect=document.getElementById('interface-skin');
-  if(skinSelect){
-    const skinLabel=skinSelect.closest('label');
-    const descriptions={
-      stargate:'Recovered optical console · teal alloy',
-      amber:'Analog relay panels · warm amber phosphor',
-      mono:'Neutral graphite · white instrumentation',
-      ice:'Cold ceramic · blue instrument light',
-      wrecker:'Crash-scarred armor · orange warning lights',
-      basalt:'Dark volcanic plating · mineral green',
-      naval:'Ribbed pressure hull · cyan gauges',
-      ceramic:'Pale ceramic tiles · deep blue controls',
-      bio:'Organic circuit traces · bioluminescent green',
-      copper:'Brushed copper · gold reactor lights',
-      radar:'Dark olive panels · green phosphor',
-      violet:'Indigo alloy · ultraviolet illumination',
-      oxide:'Oxidized metal · copper and turquoise',
-      ghost:'Muted steel · pale transmission light',
-      phantom:'Cold War flight console · olive enamel and amber gauges',
-      interceptor:'Future flight deck · graphite and ice-blue instruments',
-      xeno:'Organic alien cockpit · curved ribs and luminous seams',
-      saucer:'Disc-shaped flight deck · porcelain and violet light'
-    };
-    const skinTitle=document.createElement('label');skinTitle.className='skin-picker';
-    skinTitle.append(document.createTextNode('COCKPIT SKIN '),skinSelect);
-    const note=document.createElement('small');note.className='skin-description';
-    const sample=document.createElement('span');sample.className='skin-sample';sample.setAttribute('aria-hidden','true');
-    function updateSkinNote(){note.textContent=descriptions[skinSelect.value]||descriptions.stargate;}
-    skinSelect.addEventListener('change',updateSkinNote);updateSkinNote();
-    tools.append(skinTitle,sample,note);
-    if(skinLabel)skinLabel.hidden=true;
-    const summary=document.createElement('summary');summary.textContent='VIEW';menu.prepend(summary);
-  }
+  label.append(select);tools.append(label,viewActions);menu.append(tools);
+  const summary=document.createElement('summary');summary.textContent='VIEW';menu.prepend(summary);
 
   studio.querySelector('.header-actions').prepend(menu);
   // The host measures this document to size its iframe. Keep the workspace
@@ -125,14 +142,6 @@
   const enlarge=document.createElement('button');enlarge.type='button';enlarge.textContent='LARGER PREVIEW';
   enlarge.onclick=()=>{size='balanced';apply();};
   miniQuick.append(enlarge);
-  const monitorActions=document.createElement('div');monitorActions.className='monitor-actions';
-  for(const [label,id] of [['FULL SCREEN','preview-fullscreen'],['POP OUT','preview-popout']]){
-    const button=document.createElement('button');button.type='button';button.textContent=label;
-    button.onclick=()=>document.getElementById(id)?.click();monitorActions.append(button);
-  }
-  topbar.append(monitorActions);
-  const pin=document.getElementById('pin-preview');
-  if(pin){const fresh=pin.cloneNode(true);pin.replaceWith(fresh);fresh.onclick=()=>{size=size==='hidden'?'balanced':'hidden';apply();};}
   function apply(){
     area.dataset.dock=size==='hidden'?'hidden':size==='mini'?'mini':'top';
     miniHost.hidden=size!=='mini';miniQuick.hidden=size!=='mini';
@@ -150,12 +159,9 @@
     if(size==='mini')miniHost.append(field);
     else if(field.parentElement!==dock)dock.prepend(field);
     topbar.classList.toggle('has-mini-preview',size==='mini');
-    monitorActions.hidden=size!=='mini';
     area.style.setProperty('--share',shares[size]*100+'%');
     area.style.setProperty('--share-factor',String(shares[size]||.55));
     select.value=size;requestAnimationFrame(fitField);
-    const button=document.getElementById('pin-preview');
-    if(button){button.textContent=size==='hidden'?'SHOW PREVIEW':'HIDE PREVIEW';button.setAttribute('aria-pressed',String(size!=='hidden'));}
     try{localStorage.setItem('aftertime-preview-size-v3',size);}catch(_){}
   }
   select.onchange=()=>{size=select.value;apply();};apply();
