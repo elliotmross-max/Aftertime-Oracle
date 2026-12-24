@@ -1,6 +1,6 @@
 # AFTERTIME ORACLE request audit
 
-This consolidates the recurring requests from the conversation into testable work areas. “Implemented in source” means the project contains the behavior; automated tests and a manifest check do not prove the physical controls work. v0.20.18 is installed at `/data/UserData/schwung/modules/overtake/aftertime-oracle` and Move was restarted. Rollback copies of v0.20.16 and v0.20.15 are available under `/data/UserData/schwung/module-backups/`. This shell cannot operate the user's authenticated browser session or the Move's physical controls, so live GUI, audible and recording checks are still required.
+This consolidates the recurring requests from the conversation into testable work areas. “Implemented in source” means the project contains the behavior; automated tests and a manifest check do not prove the physical controls work. v0.20.18 is installed at `/data/UserData/schwung/modules/overtake/aftertime-oracle` and Move was restarted. The scanned Overtake folder now has exactly one AFTERTIME ORACLE manifest; rollback copies are kept under `/data/UserData/schwung/module-backups/`, outside the module scan. This shell cannot operate the user's authenticated browser session or the Move's physical controls, so live GUI, audible and recording checks are still required.
 
 ## Addressed in the current source change
 
@@ -89,6 +89,7 @@ This consolidates the recurring requests from the conversation into testable wor
 - [x] Build v0.20.16 for AArch64, pass the full automated suite, install it to Move over SSH, restart Move, then verify the remote manifest is `0.20.16` and the deployed DSP SHA-256 matches the build.
 - [x] Build v0.20.17 for AArch64, pass the full automated suite, install it to Move over SSH, restart Move, then verify the startup build label, remote manifest and deployed DSP SHA-256.
 - [x] Install v0.20.18 with the expanded Stargate effects on Move and verify the device manifest and UI asset versions.
+- [x] Remove the stale `aftertime-oracle.previous` copy from the scanned Overtake folder, reinstall v0.20.18 once, restart Move and verify one matching manifest remains. Preserve rollback copies outside the scanned module folder.
 - [ ] Open AFTERTIME ORACLE from the restarted Move Overtake menu and verify the actual Move display, physical controls, remote UI and capture flow. The Manager endpoint redirects this shell to sign-in; no browser-session UI automation is available here.
 - [ ] Publish the updated manual and package to GitHub Pages. A local file update is not a GitHub Pages deployment.
 - [ ] Review package contents and credits, check supported Schwung ABI conventions, and create a review branch / pull request for Charles only after the user has reviewed the actual installed build. No PR has been submitted.
