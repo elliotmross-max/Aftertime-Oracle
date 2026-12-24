@@ -160,6 +160,18 @@
         float l=lum(original);col=mix(original,vec3(l)*vec3(1.12,.91,.69),a);
       }else if(mode==41){
         float v=1.-smoothstep(.2,.78,length(k));col=original*mix(1.,v,a);
+      }else if(mode==42){
+        // A deliberately extravagant live-performance composite: spiral warp,
+        // RGB separation, solar bloom, spectral color rotation and frame echo.
+        float radius=length(k),angle=atan(k.y,k.x+.00001);
+        float swirl=a*(.055+scale*.25)*sin(radius*(7.+scale*18.)-t*1.7+sin(angle*3.));
+        q=.5+rot(swirl+.12*sin(t*.43))*c/(1.+.09*a*sin(t*.61));
+        vec2 split=vec2((.002+scale*.018)*a/aspect,0.);
+        vec3 warped=vec3(src(q+split).r,src(q).g,src(q-split).b);
+        vec3 glow=max(warped-vec3(.28),0.);
+        vec3 spectral=.5+.5*cos(vec3(0.,2.094,4.188)+lum(warped)*5.2+t*.48+radius*5.);
+        vec3 echo=ready>.5?past(q)*feedback*.62:vec3(0.);
+        col=mix(warped,warped*(.38+spectral*1.55)+glow*1.7+echo,.88*a);
       }
       gl_FragColor=vec4(clamp(col,0.,1.),1.);
     }

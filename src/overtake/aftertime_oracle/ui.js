@@ -16,7 +16,8 @@ const BUILD_VERSION='__ORACLE_BUILD_VERSION__';
 const values = {sample_catalog:'',sample_map:'',sample_status:0,quant_grid:0,quant_strength:1,spectrum_mode:0,mixer_data:'',loop_data:'',mastering_data:'',project_startup:1,pad_fx_values:'0.5,0.5,0,0',perf_visual:'-1',perf_grid:'', key_layout:0,key_octave:0,key_root:0,key_scale:0, rack_types:'SSDD',rack_mutes:'0000',pad_variants:'',project_name:'',project_active:0,project_last:0,project_job:0,project_error:0,scene: 0, intensity: 0.62, decay: 0.48, warp: 0.22, blend: 0.7, trail:0.55,motion:0.45,echo:0.3,hue:0.5,brightness:0.6,tempo:120,insert_configs:'',oracle_returns:'',oracle_colors:'',oracle_sends:'',oracle_grey:'',level:0.72, attack:0.02, sustain:0.78, release:0.35, cutoff:0.78, resonance:0.12, vibrato:0.15, fifth:0.22, waveform_id:0, seq_step:0, seq_running:0,seq_length:16,drum_step:0,drum_length:16,drum_level:0.72,drum_tune:0.5,drum_body:0.55,drum_air:0.55,drum_decay:0.42,drum_data:'0000000000000000',pulse_rev: 0, pulse_pad: 68,
   midi_root: -1, midi_quality: 0, midi_count: 0, midi_velocity: 0, midi_rev: 0, scope_voices: 0, waveform: '',seq_data:'',drum_voices:'',
   sub:0.08,drive:0.12,fm_depth:0,fm_ratio:0.34,pulse_width:0.5,noise:0,drum_snap:0.6,drum_noise:0.55 };
-const GLOBAL_FX_NAMES=["OFF", "RIPPLE", "RGB SPLIT", "MIRROR", "TRAILS", "BLOOM", "SCAN", "INVERT", "KALEIDOSCOPE", "LUMA SMEAR", "CHROMA KEY", "LUMA CONTOUR", "TUNNEL", "DATAMOSH", "DOT SCREEN", "BIT PLANES", "SINE GRID", "DIFFERENCE", "PRISM", "FEEDBACK ZOOM", "WAVE FOLD", "LUMA SLICE", "TILE SHIFT", "PHOSPHOR"];
+const GLOBAL_FX_NAMES=["OFF", "RIPPLE", "RGB SPLIT", "MIRROR", "TRAILS", "BLOOM", "SCAN", "INVERT", "KALEIDOSCOPE", "LUMA SMEAR", "CHROMA KEY", "LUMA CONTOUR", "TUNNEL", "DATAMOSH", "DOT SCREEN", "BIT PLANES", "SINE GRID", "DIFFERENCE", "PRISM", "FEEDBACK ZOOM", "WAVE FOLD", "LUMA SLICE", "TILE SHIFT", "PHOSPHOR", "BURN DISSOLVE", "PRISM BLUR", "BOX BLUR", "RADIAL BLUR", "DIRECTIONAL BLUR", "FALSE COLOR", "FILM DAMAGE", "LENS GLOW", "SOFT GLOW", "LIGHT RAYS", "CAMERA SHAKE", "VORTEX", "EDGE DETECT", "SHADOW KEY", "STOP MOTION", "MOTION TRAILS", "WARM FILM", "VIGNETTE", "PSYCHEDELIC OVERDRIVE"];
+const GLOBAL_FX_MAX=GLOBAL_FX_NAMES.length-1;
 // Shift shortcuts stay visible on the step row while held.
 
 let keyScaleBank=0;
@@ -421,7 +422,7 @@ function formatKnob(key,v){
  if(key==='master_filter_mode')return ['LOW PASS','HIGH PASS','BAND PASS','NOTCH'][Math.round(Number(v)*3)];
  if(key==='master_type')return ['ROOM','HALL','PLATE','SPRING'][Math.round(Number(v)*3)];
  if(key==='master_sync')return Number(v)>.5?'SYNC':'FREE';
- if(key==='vfx_mode')return GLOBAL_FX_NAMES[Math.round(Number(v)*23)];
+ if(key==='vfx_mode')return GLOBAL_FX_NAMES[Math.round(Number(v)*GLOBAL_FX_MAX)];
  return Math.round(Number(v)*100)+'%';
 }
 let liveRaw='',liveDisplay={locks:{},padLocks:{},drumLocks:{},meters:[],running:false};
@@ -955,7 +956,7 @@ function paintStepLeds(){
   else if(page===TRIG_PAGE)color=i===trigStep?White:DarkGrey;
   else if(page===13)color=i<Number(values[trackMode?'drum_length':'seq_length']||16)?LightAmber:DarkGrey;
   else if(page===SPECTRUM_PAGE)color=i===Number(values.spectrum_mode)?LightAmber:DarkGrey;
-  else if(page===11)color=i===Math.round(Number(values.vfx_mode||0)*23)?LightAmber:DarkGrey;
+  else if(page===11)color=i===Math.round(Number(values.vfx_mode||0)*15)?LightAmber:DarkGrey;
   else if(page===4)color=i===Number(values.scene)?LightAmber:DarkGrey;
   else if(page===0||page===1||page===6||page===25){
    const active=trackMode?padData[i]==='1':stepOn[i];
@@ -1402,7 +1403,7 @@ globalThis.onMidiMessageInternal = function (data) {
       else if(page===0||page===1||page===25){selectedStep=step;heldStep=step;heldStepEdited=false;dirty=true;}
       else if(page===6&&trackMode)togglePadStep(step);
       else if(page===4)setValue('scene',step);
-      else if(page===11)setValue('vfx_mode',step/23);
+      else if(page===11)setValue('vfx_mode',(step/15));
       else if(page===2&&step<4){values.waveform_id=step;setValue('waveform',step);}
       else if(page===8&&step<2){const key='lfo'+(step+1)+'_sync';editValue(key,values[key]?0:1);}
     }else{
@@ -1674,7 +1675,7 @@ globalThis.onMidiMessageInternal = function (data) {
       else if(key.startsWith('lfo')&&(key.endsWith('_target')||key.endsWith('_shape'))){const max=key.endsWith('_target')?24:3;editValue(key,Math.max(0,Math.min(max,Number(values[key]||0)+Math.sign(delta))));}
       else {
         let next=key==='tempo'?Math.max(40,Math.min(240,Number(values.tempo||120)+delta*(shiftHeld?.1:1))):clamp01(Number(values[key])+(shiftHeld?delta/1024:delta/127));
-        if(key==='osc2_shape'||key==='osc2_interval'||key==='vfx_mode'||key==='master_type'||key==='master_sync'||key==='master_filter_mode'||key==='orbit_shape'){const n=key==='osc2_shape'?3:key==='osc2_interval'?4:key==='master_type'||key==='master_filter_mode'||key==='orbit_shape'?3:key==='master_sync'?1:23;next=Math.round(clamp01(Number(values[key])+Math.sign(delta)/n)*n)/n;}
+        if(key==='osc2_shape'||key==='osc2_interval'||key==='vfx_mode'||key==='master_type'||key==='master_sync'||key==='master_filter_mode'||key==='orbit_shape'){const n=key==='osc2_shape'?3:key==='osc2_interval'?4:key==='master_type'||key==='master_filter_mode'||key==='orbit_shape'?3:key==='master_sync'?1:GLOBAL_FX_MAX;next=Math.round(clamp01(Number(values[key])+Math.sign(delta)/n)*n)/n;}
         editValue(key,next,key.startsWith('drum_'));
       }
     }

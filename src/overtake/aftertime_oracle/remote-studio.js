@@ -386,7 +386,9 @@
       for(const [k,[lo,hi]] of Object.entries(ranges))startupVisual[k]=values[k]=lo+Math.random()*(hi-lo);
       for(const k of ['vfx_amount','vfx_rate','vfx_scale','vfx_feedback','vfx_react','vfx_mix','vfx_phase'])
         startupVisual[k]=values[k]=.12+Math.random()*.7;
-      startupVisual.vfx_mode=values.vfx_mode=Math.floor(Math.random()*24)/23;
+      const globalModes=window.aftertimeGlobalFx?.modes||[];
+      const globalModeMax=Math.max(1,globalModes.length-1);
+      startupVisual.vfx_mode=values.vfx_mode=Math.floor(Math.random()*globalModes.length)/globalModeMax;
       window.aftertimeVideo?.randomizeLook();
       const finish=window.aftertimeFinish?.state;
       if(finish&&finish.mode!=='CLEAN'){finish.amount=.25+Math.random()*.65;finish.grain=Math.random()*.25;finish.bloom=Math.random()*.4;}

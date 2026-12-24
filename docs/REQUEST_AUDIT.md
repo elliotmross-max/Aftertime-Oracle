@@ -1,6 +1,6 @@
 # AFTERTIME ORACLE request audit
 
-This consolidates the recurring requests from the conversation into testable work areas. “Implemented in source” means the project contains the behavior; automated tests and a manifest check do not prove the physical controls work. v0.20.17 is installed at `/data/UserData/schwung/modules/overtake/aftertime-oracle` and Move was restarted. Rollback copies of v0.20.16 and v0.20.15 are available under `/data/UserData/schwung/module-backups/`. This shell cannot operate the user's authenticated browser session or the Move's physical controls, so live GUI, audible and recording checks are still required.
+This consolidates the recurring requests from the conversation into testable work areas. “Implemented in source” means the project contains the behavior; automated tests and a manifest check do not prove the physical controls work. v0.20.18 is installed at `/data/UserData/schwung/modules/overtake/aftertime-oracle` and Move was restarted. Rollback copies of v0.20.16 and v0.20.15 are available under `/data/UserData/schwung/module-backups/`. This shell cannot operate the user's authenticated browser session or the Move's physical controls, so live GUI, audible and recording checks are still required.
 
 ## Addressed in the current source change
 
@@ -19,6 +19,7 @@ This consolidates the recurring requests from the conversation into testable wor
 - [x] Put the Environment / World Generator panel inside Stargate's page-switcher root so WORLD can mount and show its controls; add a regression check for panel ownership and initial page visibility.
 - [x] Show the exact module build number on the Move startup screen by injecting the version from `module.json` during packaging; finish the logo animation with a short pixel ember, smoke and drip dissolve.
 - [x] Keep the wavetable drum engine, per-pad table selectors, scan selector, DRUM WAVES page and DRUM FOLD page in the current build. Factory kits can choose these voices; the Wavetable engine is an explicit selection and is not the default for every kit.
+- [x] Expose all 43 global Stargate shader effects (including burn dissolve, film damage, glow, rays, camera shake, stop motion, motion trails and vignette), and add an audio-reactive Psychedelic Overdrive composite with its own preset.
 
 ## Still requires physical Move verification
 
@@ -87,6 +88,7 @@ This consolidates the recurring requests from the conversation into testable wor
 
 - [x] Build v0.20.16 for AArch64, pass the full automated suite, install it to Move over SSH, restart Move, then verify the remote manifest is `0.20.16` and the deployed DSP SHA-256 matches the build.
 - [x] Build v0.20.17 for AArch64, pass the full automated suite, install it to Move over SSH, restart Move, then verify the startup build label, remote manifest and deployed DSP SHA-256.
+- [x] Install v0.20.18 with the expanded Stargate effects on Move and verify the device manifest and UI asset versions.
 - [ ] Open AFTERTIME ORACLE from the restarted Move Overtake menu and verify the actual Move display, physical controls, remote UI and capture flow. The Manager endpoint redirects this shell to sign-in; no browser-session UI automation is available here.
 - [ ] Publish the updated manual and package to GitHub Pages. A local file update is not a GitHub Pages deployment.
 - [ ] Review package contents and credits, check supported Schwung ABI conventions, and create a review branch / pull request for Charles only after the user has reviewed the actual installed build. No PR has been submitted.
@@ -95,4 +97,4 @@ This consolidates the recurring requests from the conversation into testable wor
 
 ## Current conclusion
 
-The full automated suite passes for v0.20.17. It includes DSP sweeps across 10 drum engines and four roles, ladder/noise checks, mastering/routing/return tests, sequencer/workflow/morph tests, sample/BPM chop tests, Travel renderer/activation tests, the Stargate WORLD panel regression, startup-version injection and dissolve checks, Shift LED call tests, and a mocked canvas-only MP4/stems capture test. The AArch64 build is installed on Move, Move has restarted, the device manifest reports `0.20.17`, the startup UI contains the injected `0.20.17` version, and the deployed DSP hash matches the built artifact. The mock capture test does not prove real browser codec output, final file playback, level balance, or audio synchronization. The actual Stargate browser page has not been visually checked from this shell (the Manager UI returned 401 without its browser session). Physical Shift legends, mixer meters, screen layout and sound quality still need live Overtake verification. GitHub Pages has not been published, and no review PR has been submitted.
+The full automated suite passes for v0.20.18. It includes DSP sweeps across 10 drum engines and four roles, ladder/noise checks, mastering/routing/return tests, sequencer/workflow/morph tests, sample/BPM chop tests, Travel renderer/activation tests, the Stargate WORLD panel regression, startup-version injection and dissolve checks, a 43-mode Stargate FX selector / preset check, Shift LED call tests, and a mocked canvas-only MP4/stems capture test. The AArch64 build is installed on Move, Move has restarted, the device manifest and startup UI report `0.20.18`, and the deployed DSP hash matches the built artifact (`c0dbb002811302e25b99fda62d6aa052541d069bb685e6d6c900fcfd7a3ceb6e`). The mock capture test does not prove real browser codec output, final file playback, level balance, or audio synchronization. The actual Stargate browser page has not been visually checked from this shell (the Manager UI returned 401 without its browser session). Physical Shift legends, mixer meters, screen layout and sound quality still need live Overtake verification. GitHub Pages has not been published, and no review PR has been submitted.

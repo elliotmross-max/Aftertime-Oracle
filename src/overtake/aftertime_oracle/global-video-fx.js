@@ -1,6 +1,7 @@
 (() => {
   'use strict';
-  const modes=["OFF", "RIPPLE", "RGB SPLIT", "MIRROR", "TRAILS", "BLOOM", "SCAN", "INVERT", "KALEIDOSCOPE", "LUMA SMEAR", "CHROMA KEY", "LUMA CONTOUR", "TUNNEL", "DATAMOSH", "DOT SCREEN", "BIT PLANES", "SINE GRID", "DIFFERENCE", "PRISM", "FEEDBACK ZOOM", "WAVE FOLD", "LUMA SLICE", "TILE SHIFT", "PHOSPHOR"];
+  const modes=["OFF", "RIPPLE", "RGB SPLIT", "MIRROR", "TRAILS", "BLOOM", "SCAN", "INVERT", "KALEIDOSCOPE", "LUMA SMEAR", "CHROMA KEY", "LUMA CONTOUR", "TUNNEL", "DATAMOSH", "DOT SCREEN", "BIT PLANES", "SINE GRID", "DIFFERENCE", "PRISM", "FEEDBACK ZOOM", "WAVE FOLD", "LUMA SLICE", "TILE SHIFT", "PHOSPHOR", "BURN DISSOLVE", "PRISM BLUR", "BOX BLUR", "RADIAL BLUR", "DIRECTIONAL BLUR", "FALSE COLOR", "FILM DAMAGE", "LENS GLOW", "SOFT GLOW", "LIGHT RAYS", "CAMERA SHAKE", "VORTEX", "EDGE DETECT", "SHADOW KEY", "STOP MOTION", "MOTION TRAILS", "WARM FILM", "VIGNETTE", "PSYCHEDELIC OVERDRIVE"];
+  const modeMax=modes.length-1;
   const keys=['vfx_mode','vfx_amount','vfx_rate','vfx_scale','vfx_feedback','vfx_react','vfx_mix','vfx_phase'];
   const labels=['MODE','AMOUNT','RATE','SCALE','FEEDBACK','AUDIO REACT','MIX','PHASE'];
   const defaults=[0,.65,.35,.5,.55,0,1,.5];
@@ -17,7 +18,12 @@
     ['CONTOUR FIELD',11,.72,.2,.56,.3,.3,.88,.5],
     ['WAVE FOLD',20,.85,.38,.7,.45,.25,.9,.5],
     ['DIFFERENCE GHOST',17,.8,.3,.55,.78,.4,.9,.5],
-    ['TILE INTERFERENCE',22,.65,.42,.7,.6,.35,.8,.5]
+    ['TILE INTERFERENCE',22,.65,.42,.7,.6,.35,.8,.5],
+    ['MOLTEN TRANSMISSION',24,.9,.42,.78,.78,.4,.92,.52],
+    ['FILM DAMAGE / HALATION',30,.72,.28,.55,.82,.28,.9,.5],
+    ['PSYCHEDELIC OVERDRIVE',42,.9,.62,.82,.78,.72,.92,.52],
+    ['LUNAR LIGHT STORM',33,.82,.38,.66,.45,.8,.88,.5],
+    ['VORTEX AFTERIMAGE',35,.84,.57,.78,.8,.62,.9,.49]
   ];
   let source,wet,scratch,history,modeBefore=0;
   function surface(){const el=document.createElement('canvas');el.width=960;el.height=540;return [el,el.getContext('2d')];}
@@ -32,7 +38,7 @@
     const [mode,baseAmount,rate,scale,feedback,react,mix,phase]=effective(values||{});
     const lfo=window.aftertimeModulation?.offset(values||{},15)||0;
     const amount=Math.max(0,Math.min(1,baseAmount+lfo));
-    const m=Math.round(mode*23);
+    const m=Math.round(mode*modeMax);
     if(!m||mix<=0){modeBefore=0;window.aftertimeVideoShader?.reset();return;}
     const gpu=window.aftertimeVideoShader?.draw(out.canvas,{mode:m,amount,rate,scale,feedback,react,phase,energy,frame});
     if(gpu){out.save();out.globalAlpha=mix;out.drawImage(gpu,0,0,w,h);out.restore();modeBefore=m;return;}
@@ -104,17 +110,17 @@
     presets.forEach(([name],i)=>{const o=document.createElement('option');o.value=i;o.textContent=name;presetSelect.append(o);});
     const apply=document.createElement('button');apply.type='button';apply.textContent='LOAD FX PRESET';
     apply.onclick=()=>{if(presetSelect.value==='')return;const p=presets[Number(presetSelect.value)];
-      keys.forEach((key,i)=>{const v=i?p[i+1]:p[1]/23;values[key]=v;send(key,v);});update(values);};
+      keys.forEach((key,i)=>{const v=i?p[i+1]:p[1]/modeMax;values[key]=v;send(key,v);});update(values);};
     presetLabel.append(presetSelect);root.append(presetLabel,apply);
     const row=document.createElement('div');row.className='global-fx-grid';
     const controls={};
     keys.forEach((key,i)=>{
       const label=document.createElement('label');label.textContent=labels[i];
       const el=document.createElement(i===0?'select':'input');
-      if(i===0){modes.forEach((name,n)=>{const o=document.createElement('option');o.value=String(n/23);o.textContent=name;el.append(o);});}
+      if(i===0){modes.forEach((name,n)=>{const o=document.createElement('option');o.value=String(n/modeMax);o.textContent=name;el.append(o);});}
       else {el.type='range';el.min=0;el.max=1;el.step=.01;}
       const out=document.createElement('output');label.append(el,out);row.append(label);
-      el.value=String(i?(values[key]??defaults[i]):Math.round(Number(values[key]??defaults[i])*23)/23);out.textContent=i?Math.round(Number(el.value)*100)+'%':'';
+      el.value=String(i?(values[key]??defaults[i]):Math.round(Number(values[key]??defaults[i])*modeMax)/modeMax);out.textContent=i?Math.round(Number(el.value)*100)+'%':'';
       el.addEventListener(i?'input':'change',()=>{const v=Number(el.value);values[key]=v;send(key,v);out.textContent=i?Math.round(v*100)+'%':'';});
       controls[key]={el,out};
     });
@@ -129,7 +135,7 @@
     if(!mounted)return;
     keys.forEach((key,i)=>{
       const {el,out}=mounted.controls[key];if(document.activeElement===el)return;
-      const v=Number(values[key]??defaults[i]);el.value=String(i?v:Math.round(v*23)/23);
+      const v=Number(values[key]??defaults[i]);el.value=String(i?v:Math.round(v*modeMax)/modeMax);
       if(i)out.textContent=Math.round(v*100)+'%';
     });
   }

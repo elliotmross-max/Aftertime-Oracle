@@ -82,6 +82,6 @@ Please distinguish what the existing source actually implements from what the ma
 - The user's attached Claude transcript includes an old `aftertime-oracle.zip` snapshot labeled 0.5.0. Do not treat that archive as the current project or source of truth. Inspect the current working tree at `/Users/elliotross/Documents/Codex/2026-12-22/han/work/aftertime-standalone` and its canonical manual at `docs/AFTERTIME_ORACLE_MANUAL.md`.
 
 - The current source includes multiple procedural drum families and a physical-model mode. Tests currently sweep 10 engine modes over four voice roles and measure energy/difference/headroom. Those measurements are useful regression checks, but they do not validate the sound by ear.
-- v0.20.17 is installed on the user's Move and the Move process was restarted. The user has not yet had a live listening/controls review of this build. Do not describe its sounds as approved or usable.
+- v0.20.18 is installed on the user's Move and the Move process was restarted. The user has not yet had a live listening/controls review of this build. Do not describe its sounds as approved or usable.
 - The sampler path includes transient and BPM-grid slicing checks. A passing slice/WAV test does not prove the end-to-end Move sample import and pad playback path.
 - The user's most persistent drum feedback is that the results are unusable: too noisy, too weak, too generic, too similar, and too pitch-sensitive. Treat that feedback as the acceptance baseline.

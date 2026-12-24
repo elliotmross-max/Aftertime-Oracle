@@ -1,6 +1,6 @@
 # AFTERTIME ORACLE
 ## Performance manual
-Moongriffin · Version 0.20.17 · Ableton Move / Schwung Overtake
+Moongriffin · Version 0.20.18 · Ableton Move / Schwung Overtake
 
 AFTERTIME ORACLE combines four instrument tracks with Stargate, a browser-based visual instrument. Each track can be a polyphonic synth or a drum machine. The Move provides pads, steps, encoders and transport. Remote Studio provides detailed editors, visual performance and capture.
 
@@ -149,7 +149,7 @@ Select a palette in the color section. Grade enables palette processing. Fade bl
 
 ## Layers and global effects
 Layers provides four media or procedural layers. Select an image or video for a layer, then adjust opacity, blend, position, scale, motion and mask. Video playback and seek controls appear for video sources. Imported media stays in the browser session unless added to the Startup Media Library.
-Global FX processes the combined field. Choose an effect and adjust amount, rate, scale, feedback, audio reaction, mix and phase. Use Film and texture controls for grain, glow and related finishing treatments. Test a low feedback value first to avoid obscuring the source. Title Overlay adds text such as your artist name and controls its size, opacity and position.
+Global FX processes the combined field. Choose an effect and adjust amount, rate, scale, feedback, audio reaction, mix and phase. The expanded menu includes Burn Dissolve, Film Damage, Glow, Light Rays, Camera Shake, Vortex, Stop Motion, Motion Trails and other optical treatments. **PSYCHEDELIC OVERDRIVE** layers a spiral warp, RGB split, solar bloom, spectral color motion and frame echo, with strong audio reaction. Load it from Global FX Preset for a high-energy starting point, then reduce Amount or Feedback if the image gets too dense. The Move global-FX page spreads the full effect range across its 16 step buttons; the Remote Studio dropdown exposes every effect directly. Title Overlay adds text such as your artist name and controls its size, opacity and position.
 
 ## Projection lab
 In Stargate choose FX, then Projection. Select a Look for liquid light, a planetarium, night survey, phantom exposure or prism colors. Projection chooses the underlying treatment. Intensity blends it with the current field. Motion speed, Scale, Flow and Light shape the animation. Overlay adds projector grain, film wear or light leaks. Overlay strength controls the amount.

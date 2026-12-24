@@ -4,11 +4,11 @@ An audiovisual performance instrument for Ableton Move and Schwung, by Moongriff
 
 Four independent synth or drum tracks meet Stargate’s visual clips, modulation and browser-based capture.
 
-## Test build 0.20.17
+## Test build 0.20.18
 
-[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.17.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.17.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
+[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.18.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.18.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
 
-[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.17.tar.gz) follows the final Move mix on compatible Schwung builds.
+[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.18.tar.gz) follows the final Move mix on compatible Schwung builds.
 
 [Request audit and remaining work](docs/REQUEST_AUDIT.md) separates implemented source behavior from items that still need Move verification or further development.
 

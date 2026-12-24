@@ -1,12 +1,12 @@
 {
   "name": "aftertime-oracle",
-  "version": "0.20.17",
+  "version": "0.20.18",
   "private": true,
   "type": "module",
   "description": "AFTERTIME ORACLE audiovisual Overtake for Ableton Move",
   "scripts": {
     "build": "node scripts/build-overtake.ts",
-    "test": "bash scripts/test-aftertime-oracle.sh && node tests/test-clip-follow.cjs && node tests/test-travel.cjs && node tests/test-flight-console.cjs && node tests/test-stargate-world-panel.cjs && node tests/test-startup-build-version.cjs && node tests/test-capture-stream.cjs && node tests/test-drum-samples.cjs && node tests/test-break-lab.cjs && node tests/test-shift-controls.cjs && node tests/test-removed-controls.cjs",
+    "test": "bash scripts/test-aftertime-oracle.sh && node tests/test-clip-follow.cjs && node tests/test-travel.cjs && node tests/test-flight-console.cjs && node tests/test-stargate-world-panel.cjs && node tests/test-startup-build-version.cjs && node tests/test-global-video-fx.cjs && node tests/test-capture-stream.cjs && node tests/test-drum-samples.cjs && node tests/test-break-lab.cjs && node tests/test-shift-controls.cjs && node tests/test-removed-controls.cjs",
     "morph:generate": "node scripts/build-morph-tonal.cjs"
   },
   "engines": {
