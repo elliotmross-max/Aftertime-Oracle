@@ -4,13 +4,13 @@ An audiovisual performance instrument for Ableton Move and Schwung, by Moongriff
 
 Four independent synth or drum tracks meet Stargate’s visual clips, modulation and browser-based capture.
 
-Version 0.20.26 keeps the 404 synth voices and 160 kits and improves the Remote Studio and Move navigation: audio sections can fold or open separately, Stargate sections can fold or pop out, and the mixer is one click away on the browser and Shift + Step 4 away on Move. Module Desk now separates synth profiles from audio effects. A final linked -1 dB output safety stage protects against summing peaks. New projects start with master echo and space off; zero-wet echo, filter, reverb and inactive performance-pad DSP paths are bypassed. The ARP Tones family enables the arpeggiator when loaded; Clavi and mallet-inspired families are labeled as inspirations rather than physical models.
+Version 0.20.27 keeps the 404 synth voices and 160 kits. The Remote Studio Patch Bay now supports click-to-connect and drag-to-connect between modulation outputs and inputs, including Stargate visual targets. Synth patches, the selected drum pad, or all kit voices can be varied without changing the sequence. The first drum bank is arranged in four role rows with distinct voices and lower default noise and send levels. DSP sweep tests check output level and voice differentiation; physical Move listening is still needed to judge the sound.
 
-## Test build 0.20.26
+## Test build 0.20.27
 
-[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.26.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.26.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
+[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.27.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.27.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
 
-[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.26.tar.gz) follows the final Move mix on compatible Schwung builds.
+[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.27.tar.gz) follows the final Move mix on compatible Schwung builds.
 
 [Historical sound family research](docs/HISTORICAL_SOUND_FAMILIES.md) documents the design references and the original preset approach.
 

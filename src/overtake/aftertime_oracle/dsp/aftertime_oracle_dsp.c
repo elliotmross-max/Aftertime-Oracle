@@ -1367,60 +1367,6 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
                         band*noise_amount*.10f);
                 }
             }else if(s->engine_mode==10){
-                /* Separate the membrane/metal body from the optional noise
-                   exciter. Noise is band-limited and zeroable per voice. */
-                const int articulation=(model+variant)%4;
-                const float t=d->age, brightness=clamp01(color*.72f+drum_air*.28f);
-                const float lowcoef=.012f+.32f*brightness*brightness;
-                const float highcoef=.0015f+.045f*brightness;
-                d->noise_lp+=lowcoef*(noise-d->noise_lp);
-                d->grain_value+=highcoef*(d->noise_lp-d->grain_value);
-                const float band=d->noise_lp-d->grain_value;
-                const float high=noise-d->noise_lp;
-                const float noise_amount=clamp01(fields[6])*clamp01(drum_noise);
-                const float transient=snap*snap;
-                if(family==0){
-                    const float base=36.0f+pitch*32.0f+drum_tune*5.0f;
-                    const float bend=(70.0f+110.0f*sweep)*(articulation==1?.65f:1.0f);
-                    hz=base+bend*attack*attack*attack;
-                    float body=sinf(d->phase)*(.82f+.18f*drum_body);
-                    if(articulation==1)body+=.24f*attack*sinf(d->phase*1.59f);
-                    if(articulation==2){body*=3.5f;body=body/(1+fabsf(body))*1.25f;}
-                    if(articulation==3)body+=.16f*attack*sinf(d->phase*2.73f);
-                    sample=env*body+transient*(high*.18f+band*.12f)*noise_amount;
-                }else if(family==1){
-                    hz=145+pitch*115+drum_body*25+attack*sweep*32;
-                    float shell=(sinf(d->phase)+.48f*sinf(d->phase*1.61f)
-                         +.22f*color*sinf(d->phase*2.73f))*attack;
-                    float burst=1;
-                    if(articulation==1||articulation==2){
-                        float cycle=t/(articulation==1?.011f:.017f);
-                        burst=cycle<3 ? .18f+.82f*fmaxf(0,1-(cycle-floorf(cycle))*3) : .65f;
-                    }
-                    float wire=(articulation==1||articulation==2)?1.4f:.9f;
-                    sample=env*(shell*.85f+band*burst*wire*noise_amount)
-                         +transient*high*.18f*noise_amount;
-                }else if(family==2){
-                    hz=290+pitch*240+brightness*220;
-                    float metal=sinf(d->phase)*sinf(d->phase*1.4142f)
-                          +.65f*sinf(d->phase*2.31f)*sinf(d->phase*3.73f)
-                          +.40f*sinf(d->phase*4.91f)*sinf(d->phase*6.37f);
-                    float level=(float[]){.85f,1.0f,1.15f,.72f}[articulation];
-                    sample=env*(metal*level+(high*.65f+band*.28f)*noise_amount)
-                         +transient*high*.12f*noise_amount;
-                }else{
-                    hz=210+pitch*480;
-                    float body=(sinf(d->phase)+.42f*sinf(d->phase*2.73f)
-                          +.20f*color*sinf(d->phase*4.13f))*attack;
-                    if(articulation==1)sample=env*body*.95f;
-                    else if(articulation==2)sample=env*(body*.55f+band*noise_amount);
-                    else if(articulation==3){
-                        float cycle=t*(45+190*sweep);
-                        float gate=cycle<7?((cycle-floorf(cycle))<.34f?1.0f:.06f):.3f;
-                        sample=env*gate*(body*.65f+band*noise_amount*.8f);
-                    }else sample=env*(body*.85f+band*noise_amount*.35f);
-                }
-            }else if(s->engine_mode==10){
                 /* PHYSICAL MODEL: six lightly damped resonators driven by a
                    short membrane / mallet strike. Inharmonic mode ratios and
                    separate decay rates model skins, bars, plates and hollow
@@ -2376,6 +2322,66 @@ static float kit_variation(unsigned *seed){
     *seed=*seed*1664525u+1013904223u;
     return (float)((*seed>>16)&65535u)/65535.0f;
 }
+static float vary_value(float value,float span,unsigned *seed){
+    return clamp01(value+(kit_variation(seed)-.5f)*2.0f*span);
+}
+static void vary_drum_voice(aftertime_state_t *s,int pad,unsigned *seed){
+    if(pad<0||pad>=DRUM_PADS)return;
+    if(s->sample_data[pad]&&s->sample_length[pad]>1){
+        /* Keep the imported audio intact. Variation touches playback, trim
+           character, level and pan only; it never swaps or rewrites a file. */
+        s->drum_pitch[pad]=vary_value(s->drum_pitch[pad],.075f,seed);
+        s->drum_color[pad]=vary_value(s->drum_color[pad],.10f,seed);
+        s->pad_extra[pad][0]=vary_value(s->pad_extra[pad][0],.12f,seed);
+        s->pad_extra[pad][3]=vary_value(s->pad_extra[pad][3],.16f,seed);
+        for(int k=0;k<3;k++)s->drum_fold[pad][k]=vary_value(s->drum_fold[pad][k],.12f,seed);
+        return;
+    }
+    int family=s->drum_model[pad]/4;
+    if(family<0||family>3)family=0;
+    /* The selected voice stays in its role row while the circuit, articulation
+       and timbre move. Kick noise is intentionally kept very low. */
+    s->drum_model[pad]=family*4+(int)(project_rand(seed)%4u);
+    s->drum_ext.variant[pad]=(unsigned char)(project_rand(seed)%4u);
+    s->drum_pitch[pad]=vary_value(s->drum_pitch[pad],family==0?.11f:.16f,seed);
+    s->drum_tail[pad]=vary_value(s->drum_tail[pad],.18f,seed);
+    s->drum_color[pad]=vary_value(s->drum_color[pad],.20f,seed);
+    s->pad_extra[pad][0]=vary_value(s->pad_extra[pad][0],.10f,seed);
+    s->pad_extra[pad][1]=vary_value(s->pad_extra[pad][1],.18f,seed);
+    const float noise_span=family==0?.025f:family==1?.08f:family==2?.10f:.07f;
+    s->pad_extra[pad][2]=vary_value(s->pad_extra[pad][2],noise_span,seed);
+    s->drum_fold[pad][0]=vary_value(s->drum_fold[pad][0],.12f,seed);
+    s->drum_fold[pad][1]=vary_value(s->drum_fold[pad][1],.10f,seed);
+    s->drum_fold[pad][2]=vary_value(s->drum_fold[pad][2],.13f,seed);
+}
+static void vary_synth_patch(aftertime_state_t *s,unsigned *seed){
+    /* A sound-design variation keeps the note map, intervals and sequence,
+       nudging timbre around the loaded patch rather than replacing it. */
+    s->attack=vary_value(s->attack,.035f,seed);
+    s->decay=vary_value(s->decay,.09f,seed);
+    s->sustain=vary_value(s->sustain,.08f,seed);
+    s->release=vary_value(s->release,.08f,seed);
+    s->cutoff=vary_value(s->cutoff,.11f,seed);
+    s->resonance=vary_value(s->resonance,.075f,seed);
+    s->vibrato=vary_value(s->vibrato,.045f,seed);
+    s->drive=vary_value(s->drive,.08f,seed);
+    s->fm_depth=vary_value(s->fm_depth,.12f,seed);
+    s->fm_ratio=vary_value(s->fm_ratio,.08f,seed);
+    s->pulse_width=vary_value(s->pulse_width,.10f,seed);
+    s->sub=vary_value(s->sub,.07f,seed);
+    s->extra[2]=vary_value(s->extra[2],.13f,seed); /* oscillator blend */
+    s->extra[3]=vary_value(s->extra[3],.10f,seed); /* oscillator width */
+    s->extra[4]=vary_value(s->extra[4],.12f,seed); /* filter envelope */
+    s->extra[5]=vary_value(s->extra[5],.12f,seed); /* filter envelope time */
+    s->extra[16]=vary_value(s->extra[16],.12f,seed); /* spectral / table mix */
+    s->extra[17]=vary_value(s->extra[17],.10f,seed);
+    s->extra[18]=vary_value(s->extra[18],.10f,seed);
+    s->extra[19]=vary_value(s->extra[19],.12f,seed);
+    s->spectral.mix=vary_value(s->spectral.mix,.12f,seed);
+    s->spectral.x=vary_value(s->spectral.x,.10f,seed);
+    s->spectral.y=vary_value(s->spectral.y,.10f,seed);
+    s->spectral.rate=vary_value(s->spectral.rate,.08f,seed);
+}
 static void spectral_family(spectral_patch_t *p,unsigned seed){
     spectral_init(p);
     unsigned z=seed*2654435761u+931u;
@@ -2428,7 +2434,7 @@ static insert_config_t factory_insert_config(unsigned index,int drums,int j){
     static const int types[8][3]={{1,6,5},{2,4,0},{3,1,4},{6,5,0},{1,2,5},{7,4,0},{3,6,5},{2,7,4}};
     unsigned variant=(index+(drums?2u:0u))%8u;
     insert_config_t q={0,.0f,.4f,.55f,.35f,.35f};
-    if(j<3){q.type=types[variant][j];q.mix=.12f+.045f*(float)((index+j*2u)%5u);
+    if(j<3){q.type=types[variant][j];q.mix=drums?.035f+.025f*(float)((index+j*2u)%4u):.12f+.045f*(float)((index+j*2u)%5u);
         q.amount=.25f+.07f*(float)((index/3u+j)%7u);
         q.tone=.35f+.07f*(float)((index/5u+j*2u)%7u);
         q.rate=.22f+.075f*(float)((index+j)%7u);q.feedback=.20f+.055f*(float)((index/2u+j)%7u);}
@@ -2456,58 +2462,61 @@ static void rack_load_synth(rack_t *r,int slot,unsigned index){
 static void factory_kit_apply(aftertime_state_t *s,unsigned index){
     if(index>=FACTORY_KIT_COUNT)return;
     memset(s->drum_waves,255,sizeof(s->drum_waves));
-    s->drum_fx[0]=.60f+.025f*(float)(index%5);
-    s->drum_fx[1]=.50f+.025f*(float)(index%4);
-    s->drum_fx[2]=.20f+.06f*(float)(index%6);
-    s->drum_fx[3]=.30f+.05f*(float)(index%5);
-    s->drum_fx[4]=.65f+.025f*(float)(index%5);
-    s->drum_send=.12f+.075f*(float)(index%7);
-    s->fx_mix=.12f+.025f*(float)(index%5);
-    s->fx_delay=.15f+.09f*(float)(index%8);
-    s->fx_feedback=.18f+.065f*(float)(index%6);
-    s->fx_space=.12f+.10f*(float)((index/2)%7);
+    /* Start kits punchy but dry and with clear headroom. Drive and long sends
+       remain available as deliberate performance choices. */
+    s->drum_fx[0]=.54f+.025f*(float)(index%5);
+    s->drum_fx[1]=.48f+.025f*(float)(index%4);
+    s->drum_fx[2]=.06f+.025f*(float)(index%6);
+    s->drum_fx[3]=.18f+.025f*(float)(index%5);
+    s->drum_fx[4]=.48f+.02f*(float)(index%5);
+    s->drum_send=.05f+.025f*(float)(index%7);
+    s->fx_mix=.06f+.015f*(float)(index%5);
+    s->fx_delay=.08f+.025f*(float)(index%8);
+    s->fx_feedback=.10f+.025f*(float)(index%6);
+    s->fx_space=.08f+.025f*(float)((index/2)%7);
     const char *keys[]={"drum_level","drum_tune","drum_body","drum_air","drum_decay","drum_snap","drum_noise"};
     char value[40];
     for(int i=0;i<7;i++){
         snprintf(value,sizeof(value),"%.6f",(double)(i==0?fmaxf(.85f,factory_kits[index].controls[i]):factory_kits[index].controls[i]));
         core_set_param(s,keys[i],value);
     }
-    /* Four rows of four complementary sounds. The remaining banks offer
-       alternate articulations of these roles, rather than eight toms. */
+    /* Keep the first 16 pads in four familiar rows: distinct kicks, snare /
+       clap voices, hats / cymbals, then percussion. Extra banks offer
+       alternate articulations instead of a row of near-duplicate toms. */
     static const float roles[32][8]={
         /* model, exciter, pitch, tail, color, level, sweep, noise */
         {0,0,.30f,.68f,.24f,.94f,.85f,.12f}, /* sub kick */
-        {2,1,.46f,.27f,.55f,.90f,.74f,.18f}, /* driven kick */
-        {10,2,.32f,.22f,.73f,.79f,.40f,.31f}, /* metal impact */
-        {15,3,.48f,.16f,.83f,.78f,.95f,.74f}, /* digital zap */
-        {4,0,.43f,.42f,.55f,.90f,.62f,.82f}, /* snare */
-        {6,2,.61f,.38f,.81f,.87f,.35f,.96f}, /* clap */
-        {5,1,.73f,.10f,.38f,.81f,.27f,.23f}, /* rim */
-        {7,3,.38f,.60f,.66f,.72f,.70f,.92f}, /* brush */
-        {8,0,.70f,.05f,.83f,.77f,.22f,.74f}, /* closed hat */
-        {9,1,.63f,.62f,.65f,.73f,.30f,.68f}, /* open hat */
-        {10,2,.42f,.88f,.47f,.72f,.21f,.26f}, /* ride */
-        {11,3,.58f,.30f,.91f,.68f,.41f,.99f}, /* shaker */
-        {13,0,.48f,.15f,.29f,.82f,.18f,.15f}, /* wood */
-        {14,1,.71f,.72f,.72f,.79f,.32f,.23f}, /* bell */
-        {12,2,.37f,.54f,.41f,.86f,.66f,.28f}, /* tom */
-        {15,3,.79f,.24f,.93f,.80f,.98f,.87f}, /* glitch */
-        {1,1,.22f,.35f,.34f,.96f,.98f,.06f}, /* short rubber kick */
-        {3,0,.18f,.89f,.19f,.92f,.57f,.04f}, /* long sub */
-        {2,3,.39f,.53f,.80f,.89f,.91f,.16f}, /* saturated kick */
-        {3,2,.52f,.13f,.66f,.84f,.99f,.09f}, /* click impact */
-        {5,0,.47f,.21f,.40f,.88f,.78f,.39f}, /* tight snare */
-        {7,1,.42f,.76f,.72f,.82f,.31f,.53f}, /* long snare */
-        {4,2,.67f,.15f,.82f,.85f,.57f,.32f}, /* metallic rim */
-        {6,3,.31f,.57f,.49f,.80f,.87f,.68f}, /* clap burst */
-        {9,0,.64f,.08f,.94f,.78f,.11f,.18f}, /* closed metal */
-        {8,2,.53f,.47f,.62f,.77f,.18f,.22f}, /* pedal hat */
-        {11,1,.37f,.96f,.58f,.74f,.12f,.15f}, /* cymbal wash */
-        {10,3,.78f,.19f,.86f,.70f,.49f,.35f}, /* shaker tick */
-        {12,0,.33f,.09f,.22f,.85f,.25f,.02f}, /* low wood */
-        {15,1,.62f,.82f,.63f,.78f,.38f,.06f}, /* resonant bell */
-        {14,2,.29f,.49f,.31f,.85f,.79f,.10f}, /* low tom */
-        {13,3,.86f,.12f,.97f,.81f,.99f,.24f}  /* digital tick */
+        {1,1,.46f,.27f,.42f,.90f,.74f,.05f}, /* short punch kick */
+        {2,1,.32f,.22f,.73f,.79f,.40f,.035f}, /* driven kick */
+        {3,2,.48f,.16f,.63f,.84f,.58f,.05f}, /* membrane kick */
+        {4,0,.43f,.42f,.55f,.90f,.62f,.34f}, /* snare */
+        {5,1,.61f,.38f,.67f,.87f,.35f,.40f}, /* FM snare */
+        {6,2,.73f,.10f,.58f,.81f,.27f,.42f}, /* clap */
+        {7,3,.38f,.30f,.66f,.78f,.70f,.16f}, /* rim / brush */
+        {8,0,.70f,.05f,.83f,.77f,.22f,.30f}, /* closed hat */
+        {9,1,.63f,.42f,.65f,.73f,.30f,.36f}, /* open hat */
+        {10,2,.42f,.62f,.47f,.72f,.21f,.24f}, /* ride */
+        {11,3,.58f,.30f,.71f,.75f,.41f,.24f}, /* shaker */
+        {13,0,.48f,.15f,.29f,.82f,.18f,.035f}, /* wood */
+        {14,1,.71f,.42f,.72f,.79f,.32f,.055f}, /* bell */
+        {12,2,.37f,.32f,.41f,.86f,.42f,.08f}, /* one low tom */
+        {15,3,.79f,.24f,.83f,.80f,.75f,.38f}, /* glitch */
+        {1,1,.22f,.35f,.34f,.96f,.98f,.025f}, /* short rubber kick */
+        {3,0,.18f,.74f,.19f,.92f,.57f,.02f}, /* long sub */
+        {2,3,.39f,.42f,.80f,.89f,.70f,.035f}, /* saturated kick */
+        {3,2,.52f,.13f,.66f,.84f,.75f,.04f}, /* click impact */
+        {5,0,.47f,.21f,.40f,.88f,.70f,.22f}, /* tight snare */
+        {7,1,.42f,.58f,.72f,.82f,.31f,.32f}, /* long snare */
+        {4,2,.67f,.15f,.82f,.85f,.57f,.14f}, /* metallic rim */
+        {6,3,.31f,.42f,.49f,.80f,.75f,.30f}, /* clap burst */
+        {9,0,.64f,.08f,.94f,.78f,.11f,.28f}, /* closed metal */
+        {8,2,.53f,.32f,.62f,.77f,.18f,.30f}, /* pedal hat */
+        {11,1,.37f,.72f,.58f,.74f,.12f,.24f}, /* cymbal wash */
+        {10,3,.78f,.19f,.86f,.70f,.49f,.20f}, /* shaker tick */
+        {12,0,.33f,.09f,.22f,.85f,.25f,.025f}, /* low wood */
+        {15,1,.62f,.55f,.63f,.78f,.38f,.05f}, /* resonant bell */
+        {14,2,.29f,.36f,.31f,.85f,.65f,.05f}, /* low tom */
+        {13,3,.86f,.12f,.72f,.81f,.72f,.28f}  /* digital tick */
     };
     /* Each additional bank is an alternate set of complementary roles.
        The first bank stays consistent for live playing across kits. */
@@ -2539,10 +2548,10 @@ static void factory_kit_apply(aftertime_state_t *s,unsigned index){
         index<64?named_family[(index-28)/3]:extended_family[(index-64)/4];
     unsigned kit_variant=index<16?index%2:index<28?index%4:index<64?(index-28)%3:(index-64)%4;
     const float *profile=profiles[family];
-    s->drum_air=profile[0];s->drum_noise=profile[1]*.55f;s->drum_decay=profile[2];
+    s->drum_air=profile[0];s->drum_noise=.08f+profile[1]*.24f;s->drum_decay=profile[2];
     s->drum_snap=profile[3];s->drum_body=1-profile[0]*.55f;
-    s->drum_fx[2]=clamp01(profile[4]+kit_variant*.035f);
-    s->drum_fx[3]=clamp01(.22f+family*.065f+kit_variant*.025f);
+    s->drum_fx[2]=clamp01(.035f+profile[4]*.30f+kit_variant*.018f);
+    s->drum_fx[3]=clamp01(.12f+family*.028f+kit_variant*.018f);
     unsigned seed=0x61732u+index*7919u;
     /* Factory kits now share one track architecture: each pad chooses its
        own machine, while kit identity lives in those machines, their voice
@@ -2551,12 +2560,8 @@ static void factory_kit_apply(aftertime_state_t *s,unsigned index){
     s->engine_mode=kit_engines[family];
     s->drum_engine_choice=s->engine_mode-1;s->key_layout=4;
     for(int pad=0;pad<DRUM_PADS;pad++){
-        int row=pad%4,col=(pad/4)%4,bank=pad/16;
-        int cell=row*4+col;
-        static const unsigned char alternate[16]={16,18,2,3,20,23,22,21,24,25,26,27,28,29,30,31};
-        static const unsigned short role_masks[8]={0x0000,0x09f3,0xe70c,0x4113,0x88fc,0xf330,0xa9ca,0x5569};
-        int role=bank?bank_roles[bank-1][cell]:
-            ((role_masks[family]&(1u<<cell))?alternate[cell]:cell);
+        int bank=pad/16,cell=pad%16,col=cell%4;
+        int role=bank?bank_roles[bank-1][cell]:cell;
         const float *q=roles[role];
         const float *anchor=factory_kits[index].voices[(int)q[0]/4];
         float variation=kit_variation(&seed)-.5f;
@@ -2570,11 +2575,11 @@ static void factory_kit_apply(aftertime_state_t *s,unsigned index){
         s->drum_ext.variant[pad]=(unsigned char)((s->drum_ext.variant[pad]+index%2)%4);
         s->pad_extra[pad][0]=q[5];
         s->pad_extra[pad][1]=clamp01(q[6]+variation*.16f);
-        static const float noise_levels[32]={.06f,.09f,.08f,.12f,.32f,.48f,.05f,.27f,
-            .20f,.24f,.10f,.38f,.03f,.04f,.05f,.18f,
-            .025f,.02f,.06f,.035f,.19f,.28f,.07f,.30f,
-            .08f,.10f,.07f,.18f,.02f,.035f,.035f,.10f};
-        s->pad_extra[pad][2]=clamp01(noise_levels[role]+variation*.035f);
+        static const float noise_levels[32]={.025f,.035f,.035f,.05f,.28f,.34f,.38f,.14f,
+            .30f,.36f,.24f,.24f,.035f,.055f,.08f,.36f,
+            .02f,.02f,.03f,.035f,.20f,.30f,.13f,.28f,
+            .28f,.30f,.24f,.20f,.025f,.05f,.05f,.28f};
+        s->pad_extra[pad][2]=clamp01(noise_levels[role]+variation*.018f);
         s->pad_extra[pad][3]=clamp01(.5f+((float)col-1.5f)*.12f+variation*.08f);
         memset(s->drum_waves[pad],255,3);
         /* Selected roles use a scanned pair of factory tables. All roles
@@ -3152,20 +3157,23 @@ static void rack_set(void *instance,const char *key,const char *value){
         bind_sample(r,st,sp,(int)strtol(value,NULL,10));r->track[st]->rev++;
         if(r->project_active){r->project_dirty=1;r->project_wait=0;}return;
     }
-    if(!strcmp(key,"vary_kicks")){
-        /* Revoice synthesized kicks only. Preserve samples, other pads and sequences. */
-        static const float pitch[8]={.35f,.58f,.43f,.64f,.38f,.50f,.67f,.27f};
-        static const float tail[8]={.70f,.18f,.43f,.33f,.25f,.92f,.12f,.76f};
-        static const float color[8]={.24f,.65f,.86f,.78f,.72f,.18f,.91f,.52f};
-        aftertime_state_t *dst=r->track[r->focus];
-        for(int pad=0;pad<DRUM_PADS;pad++){
-            if(dst->drum_model[pad]/4!=0||dst->sample_data[pad])continue;
-            int k=(pad/4)%8, circuit=k;
-            dst->drum_model[pad]=circuit%4;dst->drum_ext.variant[pad]=(unsigned char)(circuit/4);
-            dst->drum_pitch[pad]=pitch[k];dst->drum_tail[pad]=tail[k];dst->drum_color[pad]=color[k];
-            dst->pad_extra[pad][1]=.2f+.8f*(float)((k*3)%8)/7.0f;
-        }
-        dst->rev++;return;
+    if(!strcmp(key,"vary_kicks")||!strcmp(key,"vary_kit")){
+        /* Backward-compatible command name, now varies the complete rack. */
+        aftertime_state_t *dst=r->track[r->focus];unsigned seed=r->project_seed+dst->rev+0x51u;
+        capture_browse_undo(r);
+        for(int pad=0;pad<DRUM_PADS;pad++)vary_drum_voice(dst,pad,&seed);
+        r->kit_preset[r->focus]=-1;dst->rev++;
+        if(r->project_active){r->project_dirty=1;r->project_wait=0;}return;
+    }
+    if(!strcmp(key,"vary_sound")){
+        aftertime_state_t *dst=r->track[r->focus];unsigned seed=r->project_seed+dst->rev+0x91u;
+        int pad=dst->drum_focus;unsigned supplied=0;
+        if(dst->engine_mode){int got=sscanf(value,"%d,%u",&pad,&supplied);if(got==2)seed=supplied;else if(got==1)seed^=(unsigned)pad*7919u;}
+        else {unsigned parsed=parse_uint(value,0);if(parsed)seed=parsed;}
+        capture_browse_undo(r);
+        if(dst->engine_mode)vary_drum_voice(dst,pad,&seed);
+        else {vary_synth_patch(dst,&seed);r->synth_preset[r->focus]=-1;}
+        dst->rev++;if(r->project_active){r->project_dirty=1;r->project_wait=0;}return;
     }
     if(!strcmp(key,"preview_key")){
         int kind,index,note;float velocity;

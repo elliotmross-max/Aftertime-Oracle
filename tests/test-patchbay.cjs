@@ -1,10 +1,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 class Node{
-  constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attributes={};this.className='';this.textContent='';this.value='';}
+  constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attributes={};this.className='';this.textContent='';this.value='';this.style={};
+    this.classList={add:name=>{if(!this.className.split(/\s+/).includes(name))this.className=(this.className+' '+name).trim();},remove:name=>{this.className=this.className.split(/\s+/).filter(x=>x!==name).join(' ');},toggle:(name,on)=>{const enabled=on===undefined?!this.className.split(/\s+/).includes(name):Boolean(on);if(enabled)this.classList.add(name);else this.classList.remove(name);return enabled;}};}
   append(...nodes){for(const node of nodes)if(node){node.parentNode=this;this.children.push(node);}}
   replaceChildren(...nodes){this.children=[];this.append(...nodes);}
   setAttribute(key,value){this.attributes[key]=String(value);}
   remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(child=>child!==this);}
+  getBoundingClientRect(){return{left:10,top:10,width:240,height:120};}
   querySelector(selector){const match=n=>selector[0]==='.'?n.className.split(/\s+/).includes(selector.slice(1)):selector[0]==='['?Object.hasOwn(n.dataset,selector.slice(1,-1).replace(/^data-/,'').replace(/-([a-z])/g,(_,c)=>c.toUpperCase())):false;for(const child of this.children){if(match(child))return child;const found=child.querySelector(selector);if(found)return found;}return null;}
   scrollIntoView(){}
 }
@@ -24,15 +26,17 @@ assert(nodes.some(n=>n.textContent==='LFO 1'));assert(nodes.some(n=>n.textConten
 assert(nodes.some(n=>n.textContent==='Video LFO 1'));assert.equal(root.querySelector('[data-patch-status]').textContent,'7 LIVE CABLES');
 assert(nodes.some(n=>n.textContent==='TRACK 3')&&nodes.some(n=>n.textContent==='RETURN B'));
 assert(nodes.some(n=>n.textContent.includes('INSERTS FX2 DELAY')&&n.textContent.includes('SEND A 20%')));
-const buttons=nodes.filter(n=>n.tagName==='button');
 const audioBuilder=nodes.find(n=>n.className==='patch-builder'&&n.dataset.kind==='audio');
-const audioSelects=collect(audioBuilder).filter(n=>n.tagName==='select');audioSelects[0].value='0';audioSelects[1].value='16';
-buttons.find(n=>n.textContent==='CONNECT CABLE'&&n.parentNode.parentNode.dataset.kind==='audio').onclick();
-assert.deepEqual(audioCalls[0],[0,16,.5,.04]);
+const audioOutput=collect(audioBuilder).find(n=>n.dataset.patchSource==='0'),audioInput=collect(audioBuilder).find(n=>n.dataset.patchInput==='16');
+const audioDepth=collect(audioBuilder).find(n=>n.tagName==='input');audioDepth.value='.25';audioDepth.oninput();
+audioOutput.onpointerdown({clientX:20,clientY:20});audioBuilder.children[1].onpointermove({clientX:180,clientY:70});
+const liveWire=collect(audioBuilder).find(n=>n.className==='patch-wire-preview');assert.equal(liveWire.style.display,'block');
+audioBuilder.children[1].onpointerup({target:audioInput,clientX:180,clientY:70});
+assert.deepEqual(audioCalls[0],[0,16,.25,.04]);
 const videoBuilder=nodes.find(n=>n.className==='patch-builder'&&n.dataset.kind==='visual');
-const videoSelects=collect(videoBuilder).filter(n=>n.tagName==='select');videoSelects[0].value='0';videoSelects[1].value='0';
-buttons.find(n=>n.textContent==='CONNECT CABLE'&&n.parentNode.parentNode.dataset.kind==='visual').onclick();
+const videoOutput=collect(videoBuilder).find(n=>n.dataset.patchSource==='0'),videoInput=collect(videoBuilder).find(n=>n.dataset.patchInput==='0');
+videoOutput.onclick();assert(videoOutput.className.includes('is-armed'));videoInput.onclick();
 assert.deepEqual(videoCalls[0],[0,'hue',.5,.05]);
 masterRows[0]=[-1,0,0,0];window.aftertimePatchbay.refresh();nodes=collect(root);
 assert.equal(nodes.filter(n=>n.className==='patch-cable').length,6);
-console.log('Patch Bay maps track signal flow, insert FX, sends and creates modulation cables');
+console.log('Patch Bay maps signal flow and creates click-to-patch and drag-to-patch audio/Stargate cables');

@@ -12,13 +12,20 @@ This audit groups the requests from the project’s conversation into reviewable
 
 ## Current release facts
 
-- Current local source and freshly built ARM packages are **0.20.26**. The single installed Overtake folder was updated from 0.20.23, its manifest was verified, and Move was rebooted. Physical controls, audio quality and active Overtake behavior still need a live performance check.
-- The 0.20.25 archives are the previous local build; 0.20.26 archives and checksums are staged in `docs/oracle-site`. The manual HTML/PDF and landing/install pages are local artifacts. GitHub Pages publication is not confirmed.
+- Local source and the new ARM package are **0.20.27**. The archive replaced the single installed Overtake folder, Move rebooted, and the installed manifest was verified. The prior 0.20.26 folder is saved outside the module scan path for rollback.
+- The device’s raw Remote UI asset URL returned HTTP 401 without the browser session. The installed files and manifest are verified, but a visual check in the user's authenticated browser and an audio listening check remain outstanding.
 - Source changes in this audit are still local/uncommitted. The earlier `b9909ea` state was not confirmed on GitHub; do not assume this package is available from the public page yet.
-- `npm test` and `npm run build` pass on 0.20.26. DSP tests check finite output and selected sound differences; they do not judge instrument sound by ear or measure CPU load on Move. Tests do not prove Move legend LEDs, volume behavior, a live MP4, or device audio quality.
+- The full `npm test` suite and `npm run build` passed on 0.20.27. DSP tests check finite output and selected sound differences; they do not judge instrument sound by ear or measure CPU load on Move. Tests do not prove Move legend LEDs, volume behavior, a live MP4, or device audio quality.
 
 ### 0.20.25 work in the previous iteration
 ### 0.20.26 work in this iteration
+
+### 0.20.27 work in this iteration
+
+- **Source + regression test** — The Patch Bay supports click-output/click-input routing and drag-to-connect with a visible live cable. Its Stargate input bank exposes visual modulation targets for touch, field, palette, global effects and layer controls; these browser-side routes stay distinct from the Move DSP matrix.
+- **Source + regression test** — Replaced the misleading kick-only variation control with **Vary Patch**, **Vary Selected Pad**, and **Vary All Kit Voices**. These vary timbre while preserving the sequence; pad and kit variation keep sampled audio data intact.
+- **Source + regression test** — Factory kit first-bank regression checks validate distinct model IDs and four role rows. Default kit recipes reduce noise and wet-send levels, but listening on the physical Move is still needed to assess their sound.
+- **Source + regression test** — Updated the canonical manual, browser manual/PDF, IO/install page and release links for 0.20.27. Installed the package on Move and verified the single manifest after reboot. GitHub Pages publication remains unconfirmed.
 
 - **Source + regression test** — Split Module Desk selectors into foldable Synth Instruments and Audio Effects groups; renamed the ambiguous DS800 “ROOT” section to “MAIN / PERFORMANCE.”
 - **Source + regression test** — Added foldable Remote Studio audio sections and Stargate sections with per-section pop-outs, plus a fixed mixer shortcut and Shift + Step 4 to open the Move mixer.

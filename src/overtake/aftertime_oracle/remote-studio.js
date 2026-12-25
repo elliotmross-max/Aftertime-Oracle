@@ -840,7 +840,8 @@
 
     const kitLabel=document.createElement('label');kitLabel.textContent='DRUM KIT / 88 PADS ';const kitSelect=document.createElement('select');kitLabel.append(kitSelect);kitRow.append(kitLabel);
     const kitStatus=document.createElement('span');kitStatus.textContent='Choose a kit to replace the rack. Edit individual voices in Sound Browser.';
-    function button(label,action){const b=document.createElement('button');b.className='button secondary';b.textContent=label;b.addEventListener('click',action);kitRow.append(b);}
+    function buttonIn(parent,label,action){const b=document.createElement('button');b.className='button secondary';b.textContent=label;b.addEventListener('click',action);parent.append(b);return b;}
+    function button(label,action){return buttonIn(kitRow,label,action);}
     function options(el,items){
       el.replaceChildren();const first=document.createElement('option');first.value='';first.textContent='SELECT PRESET';el.append(first);
       const groups=new Map();items.forEach((item,i)=>{
@@ -979,12 +980,16 @@
     }
     voiceSelect.onchange=()=>{if(voiceSelect.value!==''){rackSend('browse_begin',1);applyVoice();}};
     kitSelect.onchange=()=>{if(kitSelect.value!==''){rackSend('browse_begin',1);applyKit(kits[Number(kitSelect.value)]);}};
+    buttonIn(voiceRow,'VARY PATCH',()=>{
+      rackSend('vary_sound',String(Math.floor(Math.random()*4294967295)));
+      voiceStatus.textContent='Patch varied · notes and sequence kept';
+    });
     addUndo(voiceRow);addUndo(kitRow);
     document.getElementById('save-synth-preset').addEventListener('click',()=>{const name=window.prompt('Voice preset name');if(!name)return;const data={};for(const key of p.voiceKeys)data[key]=key==='waveform'?values.waveform_id:values[key];if(spectralEditor)data.spectral_data=spectralEditor.snapshot();data.insert_preset=currentInsertPreset();try{p.save('aftertime-user-voices',[name,data]);refresh();voiceStatus.textContent='SAVED '+name;}catch(_){voiceStatus.textContent='STORAGE UNAVAILABLE';}});
 
     button('RANDOMIZE KIT',()=>applyKit(p.randomKit()));
-    button('VARY KICK SOUNDS',()=>{rackSend('vary_kicks',1);kitStatus.textContent='Synthesized kicks revoiced';});
-    button('MUTATE OTHER PADS',()=>api?.setParam(paramKey('padgenerate'),String(1+Math.floor(Math.random()*65535))));
+    button('VARY ALL KIT VOICES',()=>{rackSend('vary_kit',1);kitStatus.textContent='All drum voices varied · patterns kept';renderDrumControls();});
+    button('VARY SELECTED PAD',()=>{rackSend('vary_sound',`${selectedDrum},${Math.floor(Math.random()*4294967295)}`);kitStatus.textContent='Pad '+(selectedDrum+1)+' varied · pattern kept';renderDrumControls();});
     button('SAVE USER KIT',()=>{const name=window.prompt('Kit name');if(!name)return;try{p.save('aftertime-user-kits',[name,p.kitKeys.map(k=>values[k]),voiceSettings.slice(0,4).map(row=>row.slice(0,4)),padBank,values.pad_variants,Number(values.drum_engine),Array.from({length:5},(_,i)=>Number(values['drum_fx_'+i])),values.fold_bank,currentInsertPreset()]);refresh();kitStatus.textContent='SAVED '+name;}catch(_){kitStatus.textContent='STORAGE UNAVAILABLE';}});
     kitRow.append(kitStatus);refresh();renderRack();
   }

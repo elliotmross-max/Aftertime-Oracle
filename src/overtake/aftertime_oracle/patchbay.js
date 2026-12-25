@@ -73,29 +73,72 @@
   function routeBuilder(title,sources,targets,connect,kind){
     const box=el('section');box.className='patch-builder';box.dataset.kind=kind;
     box.append(el('h4',title));
-    const form=el('div');form.className='patch-builder-controls';
-    const source=el('select');source.setAttribute('aria-label',title+' source');
-    sources.forEach((name,index)=>{const option=el('option',name);option.value=String(index);source.append(option);});
-    const destination=el('select');destination.setAttribute('aria-label',title+' destination');
-    targets.forEach(([key,name],index)=>{const option=el('option',name);option.value=String(index);destination.append(option);});
+    const form=el('div');form.className='patch-builder-controls patch-jack-board';
+    const sourceBank=el('div');sourceBank.className='patch-jack-bank patch-output-bank';
+    sourceBank.append(el('strong','OUTPUTS'));
+    const targetBank=el('div');targetBank.className='patch-jack-bank patch-input-bank';
+    targetBank.append(el('strong','INPUTS'));
     const depth=el('input');depth.type='range';depth.min='-1';depth.max='1';depth.step='.01';depth.value='.5';depth.setAttribute('aria-label',title+' depth');
     const amount=el('output','50%');amount.className='patch-builder-depth';depth.oninput=()=>amount.textContent=`${Math.round(Number(depth.value)*100)}%`;
-    const sourceField=el('label','SOURCE ');sourceField.append(source);
-    const targetField=el('label','TARGET ');targetField.append(destination);
-    const depthField=el('label','DEPTH ');depthField.append(depth);
-    const button=el('button','CONNECT CABLE');button.type='button';
-    button.onclick=()=>{
-      const ok=connect(Number(source.value),targets[Number(destination.value)]?.[0],Number(depth.value));
+    const depthField=el('label','CABLE DEPTH ');depthField.append(depth,amount);
+    const status=el('output','CLICK AN OUTPUT, THEN AN INPUT');status.className='patch-jack-status';
+    const outputs=[],inputs=[];
+    const wirePreview=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    wirePreview.classList.add('patch-wire-preview');wirePreview.setAttribute('aria-hidden','true');wirePreview.style.display='none';
+    const wirePath=document.createElementNS(wirePreview.namespaceURI,'path');wirePath.setAttribute('class','patch-wire-live');wirePreview.append(wirePath);
+    let armedSource=-1,dragSource=-1;
+    const setArmed=()=>{
+      outputs.forEach(n=>n.classList.toggle('is-armed',Number(n.dataset.patchSource)===armedSource));
+      status.textContent=armedSource<0?'CLICK AN OUTPUT, THEN AN INPUT':`PATCH ${sources[armedSource]} → CHOOSE INPUT`;
+    };
+    const hideWire=()=>{wirePreview.style.display='none';};
+    const drawWire=e=>{
+      if(dragSource<0||!e||typeof form.getBoundingClientRect!=='function'||typeof outputs[dragSource]?.getBoundingClientRect!=='function')return;
+      const r=form.getBoundingClientRect(),sourceRect=outputs[dragSource].getBoundingClientRect();
+      const width=Math.max(1,r.width),height=Math.max(1,r.height),x0=sourceRect.left-r.left+sourceRect.width/2,y0=sourceRect.top-r.top+sourceRect.height/2;
+      const x1=Math.max(0,Math.min(width,e.clientX-r.left)),y1=Math.max(0,Math.min(height,e.clientY-r.top));
+      wirePreview.setAttribute('viewBox',`0 0 ${width} ${height}`);wirePreview.setAttribute('width',String(width));wirePreview.setAttribute('height',String(height));
+      wirePath.setAttribute('d',`M ${x0} ${y0} C ${x0+(x1-x0)*.35} ${y0}, ${x0+(x1-x0)*.65} ${y1}, ${x1} ${y1}`);wirePreview.style.display='block';
+    };
+    const finish=(sourceIndex,targetIndex)=>{
+      const ok=connect(Number(sourceIndex),targets[Number(targetIndex)]?.[0],Number(depth.value));
       const status=root?.querySelector('[data-patch-status]');
       if(status)status.textContent=ok?'CABLE CONNECTED':'ROUTE BANK FULL';
-      refresh();
+      armedSource=-1;setArmed();hideWire();refresh();return ok;
     };
-    form.append(sourceField,targetField,depthField,amount,button);box.append(form);return box;
+    sources.forEach((name,index)=>{
+      const jack=el('button',name);jack.type='button';jack.className='patch-jack patch-output';
+      jack.dataset.patchSource=String(index);jack.setAttribute('aria-label',`Output ${name}; click or drag to an input`);jack.draggable=true;
+      jack.onclick=()=>{armedSource=index;setArmed();};
+      jack.onpointerdown=e=>{dragSource=index;armedSource=index;setArmed();box.classList.add('is-cabling');drawWire(e);};
+      jack.ondragstart=e=>{e.dataTransfer?.setData('text/aftertime-source',String(index));armedSource=index;setArmed();};
+      sourceBank.append(jack);outputs.push(jack);
+    });
+    targets.forEach(([key,name],index)=>{
+      const jack=el('button',name);jack.type='button';jack.className='patch-jack patch-input';
+      jack.dataset.patchInput=String(index);jack.setAttribute('aria-label',`Input ${name}`);
+      jack.onclick=()=>{if(armedSource>=0)finish(armedSource,index);};
+      jack.ondragover=e=>e.preventDefault();
+      jack.ondrop=e=>{e.preventDefault();const sourceIndex=Number(e.dataTransfer?.getData('text/aftertime-source'));if(Number.isInteger(sourceIndex)&&sourceIndex>=0&&sourceIndex<sources.length)finish(sourceIndex,index);};
+      targetBank.append(jack);inputs.push(jack);
+    });
+    form.append(wirePreview);
+    form.onpointermove=drawWire;
+    form.onpointerup=e=>{
+      if(dragSource<0)return;
+      let node=e.target,targetIndex=-1;
+      while(node&&node!==box){if(node.dataset&&node.dataset.patchInput!==undefined){targetIndex=Number(node.dataset.patchInput);break;}node=node.parentNode;}
+      if(targetIndex>=0)finish(dragSource,targetIndex);
+      else{armedSource=dragSource;setArmed();}
+      dragSource=-1;hideWire();box.classList.remove('is-cabling');
+    };
+    form.onpointercancel=()=>{dragSource=-1;hideWire();box.classList.remove('is-cabling');};
+    form.append(sourceBank,targetBank,depthField,status);box.append(form);return box;
   }
   function mount(node){
     if(!node)return;root=node;root.replaceChildren();root.className='patch-bay';
     const header=el('div');header.className='patch-bay-head';
-    const copy=el('div');copy.append(el('p','ROUTING / SIGNAL ARCHITECTURE'),el('h3','Patch Bay'),el('p','See the four track signal paths, their serial inserts and sends, then patch existing modulation and drum envelopes into master or Stargate destinations. Each modulation cable writes to a live route bank.'));
+    const copy=el('div');copy.append(el('p','ROUTING / SIGNAL ARCHITECTURE'),el('h3','Patch Bay'),el('p','Patch a modulation output into a destination input. Click an output and input, or drag the output jack onto an input. Set cable depth below the jacks.'));
     const status=el('strong','0 LIVE CABLES');status.dataset.patchStatus='';header.append(copy,status);root.append(header);
     const controls=el('div');controls.className='patch-bay-actions';
     [['EDIT AUDIO MOD',0],['EDIT DRUM SIDECHAIN',1],['EDIT STARGATE',2]].forEach(([label,index])=>{
@@ -113,7 +156,7 @@
       root.append(routeBuilder('PATCH STARGATE MODULATION',video.sourceNames,destinations,
         (source,target,depth)=>video.addRoute(source,target,depth,.05),'visual'));
     }
-    const note=el('p','Track routing mirrors MIXER / MASTER. Audio modulation and sidechain routes are sent to the Move DSP and saved with its project; Stargate routes stay in this browser.');note.className='patch-bay-note';root.append(note);
+    const note=el('p','Track audio routing mirrors MIXER / MASTER. Audio modulation and sidechain routes are sent to the Move DSP and saved with its project; Stargate routes stay in this browser.');note.className='patch-bay-note';root.append(note);
     refresh();
   }
   function sync(values){

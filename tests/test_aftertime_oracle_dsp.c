@@ -18,7 +18,9 @@ int main(void){
  }
  for(int i=0;i<11;i++)for(int j=0;j<i;j++)assert(fabs(hashes[i]-hashes[j])>100);
  aftertime_state_t *s=r->track[2];factory_kit_apply(s,3);
- assert(s->drum_model[0]/4==0&&s->drum_model[1]/4==1&&s->drum_model[2]/4==2&&s->drum_model[3]/4==3);
+ const int first_bank_models[16]={0,1,2,3,4,5,6,7,8,9,10,11,13,14,12,15};
+ for(int pad=0;pad<16;pad++)assert(s->drum_model[pad]==first_bank_models[pad]);
+ for(int row=0;row<4;row++)for(int pad=row*4;pad<row*4+4;pad++)assert(s->drum_model[pad]/4==row);
  int kit_modes=0;
  for(int i=0;i<16;i++){factory_kit_apply(s,i*4);assert(s->engine_mode==11);kit_modes|=1<<s->engine_mode;}
  assert(kit_modes==(1<<11));
