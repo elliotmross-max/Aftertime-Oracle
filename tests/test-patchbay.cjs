@@ -18,7 +18,7 @@ const window={aftertimeMasterMod:{snapshot:()=>masterRows,sourceNames:['LFO 1','
 const document={createElement:tag=>new Node(tag),createElementNS:(ns,tag)=>new Node(tag)};
 vm.runInNewContext(fs.readFileSync('src/overtake/aftertime_oracle/patchbay.js','utf8'),{window,document,String,Number,Math,Array});
 window.aftertimePatchbay.mount(root);
-const insertRows=Array.from({length:16},()=>[0,.5,.5,.5,.35,.4]);insertRows[1][0]=4;
+const insertRows=Array.from({length:16},()=>[0,.5,.5,.5,.35,.4]);insertRows[1][0]=4;insertRows[2][0]=20;
 window.aftertimePatchbay.sync({mixer_data:'0.5,0,0|0.5,0,1|0.5,0,2|0.5,1,0',oracle_sends:'0.2,0,0,0,0,0,0,0',insert_configs:insertRows.map(x=>x.join(',')).join('|')});
 const collect=(node,out=[])=>{out.push(node);node.children.forEach(child=>collect(child,out));return out;};
 let nodes=collect(root);assert.equal(nodes.filter(n=>n.className==='patch-cable').length,7);
@@ -26,6 +26,7 @@ assert(nodes.some(n=>n.textContent==='LFO 1'));assert(nodes.some(n=>n.textConten
 assert(nodes.some(n=>n.textContent==='Video LFO 1'));assert.equal(root.querySelector('[data-patch-status]').textContent,'7 LIVE CABLES');
 assert(nodes.some(n=>n.textContent==='TRACK 3')&&nodes.some(n=>n.textContent==='RETURN B'));
 assert(nodes.some(n=>n.textContent.includes('INSERTS FX2 DELAY')&&n.textContent.includes('SEND A 20%')));
+assert(nodes.some(n=>n.textContent.includes('CHANNEL STRIP / CLEAN')));
 const audioBuilder=nodes.find(n=>n.className==='patch-builder'&&n.dataset.kind==='audio');
 const audioOutput=collect(audioBuilder).find(n=>n.dataset.patchSource==='0'),audioInput=collect(audioBuilder).find(n=>n.dataset.patchInput==='16');
 const audioDepth=collect(audioBuilder).find(n=>n.tagName==='input');audioDepth.value='.25';audioDepth.oninput();

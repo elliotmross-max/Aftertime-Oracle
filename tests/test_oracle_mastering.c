@@ -20,6 +20,13 @@ int main(void){
   rack_set(r,"mixer_pan_0",".25");rack_set(r,"mixer_solo_0","1");
   rack_set(r,"mixer_output_0","2");rack_set(r,"mastering_param_44",".9");
   rack_set(r,"insert_0_0","8,1,.4,.5,0,0");
+  rack_set(r,"insert_0_1","22,1,.6,.45,.7,.5");
+  assert(r->inserts[0][1].type==22);
+  int16_t strip_block[256];insert_state_t strip_state={0};
+  for(int i=0;i<128;i++){strip_block[2*i]=(int16_t)(18000*sinf(i*.13f));strip_block[2*i+1]=(int16_t)(16000*sinf(i*.13f+.2f));}
+  render_insert(&r->inserts[0][1],&strip_state,strip_block,128);
+  for(int i=0;i<256;i++)assert(strip_block[i]>=-32768&&strip_block[i]<=32767);
+  assert(strip_state.env>0.0f);
   assert(r->mixer_pan[0]==.25f&&r->mixer_solo[0]&&r->mixer_output[0]==2);
   int16_t input[256],out[256];for(int i=0;i<256;i++)input[i]=(int16_t)(10000*sin(i*.1));
   rack_set(r,"loop_mode_0","1");rack_render_input(r,out,128,input,0);

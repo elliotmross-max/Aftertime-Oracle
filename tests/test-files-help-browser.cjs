@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
  assert.equal(await evalJS("document.querySelector('.studio-section-tabs [data-section=sound]').getAttribute('aria-selected')"),'true','Sound is the initial work area');
  assert.equal(await evalJS("document.querySelector('.studio-page-tabs [data-page=synth]').getAttribute('aria-selected')"),'true','Synth is the initial sound page');
  assert.equal(await evalJS("[...document.querySelectorAll('.studio-section-tabs [data-section]')].map(b=>b.textContent).join(',')"),'PLAY,SOUND,STARGATE,MIX,PROJECT','Primary work areas stay concise and stable');
- assert.equal(await evalJS("document.querySelector('.studio-visual-pane h2').textContent"),'Preview','Preview does not claim Stargate is selected');
+ assert.equal(await evalJS("document.querySelector('.studio-visual-pane h2').textContent"),'Aftertime Oracle','Sound pages keep the product name in the visual header');
  assert.equal(await evalJS("(()=>{let r=document.querySelector('#field').getBoundingClientRect();return r.width>100&&r.height>60})()"),true);
  assert.equal(await evalJS("(()=>{let p=document.querySelector('.studio-audio-pane'),n=p.querySelector('.studio-pages');return n.scrollWidth<=n.clientWidth+2})()"),true,'Audio navigation overflow');
  if(await evalJS("matchMedia('(max-width:620px)').matches"))await click('.studio-mobile-nav button:nth-child(2)');
@@ -47,10 +47,10 @@ const server=http.createServer((req,res)=>{
  assert.equal(await evalJS("!!document.querySelector('.gate-section-tabs button:nth-child(4).active')"),true);
  if(await evalJS("matchMedia('(max-width:620px)').matches"))await click('.studio-mobile-nav button:first-child');
  await click('.studio-section-tabs [data-section="stargate"]');
- assert.equal(await evalJS("document.body.dataset.studioPage==='video' && document.querySelector('.studio-visual-pane h2').textContent==='Stargate'"),true,'Stargate is named only when its work area is selected');
+ assert.equal(await evalJS("document.body.dataset.studioPage==='video' && document.querySelector('.studio-visual-pane h2').textContent==='Stargate Field'"),true,'Stargate Field is named when its work area is selected');
  if(await evalJS("matchMedia('(max-width:620px)').matches"))await click('.studio-mobile-nav button:first-child');
  await click('.studio-section-tabs [data-section="sound"]');
- assert.equal(await evalJS("document.body.dataset.studioPage==='synth' && document.querySelector('.studio-visual-pane h2').textContent==='Preview'"),true,'Leaving Stargate returns the preview label');
+ assert.equal(await evalJS("document.body.dataset.studioPage==='synth' && document.querySelector('.studio-visual-pane h2').textContent==='Aftertime Oracle'"),true,'Leaving Stargate returns the product label');
  await click('.studio-links summary');
  assert.equal(await evalJS("document.querySelector('.studio-links').open"),true);
  await click('.files-help-items button');

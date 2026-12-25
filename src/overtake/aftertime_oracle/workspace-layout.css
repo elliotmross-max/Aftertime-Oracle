@@ -250,6 +250,17 @@ body.layout-studio #controls .synth-control{padding:10px;min-width:0}
 .touch-quick label,#track-inserts label{display:inline-flex;align-items:center;gap:5px;font:10px var(--mono);color:var(--muted)}
 .touch-quick input{width:65px;min-width:0}.touch-quick button,.gate-page-nav input{background:#17211f;color:var(--cyan);border:1px solid var(--line);padding:4px;font:10px var(--mono)}
 .gate-page-nav input{width:48px}#track-inserts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}#track-inserts h3,#track-inserts p{flex-basis:100%}
+.channel-strip-console{flex-basis:100%;display:grid;grid-template-columns:repeat(5,minmax(110px,1fr));gap:10px;padding:14px;border:1px solid #53686b;border-radius:12px;background:linear-gradient(155deg,#172124,#0a1113 70%);box-shadow:inset 0 1px rgba(255,255,255,.06),0 8px 24px rgba(0,0,0,.2)}
+.channel-strip-console .channel-strip-flow,.channel-strip-console .channel-strip-stages{grid-column:1/-1}
+.channel-strip-flow{font:600 12px var(--mono);letter-spacing:.13em;color:#d8c894}
+.channel-strip-stages{display:flex;gap:6px;align-items:center;color:#8ea4a3;font:9px var(--mono);letter-spacing:.1em}
+.channel-strip-stages span{padding:5px 8px;border:1px solid #34484b;border-radius:3px;background:#10191b}
+.channel-strip-active .channel-strip-stages span{border-color:#7b7751;color:#e0d7ad}
+.channel-strip-console label{display:grid!important;grid-template-rows:auto auto auto;gap:6px!important;min-width:0;padding:8px 9px;border:1px solid #28383a;border-radius:8px;background:#0b1214}
+.channel-strip-console label strong{font:10px var(--mono);letter-spacing:.08em;color:#acbdbc}
+.channel-strip-console label output{font:11px var(--mono);color:#f0df9b}
+.channel-strip-console input[type=range]{width:100%;margin:2px 0}
+@media(max-width:760px){.channel-strip-console{grid-template-columns:repeat(2,minmax(125px,1fr))}.channel-strip-console .channel-strip-flow,.channel-strip-console .channel-strip-stages{grid-column:1/-1}}
 
 .gate-page-nav{display:block;position:sticky;top:0}
 .gate-section-tabs,.gate-bank-tabs{display:flex;flex-wrap:wrap;gap:4px}

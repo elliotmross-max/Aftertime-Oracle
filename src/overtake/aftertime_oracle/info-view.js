@@ -3,11 +3,11 @@
   'use strict';
   const button=document.getElementById('info-toggle');if(!button)return;
   const help={
-    'SOUND CONTROLS':'Show the sound workspace on a narrow screen. The Stargate preview stays visible.',
+    'SOUND CONTROLS':'Show the sound workspace on a narrow screen. The Stargate Field stays visible.',
     'STARGATE CONTROLS':'Show visual controls on a narrow screen while keeping the preview visible.',
     'TRACK SETTINGS':'Open the selected track instrument type, level and mute controls.',
     'TOUCH PERFORMANCE':'Choose a touch effect and adjust its size, strength and duration beside the live preview.',
-    'STARGATE PREVIEW':'The live visual output. Drag or touch the field to perform the selected touch effect and mapped XY controls. Choose a mapping in Gesture Routing. The canvas is included in recordings, while the pointer and browser controls are excluded.',
+    'STARGATE FIELD':'The live visual output. Drag or touch the field to perform the selected touch effect and mapped XY controls. Choose a mapping in Gesture Routing. The canvas is included in recordings, while the pointer and browser controls are excluded.',
     'MIX / ROUTING':'Control each track’s level, pan, mute, solo, output destination and post-fader return sends.',
     'GLUE COMP':'Set stereo-linked compression. Threshold, ratio, attack and release shape the gain reduction.',
     'LIMITER':'Set the sample-peak ceiling and release. Watch gain reduction and lower the mix if limiting stays high.',
@@ -95,8 +95,8 @@
     'FADE SETTINGS':'Open color fade rate, intensity and dissolve controls.',
     'VIEW':'Open Studio layout settings.',
     'AUDIO OUTPUT':'Choose where to monitor the Schwung audio mix.',
-    'FULL SCREEN':'Expand the Stargate preview to the screen.',
-    'POP OUT':'Open a separate Stargate preview window.',
+    'FULL SCREEN':'Expand the Stargate Field to the screen.',
+    'POP OUT':'Open the Stargate Field in a separate window.',
     'RECORD MP4':'Start recording the Stargate canvas with the selected audio input, when supported by the browser.',
     'SAVE STILL':'Download a PNG of the current Stargate frame.',
     'PLAY ALL':'Start all four instrument sequencers.',
@@ -135,7 +135,7 @@
     const el=isField?field.querySelector('#field'):target.closest('input,select,textarea,button,label,summary,[data-param],[data-info]');
     if(!el)return;
     if(isField||el.id==='field'){
-      title.textContent='STARGATE PREVIEW';body.textContent=help['STARGATE PREVIEW'];
+      title.textContent='STARGATE FIELD';body.textContent=help['STARGATE FIELD'];
       panel.hidden=false;active=el;clearTimeout(timer);return;
     }
     const card=el.closest('[data-param]'),label=el.closest('label');

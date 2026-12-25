@@ -3097,8 +3097,11 @@ static void rack_set(void *instance,const char *key,const char *value){
     if(!strcmp(key,"resample_start")){
         int track,pad,source=0;
         int fields=sscanf(value,"%d,%d,%d",&track,&pad,&source);
-        if(fields<2||track<0||track>=RACK_TRACKS||pad<0||pad>=DRUM_PADS||source<0||source>6||
+        if(fields<2||track<0||track>=RACK_TRACKS||pad<0||pad>=DRUM_PADS||source<0||source>11||
            !r->resample_data||!r->project_thread_started||atomic_load(&r->sample_job)!=0||atomic_load(&r->resample_active))return;
+        if(source>=8&&(!r->loops[source-8].data||r->loops[source-8].frames<128||r->loops[source-8].recording)){
+            r->sample_status=-1;return;
+        }
         r->sample_track=track;r->sample_pad=pad;r->resample_source=source;r->slice_count=0;r->resample_frames=0;
         r->sample_status=3;atomic_store(&r->resample_active,1);return;
     }
@@ -3254,7 +3257,7 @@ static void rack_set(void *instance,const char *key,const char *value){
     if(sscanf(key,"insert_%d_%d",&it,&ix)==2&&it>=0&&it<RACK_TRACKS&&ix>=0&&ix<INSERT_COUNT){
         insert_config_t q=r->inserts[it][ix];int old=q.type;
         if(sscanf(value,"%d,%f,%f,%f,%f,%f",&q.type,&q.mix,&q.amount,&q.tone,&q.rate,&q.feedback)==6&&
-           q.type>=0&&q.type<=19&&isfinite(q.mix)&&isfinite(q.amount)&&isfinite(q.tone)&&isfinite(q.rate)&&isfinite(q.feedback)){
+           q.type>=0&&q.type<=22&&isfinite(q.mix)&&isfinite(q.amount)&&isfinite(q.tone)&&isfinite(q.rate)&&isfinite(q.feedback)){
             q.mix=clamp01(q.mix);q.amount=clamp01(q.amount);q.tone=clamp01(q.tone);q.rate=clamp01(q.rate);q.feedback=clamp01(q.feedback);
             r->inserts[it][ix]=q;
             if(r->record_armed&&r->running){
@@ -4122,6 +4125,33 @@ static void render_insert(const insert_config_t *q,insert_state_t *f,int16_t *bl
             wl=q->type==8?ll:q->type==9?hl:q->type==10?bl:hl+ll;
             wr=q->type==8?lr:q->type==9?hr:q->type==10?br:hr+lr;
         }
+        if(q->type>=20&&q->type<=22){
+            /* Compact channel strip: input stage, broad tilt, linked
+               compressor. The three circuit flavours share controls but
+               use different low-cost saturation curves. */
+            float drive=1.0f+q->amount*5.0f;
+            float il=l*drive,ir=r*drive;
+            if(q->type==20){
+                il=il/(1.0f+.075f*fabsf(il));ir=ir/(1.0f+.075f*fabsf(ir));
+            }else if(q->type==21){
+                il=tanhf(il*.86f)/.86f;ir=tanhf(ir*.86f)/.86f;
+            }else{
+                il=il-.12f*il*il*il;ir=ir-.12f*ir*ir*ir;
+                il=fmaxf(-1.5f,fminf(1.5f,il));ir=fmaxf(-1.5f,fminf(1.5f,ir));
+            }
+            float split=.035f;
+            f->lp_l+=split*(il-f->lp_l);f->lp_r+=split*(ir-f->lp_r);
+            float tilt=(q->tone-.5f)*.9f;
+            float tl=f->lp_l*(1.0f-tilt)+(il-f->lp_l)*(1.0f+tilt);
+            float tr=f->lp_r*(1.0f-tilt)+(ir-f->lp_r)*(1.0f+tilt);
+            float peak=fmaxf(fabsf(tl),fabsf(tr));
+            float attack=.045f,release=.0025f;
+            f->env+=(peak-f->env)*(peak>f->env?attack:release);
+            float threshold=powf(10.0f,(-36.0f+30.0f*q->rate)/20.0f);
+            float ratio=1.5f+q->feedback*8.5f;
+            float gain=f->env>threshold?powf(threshold/fmaxf(f->env,1.0e-6f),1.0f-1.0f/ratio):1.0f;
+            wl=tl*gain;wr=tr*gain;
+        }
         if(q->type==1){float a=.02f+q->tone*.95f;f->lp_l+=a*(wl-f->lp_l);f->lp_r+=a*(wr-f->lp_r);wl=f->lp_l;wr=f->lp_r;}
         float a=q->mix;
         if(q->type==2||q->type==3||q->type==4||q->type==5||q->type==6){a*=q->amount;}
@@ -4198,6 +4228,11 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
     float mix[MOVEFORGE_BLOCK_FRAMES*2]={0};
     float click_mix[MOVEFORGE_BLOCK_FRAMES*2]={0};
     float sample_tap[MOVEFORGE_BLOCK_FRAMES*2]={0};
+    /* Source 7 is the host-selected Move sampling input (Mic, Line In or
+       USB-C). Keep it pre-fader for clean sampling; track Audio In routing
+       still passes through that track's insert chain below. */
+    if(input&&r->resample_source==7&&atomic_load(&r->resample_active)==1)
+      for(int i=0;i<frames*2;i++)sample_tap[i]=(float)input[i];
     int16_t block[MOVEFORGE_BLOCK_FRAMES*2];
     float sends[2][MOVEFORGE_BLOCK_FRAMES*2]={{0}};
     for(int t=0;t<RACK_TRACKS;t++)memset(r->track[t]->side_mod,0,sizeof(r->track[t]->side_mod));
@@ -4476,10 +4511,26 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
         r->loop_master[i]=out[i];
     }
     int rec=atomic_load(&r->resample_active);
+    /* Copy a completed looper buffer directly to the sample worker. This is
+       an explicit transfer path, so it does not depend on playing the loop
+       through a track or recording another pass in real time. */
+    if(rec==1&&r->resample_source>=8&&r->resample_source<12){
+      loop_track_t *loop=&r->loops[r->resample_source-8];
+      unsigned n=loop->frames;
+      if(!loop->data||n<128){atomic_store(&r->resample_active,0);r->sample_status=-1;rec=0;}
+      else{
+        if(n>RESAMPLE_FRAMES)n=RESAMPLE_FRAMES;
+        for(unsigned i=0;i<n;i++)r->resample_data[i]=(int16_t)(((int)loop->data[2*i]+(int)loop->data[2*i+1])/2);
+        r->resample_frames=n;atomic_store(&r->resample_active,2);rec=2;
+      }
+    }
+    /* A missing host input should fail clearly instead of saving silence. */
+    if(rec==1&&r->resample_source==7&&!input){atomic_store(&r->resample_active,0);r->sample_status=-1;rec=0;}
     if(rec){
       for(int i=0;rec==1&&i<frames&&r->resample_frames<RESAMPLE_FRAMES;i++){
         int left,right;
         if(r->resample_source==0){left=out[2*i];right=out[2*i+1];}
+        else if(r->resample_source==7){left=(int)sample_tap[2*i];right=(int)sample_tap[2*i+1];}
         else {left=(int)sample_tap[2*i];right=(int)sample_tap[2*i+1];}
         r->resample_data[r->resample_frames++]=(int16_t)((left+right)/2);
       }

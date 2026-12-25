@@ -92,8 +92,8 @@
   document.body.classList.add('layout-studio');
   const menu=document.createElement('details');menu.className='layout-menu';
   const tools=document.createElement('div');tools.className='layout-tools';
-  const label=document.createElement('label');label.textContent='PREVIEW SIZE ';
-  const select=document.createElement('select');select.setAttribute('aria-label','Stargate preview size');
+  const label=document.createElement('label');label.textContent='FIELD SIZE ';
+  const select=document.createElement('select');select.setAttribute('aria-label','Stargate Field size');
   for(const [value,name] of [['mini','MINI / HEADER'],['compact','COMPACT'],['balanced','BALANCED'],['large','LARGE'],['hidden','HIDDEN']]){
     const opt=document.createElement('option');opt.value=value;opt.textContent=name;select.append(opt);
   }
@@ -135,11 +135,11 @@
   try{const saved=localStorage.getItem('aftertime-preview-size-v3');if(saved in shares)size=saved;}catch(_){}
   const field=dock.querySelector('.canvas-wrap'),topbar=studio.querySelector('.topbar');
   const miniHost=document.createElement('div');miniHost.className='mini-aperture';miniHost.hidden=true;
-  miniHost.setAttribute('aria-label','Mini Stargate preview');topbar.append(miniHost);
+  miniHost.setAttribute('aria-label','Mini Stargate Field');topbar.append(miniHost);
   const miniQuick=document.createElement('div');miniQuick.className='mini-quick';miniQuick.hidden=true;topbar.append(miniQuick);
   const quickNav=dock.querySelector('.video-quick-nav'),touchQuick=dock.querySelector('.touch-quick');
   const caption=field.querySelector('.canvas-caption');
-  const enlarge=document.createElement('button');enlarge.type='button';enlarge.textContent='LARGER PREVIEW';
+  const enlarge=document.createElement('button');enlarge.type='button';enlarge.textContent='LARGER FIELD';
   enlarge.onclick=()=>{size='balanced';apply();};
   miniQuick.append(enlarge);
   function apply(){

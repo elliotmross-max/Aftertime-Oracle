@@ -8,7 +8,7 @@
 <p>This page covers the signal path and recording controls for AFTERTIME ORACLE. The MP4 picture is Stargate’s 16:9 visual field; Move controls, browser panels and the mouse pointer are outside the recorded picture.</p>
 </section>
 <section class="cards" aria-label="Signal flow">
-<article><span>01 / SOUND</span><h2>Move audio</h2><p>Play the four instrument tracks through the module mixer. Track level, pan, mute, solo, output routing and sends feed the master chain. Use the master meter to watch peak level and clipping.</p></article>
+<article><span>01 / SOUND</span><h2>Move audio</h2><p>Play the four instrument tracks through the module mixer. Track level, pan, mute, solo, output routing and sends feed the master chain. Each track can use a Clean, Tube or FET Channel Strip insert. Use the master meter to watch peak level and clipping.</p></article>
 <article><span>02 / PICTURE</span><h2>Stargate</h2><p>The 16:9 field is captured as the video source. Resize, hide or pop out the preview for performance work; these layout controls do not change the captured canvas framing.</p></article>
 <article><span>03 / FILE</span><h2>Downloads</h2><p>Record MP4 or save a still from Remote Studio. The browser asks where to download according to its own download settings. The module does not upload the recording.</p></article>
 </section>
@@ -24,10 +24,10 @@
 <section class="start"><p class="eyebrow">SAMPLE / PATCH</p><h2>Resample a signal and route modulation</h2>
 <ol>
 <li>Open Play / Sampler / Breaks, select a destination pad and choose a source: master after FX, one track after inserts, or Return A / B after return FX.</li>
-<li>Press <strong>RESAMPLE TO PAD</strong>, perform for up to eight seconds, then press <strong>STOP AND ASSIGN</strong>. The captured mono audio becomes the selected pad’s sample.</li>
+<li>Choose the capture source and press <strong>COPY TO PAD</strong>. A live input records for up to eight seconds; completed loop buffers copy directly to the selected pad.</li>
 <li>Open Sound / Patch Bay. Use its menus to add only the output and input modules you need, then connect the jacks by clicking or dragging. Cable color follows the modulation source. Stargate destinations include touch radius, field intensity, hue, palette fade, global FX and layer parameters. The overview shows active audio and visual routes beside drum sidechains.</li>
 </ol>
-<p>The sampled pad then passes through its pad processing, track inserts, sends and the master chain. Audio route state is part of the Move project; Stargate routes are stored in the browser.</p>
+<p>For live input, choose Audio In on a track; select the microphone, line input or USB-C interface in stock Move before opening Oracle. The sampler can record that input or copy a completed track loop into a pad. The sampled pad then passes through its pad processing, track inserts, sends and the master chain. Audio route state is part of the Move project; Stargate routes are stored in the browser.</p>
 </section>
 <section class="start"><p class="eyebrow">VIDEO / CAPTURE</p><h2>Record an MP4</h2>
 <ol>
@@ -45,6 +45,6 @@
 <li>Restart or reopen the module using Schwung’s Overtake workflow. Check the version printed on the Move startup display before testing.</li>
 <li>If the module appears twice, remove the older duplicate module entry through Schwung Manager before reopening the current one.</li>
 </ol>
-<p>Do not install an archive whose version does not match the manual or package release page. The current test archive is 0.20.28.</p>
+<p>Do not install an archive whose version does not match the manual or package release page. The current test archive is 0.20.29.</p>
 <a class="cta" href="manual.html">Open the full performance manual →</a></section>
 </main><footer>AFTERTIME ORACLE / MOONGRIFFIN</footer></body></html>

@@ -137,10 +137,10 @@
     let dialog=document.querySelector('.preview-link-dialog');
     if(!dialog){
       dialog=document.createElement('dialog');dialog.className='oracle-manual-dialog preview-link-dialog';
-      const message=document.createElement('p');message.textContent='The host blocked the preview window. Open this link in another window while Studio stays open.';
-      const input=document.createElement('input');input.readOnly=true;input.setAttribute('aria-label','Preview address');
-      const link=document.createElement('a');link.textContent='Open preview in a new tab';link.target='_blank';link.rel='opener';
-      const copy=document.createElement('button');copy.textContent='COPY PREVIEW LINK';copy.onclick=()=>{
+      const message=document.createElement('p');message.textContent='The host blocked the Stargate Field window. Open this link in another window while Studio stays open.';
+      const input=document.createElement('input');input.readOnly=true;input.setAttribute('aria-label','Stargate Field address');
+      const link=document.createElement('a');link.textContent='Open Stargate Field in a new tab';link.target='_blank';link.rel='opener';
+      const copy=document.createElement('button');copy.textContent='COPY FIELD LINK';copy.onclick=()=>{
         input.select();navigator.clipboard?.writeText(input.value).catch(()=>{});
       };
       const close=document.createElement('button');close.textContent='CLOSE';close.onclick=()=>dialog.close();
@@ -169,7 +169,7 @@
     if(previewWindow)previewWindow.focus();else previewFallback(url.href);
   });
   if(captureMode){
-    document.title='AFTERTIME ORACLE — Stargate Preview';
+    document.title='AFTERTIME ORACLE — Stargate Field';
     const field=document.getElementById('field');
     const toggle=()=>{if(document.fullscreenElement){document.exitFullscreen?.();return;}const fn=field.requestFullscreen||field.webkitRequestFullscreen;if(fn)Promise.resolve(fn.call(field)).catch(()=>{});};
     field.addEventListener('dblclick',toggle);document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f')toggle();});
@@ -1559,7 +1559,7 @@
   if(document.body.classList.contains('visual-only')&&!captureMode)openStudioPage('video');
   if(captureMode){
     const notice=document.createElement('div');notice.className='preview-connection-notice';notice.hidden=true;
-    notice.textContent='Preview disconnected. Keep the original Studio window open, then reopen Pop Out.';
+    notice.textContent='Stargate Field disconnected. Keep the original Studio window open, then reopen Pop Out.';
     document.body.append(notice);
     const channelId=new URLSearchParams(window.location.search).get('previewChannel');
     let receiver=null,remoteFrame=false,lastFrame=0,requested=false;

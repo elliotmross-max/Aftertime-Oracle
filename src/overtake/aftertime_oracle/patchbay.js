@@ -5,7 +5,7 @@
   let root,lastRendered='';
   function sourceColor(source){let hash=2166136261;for(const char of String(source||'SOURCE')){hash^=char.charCodeAt(0);hash=Math.imul(hash,16777619);}return `hsl(${(hash>>>0)%360} 86% 66%)`;}
   const signalState={mixer:[],sends:[],inserts:[]};
-  const insertNames=['OFF','DRIVE','LOW PASS','BIT CRUSH','DELAY','SPACE','CHORUS','RING MOD','FILTER / LOW PASS','FILTER / HIGH PASS','FILTER / BAND PASS','FILTER / NOTCH','ORACLE / SLICE GRID','ORACLE / REVERSE TAPE','ORACLE / SPIN DOWN','ORACLE / TAPE DRIFT','ORACLE / METAL COMB','ORACLE / PULSE DUCK','ORACLE / PHASE SWEEP','ORACLE / GRAIN CLOUD'];
+  const insertNames=['OFF','DRIVE','LOW PASS','BIT CRUSH','DELAY','SPACE','CHORUS','RING MOD','FILTER / LOW PASS','FILTER / HIGH PASS','FILTER / BAND PASS','FILTER / NOTCH','ORACLE / SLICE GRID','ORACLE / REVERSE TAPE','ORACLE / SPIN DOWN','ORACLE / TAPE DRIFT','ORACLE / METAL COMB','ORACLE / PULSE DUCK','ORACLE / PHASE SWEEP','ORACLE / GRAIN CLOUD','CHANNEL STRIP / CLEAN','CHANNEL STRIP / TUBE','CHANNEL STRIP / FET'];
   const escapeText=value=>String(value??'').replace(/[<>]/g,'');
   function cable(kind,from,to,amount,detail='',sourceKey=from){
     const row=el('div');row.className='patch-cable';row.dataset.kind=kind;

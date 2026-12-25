@@ -31,7 +31,8 @@ int main(void){
   assert(r->track[2]->sample_length[0]>21000&&r->track[2]->sample_length[1]>21000);
   project_capture(r);bind_sample(r,2,1,-1);project_apply(r);
   assert(r->sample_ranges[2][1][0]>4900&&r->track[2]->sample_data[1]>r->samples[0]);
-  rack_set(r,"resample_start","2,3,7");assert(!atomic_load(&r->resample_active));
+  rack_set(r,"resample_start","2,3,7");assert(atomic_load(&r->resample_active));
+  rack_render_input(r,out,128,NULL,0);assert(!atomic_load(&r->resample_active)&&r->sample_status==-1);
   rack_set(r,"resample_start","2,3,4");assert(r->resample_source==4&&atomic_load(&r->resample_active));
   for(int i=0;i<8;i++)rack_render_input(r,out,128,NULL,0);
   rack_set(r,"resample_stop","1");
@@ -42,6 +43,17 @@ int main(void){
   assert(r->sample_status==2&&r->sample_map[2][3]>=0);
   int slot=r->sample_map[2][3];char file[640];snprintf(file,sizeof(file),"%s/%s",dir,r->sample_names[slot]);
   assert(r->sample_lengths[slot]>=128);
+  r->loops[1].data=calloc(256,sizeof(int16_t));assert(r->loops[1].data);
+  r->loops[1].frames=128;for(int i=0;i<128;i++){r->loops[1].data[2*i]=12000;r->loops[1].data[2*i+1]=8000;}
+  rack_set(r,"resample_start","2,4,9");assert(atomic_load(&r->resample_active));
+  rack_render_input(r,out,128,NULL,0);
+  for(int i=0;i<300&&r->sample_status!=2;i++){
+    rack_render_input(r,out,128,NULL,0);
+    struct timespec t={0,1000000};nanosleep(&t,NULL);
+  }
+  assert(r->sample_status==2&&r->sample_map[2][4]>=0);
+  slot=r->sample_map[2][4];assert(r->sample_lengths[slot]>=126&&r->sample_lengths[slot]<=128);
+  assert(r->samples[slot][0]>.28f&&r->samples[slot][0]<.33f);
   rack_destroy(r);unlink(file);rmdir(dir);
   puts("Sampler slices, free timing, project ranges and resampling passed");
 }

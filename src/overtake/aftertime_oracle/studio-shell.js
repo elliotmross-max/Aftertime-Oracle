@@ -18,12 +18,12 @@
     const name=document.createElement('h2');name.textContent=title;text.append(small,name);h.append(text);return h;
   };
   const ah=heading('audio-heading','Sound studio','01 / AUDIO');
-  const vh=heading('visual-heading','Preview','02 / VISUAL');
+  const vh=heading('visual-heading','Aftertime Oracle','02 / VISUAL');
   const quickMix=document.createElement('button');quickMix.type='button';quickMix.className='quick-mixer-button';
   quickMix.textContent='MIXER';quickMix.title='Open track levels, meters, routing and master processing';
   quickMix.onclick=()=>window.aftertimeModuleBridge?.openPage('master');ah.append(quickMix);
   const visualHeading=vh.querySelector('h2');
-  window.aftertimeSetVisualHeading=page=>{if(visualHeading)visualHeading.textContent=page==='video'?'Stargate':'Preview';};
+  window.aftertimeSetVisualHeading=page=>{if(visualHeading)visualHeading.textContent=page==='video'?'Stargate Field':'Aftertime Oracle';};
   const viewTools=make('div','visual-view-controls');
   const previewLayout=document.getElementById('preview-layout');
   if(previewLayout){
@@ -31,9 +31,9 @@
     if(label)viewTools.append(label);else viewTools.append(previewLayout);
   }
   const previewSizeLabel=document.createElement('label');previewSizeLabel.className='preview-size-label';
-  previewSizeLabel.append(document.createTextNode('PREVIEW '));
+  previewSizeLabel.append(document.createTextNode('FIELD SIZE '));
   const previewSize=document.createElement('select');previewSize.id='studio-preview-size';
-  previewSize.setAttribute('aria-label','Stargate preview size');
+  previewSize.setAttribute('aria-label','Stargate Field size');
   for(const [value,label] of [['compact','COMPACT'],['balanced','BALANCED'],['large','LARGE'],['custom','CUSTOM'],['hidden','HIDDEN']]){
     const option=document.createElement('option');option.value=value;option.textContent=label;previewSize.append(option);
   }
@@ -64,7 +64,7 @@
   const canvasWrap=dock.querySelector('.canvas-wrap');
   if(canvasWrap){
     const grip=document.createElement('button');grip.type='button';grip.className='preview-resize-grip';
-    grip.setAttribute('aria-label','Resize Stargate preview');grip.title='Drag to resize the preview';
+    grip.setAttribute('aria-label','Resize Stargate Field');grip.title='Drag to resize Stargate Field';
     grip.innerHTML='<span aria-hidden="true"></span>';canvasWrap.append(grip);
   }
   audio.append(ah,bar,audioControls);

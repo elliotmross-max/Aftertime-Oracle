@@ -10,7 +10,7 @@
     if(!root)return;
     const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
     const mixer=el('section');mixer.className='mix-console';root.append(mixer);
-    mixer.append(el('h3','Mixer'),el('p','Track and master levels in dBFS. Red indicates peaks at or above 0 dBFS.'));
+    mixer.append(el('h3','Mixer'),el('p','Track and master levels in dBFS. Red indicates peaks at or above 0 dBFS. Audio In uses the Move input selected before Aftertime Oracle opens: built-in mic, rear line input or USB-C. The same stereo input can feed any or all tracks.'));
     const history=el('div');history.className='mix-buttons';
     for(const [label,key] of [['UNDO','sequence_undo'],['REDO','sequence_redo']]){
       const button=el('button',label);button.type='button';button.onclick=()=>send(key,1);history.append(button);
@@ -45,15 +45,19 @@
       };
       const gain=range('LEVEL','track_gain_'+t,values['gain'+t]??.72);
       const pan=range('PAN','mixer_pan_'+t,.5);
+      const mode=el('select');
+      ['Instrument / Drum','Audio In','Loop'].forEach((n,i)=>{const o=el('option',n);o.value=i;mode.append(o);});
+      const modeLabel=el('label','TRACK INPUT');modeLabel.className='mix-track-input';modeLabel.append(mode);strip.append(modeLabel);
+      mode.title='Choose the selected instrument, Move Audio In, or this track’s recorded loop.';
+      mode.onchange=()=>send('loop_mode_'+t,mode.value);
       const details=el('details'),summary=el('summary','ROUTING / LOOPER');details.append(summary);strip.append(details);controlsParent=details;
       const output=el('select');['Master','Return A','Return B'].forEach((n,i)=>{const o=el('option',n);o.value=i;output.append(o);});
       const outLabel=el('label','OUTPUT');outLabel.append(output);controlsParent.append(outLabel);output.onchange=()=>send('mixer_output_'+t,output.value);
       const sends=[0,1].map(b=>range('SEND '+(b?'B':'A'),'oracle_send_'+t+'_'+b,0));
-      const mode=el('select'),source=el('select'),loopState=el('output','No loop');
-      ['Instrument','Audio in','Loop'].forEach((n,i)=>{const o=el('option',n);o.value=i;mode.append(o);});
+      const source=el('select'),loopState=el('output','No loop');
       ['Audio input','Master resample'].forEach((n,i)=>{const o=el('option',n);o.value=i;source.append(o);});
-      const ml=el('label','INPUT MODE'),sl=el('label','RECORD SOURCE');ml.append(mode);sl.append(source);controlsParent.append(ml,sl);
-      mode.onchange=()=>send('loop_mode_'+t,mode.value);source.onchange=()=>send('loop_source_'+t,source.value);
+      const sl=el('label','LOOP RECORD SOURCE');sl.append(source);controlsParent.append(sl);
+      source.onchange=()=>send('loop_source_'+t,source.value);
       const loopButtons=el('div');loopButtons.className='mix-buttons';controlsParent.append(loopButtons);
       const rec=el('button','REC'),play=el('button','PLAY'),clear=el('button','CLEAR');loopButtons.append(rec,play,clear,loopState);
       let recording=false,playing=false;
