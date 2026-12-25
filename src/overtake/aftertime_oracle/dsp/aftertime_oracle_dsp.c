@@ -217,7 +217,7 @@ static void *core_create_instance(const char *module_dir, const char *json_defau
     s->extra[17]=.35f;s->extra[18]=.5f;s->extra[20]=.3f;
     s->lfo[0].rate=.35f;s->lfo[1].rate=.2f;
     s->trail=0.55f;s->motion=0.45f;s->echo=0.3f;s->hue=0.5f;s->brightness=0.6f;
-    s->seq_length=16;s->drum_length=16;s->drum_level=0.92f;s->drum_tune=0.5f;s->drum_body=0.55f;s->drum_air=0.55f;s->drum_decay=0.42f;s->drum_snap=0.6f;s->drum_noise=0.55f;
+    s->seq_length=16;s->drum_length=16;s->drum_level=0.92f;s->drum_tune=0.5f;s->drum_body=0.55f;s->drum_air=0.55f;s->drum_decay=0.42f;s->drum_snap=0.6f;s->drum_noise=0.55f;s->drum_engine_choice=10;
     for(int i=0;i<DRUM_PADS;i++){
         s->drums[i].noise_state=0x1234u+(unsigned)i*7919u;
         s->drum_model[i]=(i%4)*4+(i/4)%4;
@@ -343,7 +343,7 @@ static void core_set_param(void *instance, const char *key, const char *value) {
     if(!strncmp(key,"record_",7)){
         const char *name=key+7;char target[80];
         int step=s->engine_mode?s->drum_step:s->seq_step;
-        if(!strncmp(name,"drum_",5)||!strncmp(name,"voice_",6))
+        if((!strncmp(name,"drum_",5)&&strcmp(name,"drum_send"))||!strncmp(name,"voice_",6))
             snprintf(target,sizeof(target),"drumlock_%d_%s",step,name);
         else snprintf(target,sizeof(target),"lock_%d_%s",step,name);
         core_set_param(s,target,value);return;
@@ -1225,7 +1225,148 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
             float attack=1.0f/(1.0f+d->age*(55.0f+drum_snap*180.0f));
             float snap=1.0f/(1.0f+d->age*(180.0f+drum_snap*500.0f));
             float hiss=noise-d->noise_last;
-            if(s->engine_mode==9){
+            if(s->engine_mode==11){
+                /* MACHINE RACK: a per-pad 16-machine voice bank. Each pad
+                   owns its machine ID, pitch, decay, color, level, sweep,
+                   noise and pan. The algorithms use short deterministic
+                   exciters and restrained noise; no sample or firmware data
+                   is required. This follows the pad/track organization of
+                   Machinemodule while keeping the synthesis original. */
+                const float t=d->age;
+                const float bright=clamp01(.12f+color*.78f+drum_air*.10f);
+                const float noise_amount=clamp01(fields[6])*clamp01(drum_noise);
+                const float low_coef=.003f+.075f*bright*bright;
+                d->noise_lp+=low_coef*(noise-d->noise_lp);
+                const float band=d->noise_lp;
+                const float high=noise-d->noise_lp;
+                const float pulse=expf(-t*(430.0f+drum_snap*650.0f));
+                const float vr=(float[]){.91f,1.0f,1.08f,1.16f}[variant&3];
+                switch(machine){
+                case 0: { /* SUB: fundamental pitch drop, almost no noise */
+                    hz=(34.0f+pitch*38.0f+drum_tune*7.0f)+
+                        (105.0f+165.0f*sweep)*attack*attack*attack;
+                    sample=env*(sinf(d->phase)+.10f*sinf(d->phase*2.0f)*color)
+                        +high*pulse*noise_amount*.018f;break;
+                }
+                case 1: { /* PUNCH: short fundamental with beater transient */
+                    hz=(42.0f+pitch*42.0f+drum_tune*6.0f)+
+                        (180.0f+150.0f*sweep)*attack*attack;
+                    sample=env*(sinf(d->phase)*(.72f+.28f*env)+
+                        .12f*color*sinf(d->phase*2.0f))*fminf(1.0f,env*1.45f)
+                        +high*pulse*noise_amount*.055f;break;
+                }
+                case 2: { /* DRIVE: asymmetric soft-clipped kick body */
+                    hz=(39.0f+pitch*48.0f)+120.0f*attack*attack*sweep;
+                    float body=sinf(d->phase)+.16f*color*sinf(d->phase*2.0f);
+                    body=body*(1.0f+drum_body*3.0f)/(1.0f+fabsf(body)*(1.0f+drum_body*2.0f));
+                    sample=env*body*1.35f+high*pulse*noise_amount*.035f;break;
+                }
+                case 3: { /* METAL KICK: low body plus two stiff partials */
+                    hz=(45.0f+pitch*52.0f)+95.0f*attack*attack*sweep;
+                    sample=env*(.82f*sinf(d->phase)+.22f*color*sinf(d->phase*2.76f*vr)
+                        +.10f*color*sinf(d->phase*4.13f*vr))+high*pulse*noise_amount*.045f;break;
+                }
+                case 4: { /* SHELL: membrane modes and a brief snare-wire bed */
+                    hz=145.0f+pitch*135.0f+drum_body*35.0f;
+                    const float shell=sinf(d->phase)+.34f*sinf(d->phase*1.47f*vr)
+                        +.16f*color*sinf(d->phase*2.31f*vr);
+                    sample=env*(shell*.52f+band*noise_amount*(.18f+.34f*pulse));break;
+                }
+                case 5: { /* FM SNARE: inharmonic FM with controlled wire */
+                    hz=155.0f+pitch*190.0f+attack*38.0f*sweep;
+                    const float index=(.35f+bright*2.4f)*attack;
+                    const float shell=sinf(d->phase+index*sinf(d->phase*(2.71f*vr)));
+                    sample=env*(shell*.48f+band*noise_amount*(.16f+.25f*pulse));break;
+                }
+                case 6: { /* CLAP: three short filtered bursts and a shell */
+                    hz=205.0f+pitch*150.0f;
+                    const float b1=t<.006f?1.0f:0.0f;
+                    const float b2=t>.010f&&t<.016f?.72f:0.0f;
+                    const float b3=t>.021f&&t<.028f?.48f:0.0f;
+                    sample=env*(sinf(d->phase)*.18f+band*noise_amount*(b1+b2+b3));break;
+                }
+                case 7: { /* RIM: short high resonator with a dry transient */
+                    hz=520.0f+pitch*650.0f+color*240.0f;
+                    sample=env*(sinf(d->phase)+.28f*sinf(d->phase*2.13f*vr))*
+                        (pulse*.42f+.58f)+high*pulse*noise_amount*.05f;break;
+                }
+                case 8: { /* CLOSED HAT: high-pass dust through inharmonic bars */
+                    hz=440.0f+pitch*1200.0f;
+                    const float bars=sinf(d->phase*1.0f)*sinf(d->phase*1.4142f*vr)
+                        +.42f*sinf(d->phase*2.31f*vr)*sinf(d->phase*3.73f);
+                    sample=env*(bars*.16f+high*noise_amount*.20f)*(.55f+.45f*pulse);break;
+                }
+                case 9: { /* OPEN HAT: longer metallic modes with adjustable air */
+                    hz=360.0f+pitch*1450.0f;
+                    const float bars=sinf(d->phase*1.4142f*vr)*sinf(d->phase*2.31f)
+                        +.34f*sinf(d->phase*3.73f)*sinf(d->phase*5.17f*vr);
+                    sample=env*(bars*.22f+high*noise_amount*(.10f+drum_air*.16f));break;
+                }
+                case 10: { /* CYMBAL: six bright partials, low broadband mix */
+                    hz=280.0f+pitch*1250.0f;
+                    const float metal=sinf(d->phase*1.0f)+.52f*sinf(d->phase*1.593f*vr)
+                        +.37f*sinf(d->phase*2.756f)+.24f*sinf(d->phase*4.13f*vr)
+                        +.13f*sinf(d->phase*5.404f)+.08f*sinf(d->phase*8.933f*vr);
+                    sample=env*(metal*.12f+high*noise_amount*(.12f+drum_air*.18f));break;
+                }
+                case 11: { /* SHAKER: tight high-passed grains, no pitched sweep */
+                    hz=760.0f+pitch*600.0f;
+                    const float gate=(fmodf(t*(24.0f+64.0f*sweep),1.0f)<.34f)?1.0f:.16f;
+                    sample=env*(high*.26f+band*.08f)*noise_amount*gate
+                        +sinf(d->phase)*env*.025f;break;
+                }
+                case 12: { /* TOM: damped skin modes, tuned for short body */
+                    hz=72.0f+pitch*245.0f+drum_tune*18.0f;
+                    sample=env*(sinf(d->phase)+.32f*sinf(d->phase*1.59f*vr)*attack
+                        +.15f*sinf(d->phase*2.76f*vr)*attack)+high*pulse*noise_amount*.035f;break;
+                }
+                case 13: { /* WOOD: two dry, inharmonic block resonances */
+                    hz=170.0f+pitch*510.0f;
+                    const float block=sinf(d->phase)+.42f*sinf(d->phase*2.756f*vr)
+                        +.16f*sinf(d->phase*5.404f);
+                    sample=env*block*(pulse*.35f+.65f);break;
+                }
+                case 14: { /* BELL: glassy partials with independently dark tail */
+                    hz=260.0f+pitch*820.0f;
+                    const float bell=sinf(d->phase)+.48f*sinf(d->phase*1.4142f*vr)
+                        +.27f*sinf(d->phase*2.71f)+.13f*sinf(d->phase*4.13f*vr);
+                    sample=env*bell*(.28f+.42f*color);break;
+                }
+                default: { /* GLITCH: gated transient grains over a quiet body */
+                    hz=95.0f+pitch*430.0f;
+                    const float gate=fmodf(t*(35.0f+115.0f*sweep),1.0f)<.28f?1.0f:.08f;
+                    const float steps=floorf((noise+1.0f)*4.0f)*.25f-.375f;
+                    sample=env*(sinf(d->phase)*.22f+gate*(band*.18f+steps*.20f*noise_amount));break;
+                }
+                }
+            }else if(s->engine_mode==9){
+                /* Impact/noise: transient-forward voice with a restrained
+                   resonant body. Noise is role-scaled instead of full-band
+                   noise being added to every drum. */
+                const float t=d->age,noise_amount=clamp01(fields[6])*drum_noise;
+                const float vr=(float[]){.91f,1.0f,1.08f,1.16f}[variant&3];
+                const float brightness=clamp01(color*.70f+drum_air*.30f);
+                const float coef=.004f+.12f*brightness*brightness;
+                d->noise_lp+=coef*(noise-d->noise_lp);
+                const float band=noise-d->noise_lp;
+                if(family==0){
+                    hz=38.0f+pitch*42.0f+drum_tune*8.0f+150.0f*attack*attack*sweep;
+                    sample=env*(sinf(d->phase)+.16f*color*sinf(d->phase*2.0f))+
+                        band*snap*noise_amount*.11f;
+                }else if(family==1){
+                    hz=150.0f+pitch*190.0f+45.0f*attack*sweep;
+                    const float burst=.35f+.65f*expf(-t*(45.0f+drum_snap*80.0f));
+                    sample=env*(.45f*sinf(d->phase)+band*noise_amount*burst*.38f);
+                }else if(family==2){
+                    hz=420.0f+pitch*920.0f;
+                    sample=env*(.14f*sinf(d->phase)*sinf(d->phase*1.4142f)+
+                        band*noise_amount*(.22f+brightness*.16f));
+                }else{
+                    hz=115.0f+pitch*360.0f;
+                    sample=env*(.72f*sinf(d->phase)+.22f*sinf(d->phase*2.31f*vr)+
+                        band*noise_amount*.10f);
+                }
+            }else if(s->engine_mode==10){
                 /* Separate the membrane/metal body from the optional noise
                    exciter. Noise is band-limited and zeroable per voice. */
                 const int articulation=(model+variant)%4;
@@ -1582,7 +1723,7 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
                 int wave2=s->drum_waves[drum][1]<32?s->drum_waves[drum][1]:(circuit*7+family*3)%32;
                 float two=table_read(level,wave2,d->phase*(1.0f+.25f*(circuit%4)));
                 /* Separate table and transient envelopes keep the attack editable. */
-                float table_mix=s->engine_mode==9?
+                float table_mix=s->engine_mode==10?
                     (family==0?.12f:family==1?.20f:family==2?.27f:.38f):
                     s->engine_mode==2?.48f:.32f+.12f*(circuit%4);
                 if(s->drum_waves[drum][0]<32||s->drum_waves[drum][1]<32)
@@ -1591,7 +1732,7 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
             }
             /* Preserve a low kick body across exciters. Give noise and grain
                engines an inharmonic metal body for cymbal voices. */
-            if(s->engine_mode!=9&&family==0){
+            if(s->engine_mode<9&&family==0){
                 float body=sinf(d->phase)*env*(.65f+.30f*drum_body);
                 sample=body*.72f+sample*.65f;
             }
@@ -1608,19 +1749,22 @@ static void core_render_block(void *instance, int16_t *output, int frames) {
             sample*=fields[4]*1.333333f;
             /* No implicit broadband hiss at the default setting. Engine 9
                already applies its own filtered noise exciter. */
-            if(s->engine_mode!=9)sample+=noise*env*color*clamp01(fields[6])*.025f;
-            /* Modal resonators can sum coherently on a hit. Leave headroom
-               before the per-pad and kit saturation stages so a resonant
-               physical kit stays punchy without flattening into the bus. */
-            if(s->engine_mode==10)sample*=.28f;
+            if(s->engine_mode<9)sample+=noise*env*color*clamp01(fields[6])*.025f;
+            /* Modal resonators can sum coherently on a hit. Keep a little
+               headroom before per-pad drive, but do not bury this engine
+               below the synthesized racks: its six modes already spread
+               energy across a wide spectrum. */
+            if(s->engine_mode==10)sample*=.38f;
             sample=drum_pad_process(s,d,drum,sample);
-            /* The pad processor can add substantial drive. Apply the model's
-               calibrated output trim after it, retaining the drive controls
-               while keeping resonator peaks below the drum-bus clip point. */
-            if(s->engine_mode==10)sample*=.32f;
-            const float length=s->engine_mode==9?
+            /* Keep resonator peaks controlled after pad drive while bringing
+               the physical-model voices into the same useful kit level range
+               as the other engines. The drum bus still has limiter headroom. */
+            if(s->engine_mode==10)sample*=.68f;
+            const float length=s->engine_mode==10?
                 (family==2?.018f+tail*tail*1.15f:family==0?.045f+tail*.48f:.025f+tail*tail*.70f+drum_decay*.06f):
-                (family==2?0.02f+drum_decay*0.22f:0.04f+drum_decay*0.45f+tail*1.3f);
+                s->engine_mode==11?
+                    (family==2?.025f+tail*tail*.62f:family==0?.045f+tail*.46f:.035f+tail*tail*.92f):
+                    (family==2?0.02f+drum_decay*0.22f:0.04f+drum_decay*0.45f+tail*1.3f);
             d->envelope=fmaxf(0.0f,env-1.0f/(SAMPLE_RATE*length));
             if(d->envelope<=0.0001f)d->active=0;
             const float pan=fminf(1.0f,fmaxf(0.0f,fields[7]+((float)(drum%4)-1.5f)*0.10f));
@@ -2393,7 +2537,10 @@ static void factory_kit_apply(aftertime_state_t *s,unsigned index){
     s->drum_fx[2]=clamp01(profile[4]+kit_variant*.035f);
     s->drum_fx[3]=clamp01(.22f+family*.065f+kit_variant*.025f);
     unsigned seed=0x61732u+index*7919u;
-    static const int kit_engines[8]={9,2,3,5,6,10,1,9};
+    /* Factory kits now share one track architecture: each pad chooses its
+       own machine, while kit identity lives in those machines, their voice
+       settings, wavetable/fold assignments and insert effects. */
+    static const int kit_engines[8]={11,11,11,11,11,11,11,11};
     s->engine_mode=kit_engines[family];
     s->drum_engine_choice=s->engine_mode-1;s->key_layout=4;
     for(int pad=0;pad<DRUM_PADS;pad++){
@@ -2491,7 +2638,7 @@ static void project_new(rack_t *r){
         aftertime_state_t *fresh=core_create_instance(NULL,NULL);
         if(!fresh)continue;
         memcpy(t,fresh,sizeof(*t));core_destroy_instance(fresh);t->rev=rev+1;
-        t->engine_mode=i<2?0:9;r->muted[i]=0;r->gain[i]=.72f;
+        t->engine_mode=i<2?0:11;r->muted[i]=0;r->gain[i]=.72f;
         r->synth_preset[i]=-1;r->kit_preset[i]=-1;
         if(i>=2){
             unsigned id=project_rand(&seed)%FACTORY_KIT_COUNT;if(id==prior_kit)id=(id+1)%FACTORY_KIT_COUNT;
@@ -2557,7 +2704,7 @@ static void *rack_create(const char *dir,const char *defaults) {
             free(r->return_state);free(r->grey_state);
             core_destroy_instance(r->preview);core_destroy_instance(r->browse_undo);free(r->insert_state);free(r->delay_l);free(r->delay_r);gm_rev_destroy(r->reverb);free(r);return NULL;
         }
-        r->track[i]->engine_mode=i<2?0:9;r->track[i]->key_layout=i>=2?4:0;
+        r->track[i]->engine_mode=i<2?0:11;r->track[i]->drum_engine_choice=10;r->track[i]->key_layout=i>=2?4:0;
         r->synth_preset[i]=-1;r->kit_preset[i]=-1;
         if(i>=2)rack_load_kit(r,i,i==2?1:8);
         else rack_load_synth(r,i,i==0?1:3);
@@ -3368,7 +3515,7 @@ static void rack_set(void *instance,const char *key,const char *value){
         unsigned seed=parse_uint(value,1),z=seed;
         if(s->engine_mode){
             rack_load_kit(r,r->focus,seed%FACTORY_KIT_COUNT);
-            s->engine_mode=9;
+            s->engine_mode=11;
             for(int pad=0;pad<DRUM_PADS;pad++){
                 if(s->sample_data[pad])continue;
                 /* Preserve the kit's roles. Vary articulations within each role. */
@@ -3428,7 +3575,7 @@ static void rack_set(void *instance,const char *key,const char *value){
     if(!strcmp(key,"kit_preset")){rack_load_kit(r,r->focus,parse_uint(value,0));return;}
     if(!strcmp(key,"drum_engine")){
         unsigned mode=parse_uint(value,0);
-        s->drum_engine_choice=(int)(mode>9?9:mode);
+        s->drum_engine_choice=(int)(mode>10?10:mode);
         if(s->engine_mode)s->engine_mode=1+s->drum_engine_choice;
         s->rev++;
         return;
@@ -3991,11 +4138,11 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
             if(r->slice_count>0){
                 for(int i=0;i<r->slice_count;i++)
                     bind_sample_range(r,r->sample_track,r->slice_first+i,r->sample_result,r->slice_points[i],r->slice_points[i+1]);
-                if(!r->track[r->sample_track]->engine_mode)r->track[r->sample_track]->engine_mode=9;
+                if(!r->track[r->sample_track]->engine_mode)r->track[r->sample_track]->engine_mode=11;
                 r->slice_count=0;
             }else {
                 bind_sample(r,r->sample_track,r->sample_pad,r->sample_result);
-                if(!r->track[r->sample_track]->engine_mode)r->track[r->sample_track]->engine_mode=9;
+                if(!r->track[r->sample_track]->engine_mode)r->track[r->sample_track]->engine_mode=11;
             }
             r->sample_status=2;r->track[r->sample_track]->rev++;
             if(r->project_active){r->project_dirty=1;r->project_wait=0;}

@@ -2,7 +2,9 @@
   'use strict';
 
   const api = window.schwungRemote;
-  const captureMode = new URLSearchParams(window.location.search).get('capture') === '1';
+  const query=new URLSearchParams(window.location.search);
+  const captureMode = query.get('capture') === '1';
+  const instrumentEditorMode=query.get('instrumentEditor');
   if (captureMode) document.body.classList.add('capture-mode');
   if(!captureMode){
     const studio=document.querySelector('.studio'),hero=document.querySelector('.hero'),workspace=document.querySelector('.workspace');
@@ -12,7 +14,7 @@
     bar.className='operator-bar';
     const nav=controls.querySelector('.studio-pages'),rack=controls.querySelector('[aria-label="Instrument tracks"]');
     const pages=controls.querySelectorAll('.studio-page'),video=controls.querySelector('#page-video');
-    nav.innerHTML='<button data-page="sequence">PLAY / SEQUENCER</button><button data-page="sampler">SAMPLER / BREAKS</button><button data-page="deck">FILE DECK</button><button data-page="synth" class="active">SYNTH</button><button data-page="video">STARGATE</button><button data-page="morph">MORPH</button><button data-page="matrix">MOD MATRIX</button><button data-page="scope">SCOPE</button><button data-page="master">MIXER / MASTER</button><button data-page="project">PROJECT</button>';
+    nav.innerHTML='<button data-page="sequence">PLAY / SEQUENCER</button><button data-page="sampler">SAMPLER / BREAKS</button><button data-page="deck">FILE DECK</button><button data-page="synth" class="active">SYNTH</button><button data-page="modules">MODULE DESK</button><button data-page="video">STARGATE</button><button data-page="morph">MORPH</button><button data-page="matrix">MOD MATRIX</button><button data-page="scope">SCOPE</button><button data-page="master">MIXER / MASTER</button><button data-page="project">PROJECT</button>';
     const project=controls.querySelector('#project-controls'),master=controls.querySelector('.master-fx-panel');
     const makePage=(name,child)=>{
       const el=document.createElement('div');el.className='studio-page';el.id='page-'+name;el.hidden=true;el.append(child);controls.append(el);return el;
@@ -146,6 +148,7 @@
     sub:0.08,drive:0.12,fm_depth:0,fm_ratio:0.34,pulse_width:0.5,noise:0,drum_snap:0.6,drum_noise:0.55,drum_voices:'',pad_bank:'',pad_grid:'',pad_data:'0000000000000000',fold_data:'4d800080',fold_bank:'',pad_editor:'',drum_focus:0,
     fx_delay:.38,fx_feedback:.28,fx_space:.18,fx_mix:.12,fx_crush:0,synth_send:.7,drum_send:.35,fx_energy:0 };
   for(let i=1;i<=2;i++)Object.assign(values,{['lfo'+i+'_rate']:i===1?.35:.2,['lfo'+i+'_depth']:0,['lfo'+i+'_target']:0,['lfo'+i+'_shape']:0,['lfo'+i+'_sync']:0,['lfo'+i+'_value']:0});
+  Object.assign(values,{oracle_returns:'0,0.65,0.5,0.55,0.45,0.5,0.65,0.7,0.7|2,0.55,0.35,0.48,0.35,0.5,0.4,0.8,0.8',oracle_colors:'0.35,0.25,0.35|0.35,0.25,0.35'});
   const canvas = document.getElementById('field');
   const ctx = canvas.getContext('2d');
   const link = document.getElementById('link-state');
@@ -336,7 +339,7 @@
     document.getElementById('environment-reroll').addEventListener('click',()=>{manualEnvironment();environment.seed=1+Math.floor(Math.random()*999999);envSeed.value=String(environment.seed);});
   }
 
-  if(!captureMode&&envSelect&&window.aftertimeWorld&&window.aftertimePalettes){
+  if(!captureMode&&!instrumentEditorMode&&envSelect&&window.aftertimeWorld&&window.aftertimePalettes){
     const actions=document.createElement('div');actions.className='startup-random-actions';
     const label=document.createElement('label'),toggle=document.createElement('input');
     toggle.type='checkbox';let enabled=true;
@@ -596,8 +599,8 @@
   function updateMusicalState() {
     const quality = ['OPEN', 'FIFTH', 'MINOR', 'MAJOR', 'CLUSTER'][Number(values.midi_quality)] || 'OPEN';
     musicalState.textContent = Number(values.midi_count) > 0
-      ? `MIDI / ${quality} / ${values.midi_count} VOICE${Number(values.midi_count) === 1 ? '' : 'S'}`
-      : 'MIDI / WAITING';
+      ? `NOTES / ${quality} / ${values.midi_count} VOICE${Number(values.midi_count) === 1 ? '' : 'S'}`
+      : 'NOTE INPUT / WAITING';
   }
 
   function paramKey(key) { return `overtake_dsp:${key}`; }
@@ -1258,6 +1261,7 @@
   document.body.dataset.studioPage=document.body.classList.contains('visual-only')?'video':'synth';
   document.querySelectorAll('.studio-pages [data-page]').forEach(b=>b.onclick=()=>openStudioPage(b.dataset.page));
   function sendKey(key,value){values[key]=value;api?.setParam(paramKey(key),String(value));}
+  window.aftertimeModuleBridge={values,send,sendKey,openPage:openStudioPage};
   function refreshKeys(){
     for(const note of heldKeyboardNotes)api?.setParam(paramKey('play_release'),String(note));
     heldKeyboardNotes.clear();pendingNotes=[];
@@ -1376,7 +1380,8 @@
   trigEditor=window.aftertimeTrigEditor?.mount(document.getElementById('trig-editor'),(lane,step,data)=>{
     api?.setParam(paramKey('trig_'+lane+'_'+step),data.join(','));
   });
-  renderSteps();renderDrumSelectors();renderDrumControls();buildKeyboard(keyboard,48);buildKeyboard(seqKeyboard,48);updateOctave();renderScenes(); renderControls();requestAnimationFrame(drawScope);
+  renderSteps();renderDrumSelectors();renderDrumControls();buildKeyboard(keyboard,48);buildKeyboard(seqKeyboard,48);updateOctave();renderScenes(); renderControls();
+  if(!instrumentEditorMode)requestAnimationFrame(drawScope);
   if (api && typeof api.onParamChange === 'function') {
     api.onParamChange(params => {
       const clearRev=params[paramKey('visual_clear_rev')];
@@ -1424,7 +1429,7 @@
       Object.keys(values).forEach(key => {
         const remoteKey = paramKey(key);
         if (params[remoteKey] !== undefined && !(key in startupVisual)) {
-          values[key] = ['trig_extra','meter_detail','spectrum_data','scope_hd','mastering_data','mastering_extra','trig_data','mastering_meter','mixer_data','crossfade_data','loop_data','pad_fx_values','perf_grid','perf_visual','rack_gains','oracle_sends','video_locks','rack_types','rack_mutes','project_name','waveform','seq_data','drum_data','drum_voices','drum_active_mask','drum_active_locks','active_mask','active_locks','pad_data','pad_editor','pad_bank','pad_grid','spectral_data','pad_variants','pad_pitches','fold_data','fold_bank','side_levels','morph_status','morph_weights','sample_catalog'].includes(key) ? String(params[remoteKey]) : Number(params[remoteKey]);
+          values[key] = ['trig_extra','meter_detail','spectrum_data','scope_hd','mastering_data','mastering_extra','trig_data','mastering_meter','mixer_data','crossfade_data','loop_data','pad_fx_values','perf_grid','perf_visual','rack_gains','oracle_sends','oracle_returns','oracle_colors','video_locks','rack_types','rack_mutes','project_name','waveform','seq_data','drum_data','drum_voices','drum_active_mask','drum_active_locks','active_mask','active_locks','pad_data','pad_editor','pad_bank','pad_grid','spectral_data','pad_variants','pad_pitches','fold_data','fold_bank','side_levels','morph_status','morph_weights','sample_catalog'].includes(key) ? String(params[remoteKey]) : Number(params[remoteKey]);
           received = true;
         }
       });
@@ -1468,6 +1473,7 @@
         window.aftertimeModulation?.update(values);window.aftertimeGlobalFx?.update(values);
         renderScenes(); renderControls();
       }
+      window.aftertimeModulePanels?.sync(values);
     });
   } else {
     link.textContent = 'REMOTE API UNAVAILABLE';
@@ -1505,5 +1511,5 @@
       requestAnimationFrame(mirror);
     }
     requestAnimationFrame(mirror);
-  }else requestAnimationFrame(drawField);
+  }else if(!instrumentEditorMode)requestAnimationFrame(drawField);
 })();

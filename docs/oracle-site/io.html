@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audio, Video & Install · AFTERTIME ORACLE</title><link rel="stylesheet" href="guide.css"></head>
+<body>
+<header><a class="brand" href="./">◉ &nbsp; AFTERTIME ORACLE</a><nav><a href="manual.html">Performance manual</a><a href="manual.pdf" download>PDF ↓</a></nav></header>
+<main>
+<section class="start"><p class="eyebrow">FIELD GUIDE / AUDIO, VIDEO & INSTALL</p><h1>Connect, perform,<br>capture.</h1>
+<p>This page covers the signal path and recording controls for AFTERTIME ORACLE. The MP4 picture is Stargate’s 16:9 visual field; Move controls, browser panels and the mouse pointer are outside the recorded picture.</p>
+</section>
+<section class="cards" aria-label="Signal flow">
+<article><span>01 / SOUND</span><h2>Move audio</h2><p>Play the four instrument tracks through the module mixer. Track level, pan, mute, solo, output routing and sends feed the master chain. Use the master meter to watch peak level and clipping.</p></article>
+<article><span>02 / PICTURE</span><h2>Stargate</h2><p>The 16:9 field is captured as the video source. Resize, hide or pop out the preview for performance work; these layout controls do not change the captured canvas framing.</p></article>
+<article><span>03 / FILE</span><h2>Downloads</h2><p>Record MP4 or save a still from Remote Studio. The browser asks where to download according to its own download settings. The module does not upload the recording.</p></article>
+</section>
+<section class="start"><p class="eyebrow">LIVE AUDIO / BEFORE RECORDING</p><h2>Choose what is heard</h2>
+<ol>
+<li>Open <strong>MIXER / MASTER</strong>. Check that the four track meters move and that the dedicated <strong>MASTER OUT</strong> meter responds.</li>
+<li>Set each track’s level and pan, then choose its output: Master, Return A or Return B. Adjust its send levels if it feeds a return.</li>
+<li>Use the master EQ, compressor, saturation and limiter as needed. Keep the master meter below the red/clip state. Peak safety on the capture controls is an additional recording-only safeguard; it does not change the live Move mix.</li>
+<li>Choose the recording source: <strong>SCHWUNG LIVE MIX</strong>, <strong>COMPUTER AUDIO INPUT</strong>, <strong>FILE DECK</strong> or <strong>LOCATION AMBIENCE</strong>. The input option depends on browser/device audio permissions and available input devices.</li>
+</ol>
+<p>For a quiet or silent file, check the selected source, browser permissions, Move output, and master routing before recording. The metronome is kept out of the audio effects path.</p>
+</section>
+<section class="start"><p class="eyebrow">VIDEO / CAPTURE</p><h2>Record an MP4</h2>
+<ol>
+<li>Open the Remote Studio and wait for <strong>MOVE LINK ACTIVE</strong>. Start playback on Move and confirm the master meter is moving.</li>
+<li>In Stargate’s capture controls, select the audio source and leave <strong>RECORD PEAK SAFETY</strong> on if you want the capture-only peak guard.</li>
+<li>Press <strong>RECORD MP4</strong>. Perform on Move and in Stargate. Press the same button to stop.</li>
+<li>Save the generated file from the browser download prompt. The video frame contains Stargate only. Browser cursor and Remote Studio controls are not part of the canvas recording.</li>
+</ol>
+<p>To save a still, press <strong>SAVE STILL</strong>. To request separate video and WAV files in a ZIP, enable <strong>INCLUDE SEPARATE VIDEO + WAV ZIP</strong> before recording. Browser support and available audio sources can affect the result; play the downloaded file back once before sharing it.</p>
+</section>
+<section class="start"><p class="eyebrow">MOVE / INSTALL</p><h2>Install an Overtake archive</h2>
+<ol>
+<li>In Schwung Manager, open the module browser and find <strong>Install custom module</strong>.</li>
+<li>Choose the current <code>aftertime-oracle-*.tar.gz</code> archive and install it as an Overtake module. Keep the matching <code>.sha256</code> file with the archive when distributing it.</li>
+<li>Restart or reopen the module using Schwung’s Overtake workflow. Check the version printed on the Move startup display before testing.</li>
+<li>If the module appears twice, remove the older duplicate module entry through Schwung Manager before reopening the current one.</li>
+</ol>
+<p>Do not install an archive whose version does not match the manual or package release page. The build currently documented on the landing page is 0.20.20; that link should be refreshed together with any later approved build.</p>
+<a class="cta" href="manual.html">Open the full performance manual →</a></section>
+</main><footer>AFTERTIME ORACLE / MOONGRIFFIN</footer></body></html>

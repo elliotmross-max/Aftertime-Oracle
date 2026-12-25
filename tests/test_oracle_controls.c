@@ -5,7 +5,7 @@
 int main(void){
  rack_t *r=rack_create("/tmp","");assert(r);
  rack_set(r,"track_select","2");
- for(int n=0;n<10;n++){
+ for(int n=0;n<11;n++){
    char v[12],state[65536],needle[32];snprintf(v,sizeof(v),"%d",n);
    rack_set(r,"drum_engine",v);assert(r->track[2]->engine_mode==n+1);
    rack_set(r,"track_mode","0");assert(!r->track[2]->engine_mode);

@@ -5,8 +5,8 @@
 int main(void){
  rack_t *r=rack_create("/tmp","");assert(r);
  rack_load_kit(r,2,1);aftertime_state_t *base=r->track[2];
- const int pads[]={0,1,2,3};double fingerprints[10][4];
- for(int e=0;e<10;e++)for(int role=0;role<4;role++){
+ const int pads[]={0,1,2,3};double fingerprints[11][4],engine_peak[11]={0};
+ for(int e=0;e<11;e++)for(int role=0;role<4;role++){
    aftertime_state_t *s=malloc(sizeof(*s));assert(s);memcpy(s,base,sizeof(*s));
    memset(s->drums,0,sizeof(s->drums));s->engine_mode=e+1;
    for(int i=0;i<DRUM_PADS;i++)s->sample_data[i]=NULL;
@@ -19,12 +19,14 @@ int main(void){
        peak=fmax(peak,fabs(x));hash+=x*(1+(b*64+i/2)%113);}
    }
    double rms=sqrt(energy/6400);assert(isfinite(rms)&&rms>.0002&&peak<=1);
+   if(peak>engine_peak[e])engine_peak[e]=peak;
    if(e==9)assert(peak<.98); /* physical resonator engine leaves bus headroom */
    fingerprints[e][role]=hash;
    printf("engine=%d role=%d peak=%.3f rms=%.3f diff_ratio=%.3f\n",e,role,peak,rms,rough/energy);
    free(s);
  }
- for(int e=1;e<10;e++){int differs=0;for(int j=0;j<4;j++)differs+=fabs(fingerprints[e][j]-fingerprints[0][j])>.01;assert(differs>0);}
+ assert(engine_peak[9]>.50); /* physical model is audible beside the other kits */
+ for(int e=1;e<11;e++){int differs=0;for(int j=0;j<4;j++)differs+=fabs(fingerprints[e][j]-fingerprints[0][j])>.01;assert(differs>0);}
  /* The tenth engine is a real resonator model. Verify that its four material
     families yield finite, non-identical strikes when the noise exciter is off. */
  double material_fingerprint[4];

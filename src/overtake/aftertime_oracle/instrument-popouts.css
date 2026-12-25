@@ -1,0 +1,101 @@
+/* Focused editors use normal browser windows: the browser supplies outer
+   window dragging and resizing, while this stylesheet scales the editor UI. */
+body.studio-shell.instrument-popout .studio{
+  display:flex!important;flex-direction:column!important;width:100%!important;height:100dvh!important;
+  min-height:0!important;max-width:none!important;margin:0!important;padding:7px 10px!important;gap:6px!important;overflow:hidden!important;
+}
+body.studio-shell.instrument-popout .topbar{flex:none!important;min-height:38px!important;padding:2px 0 5px!important}
+body.studio-shell.instrument-popout .topbar .header-actions>*:not(.link-state){display:none!important}
+body.studio-shell.instrument-popout .brand h1{font-size:16px!important}
+body.studio-shell.instrument-popout .brand p{font-size:8px!important}
+body.studio-shell.instrument-popout .studio-mobile-nav,
+body.studio-shell.instrument-popout .studio-visual-pane,
+body.studio-shell.instrument-popout .studio-divider,
+body.studio-shell.instrument-popout .studio>footer{display:none!important}
+body.studio-shell.instrument-popout .studio-dual-workspace{
+  display:block!important;flex:1 1 0!important;min-height:0!important;overflow:hidden!important;
+}
+body.studio-shell.instrument-popout .studio-audio-pane{
+  display:flex!important;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important;
+  border:1px solid #344a4d!important;background:#10191d!important;
+}
+body.studio-shell.instrument-popout .audio-heading{display:none!important}
+body.studio-shell.instrument-popout .operator-bar{
+  display:block!important;flex:none!important;max-height:190px!important;overflow:auto!important;padding:5px 7px!important;
+  border-bottom:1px solid #385052!important;background:#0d1417!important;
+}
+body.studio-shell.instrument-popout .operator-bar .studio-pages,
+body.studio-shell.instrument-popout .operator-bar .live-track-meters{display:none!important}
+body.studio-shell.instrument-popout .operator-bar .rack-controls{display:block!important;margin:0!important;padding:4px!important}
+body.studio-shell.instrument-popout .operator-bar .rack-controls h3{display:none!important}
+body.studio-shell.instrument-popout .operator-bar .rack-options{gap:6px!important;margin:4px 0!important}
+body.studio-shell.instrument-popout .instrument-window-heading{
+  display:flex;flex:none;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;
+  border-bottom:1px solid #385052;background:linear-gradient(100deg,#172629,#11191d);
+}
+body.studio-shell.instrument-popout .instrument-window-heading div{display:grid;gap:3px;min-width:0}
+body.studio-shell.instrument-popout .instrument-window-heading strong{font:12px var(--mono);letter-spacing:.12em;color:#8fe1d8}
+body.studio-shell.instrument-popout .instrument-window-heading span{font:10px var(--mono);color:#94a6a7}
+body.studio-shell.instrument-popout .instrument-window-heading button{
+  flex:none;min-height:32px;background:#142222;border:1px solid #527773;color:#c4e8e2;padding:6px 10px;font:10px var(--mono);cursor:pointer;
+}
+body.studio-shell.instrument-popout .parameter-scroll{
+  display:block!important;flex:1 1 0!important;width:100%!important;min-height:0!important;height:auto!important;
+  overflow:auto!important;padding:10px 12px!important;overscroll-behavior:contain;scrollbar-gutter:stable;
+}
+body.studio-shell.instrument-popout .studio-page[hidden]{display:none!important}
+body.studio-shell.instrument-popout .synth-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+body.studio-shell.instrument-popout .synth-heading>div{flex:1 1 240px}
+body.studio-shell.instrument-popout #open-synth-editor,
+body.studio-shell.instrument-popout #open-drum-editor{display:none!important}
+body.studio-shell.instrument-popout .synth-page-nav{
+  position:sticky!important;top:0!important;display:flex!important;flex-wrap:wrap!important;z-index:12;
+  padding:7px 0!important;background:#10191d!important;
+}
+body.studio-shell.instrument-popout .synth-page-nav button{min-height:36px!important}
+body.studio-shell.instrument-popout #controls .synth-control-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+body.studio-shell.instrument-popout .synth-visuals{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+body.studio-shell.instrument-popout .synth-visual canvas{width:100%;height:120px}
+body.studio-shell.instrument-popout #page-sequence>.seq-toolbar,
+body.studio-shell.instrument-popout #page-sequence #sequence-context,
+body.studio-shell.instrument-popout #page-sequence #step-grid,
+body.studio-shell.instrument-popout #page-sequence #trig-editor,
+body.studio-shell.instrument-popout #page-sequence #workflow-controls,
+body.studio-shell.instrument-popout #page-sequence .sequence-octave,
+body.studio-shell.instrument-popout #page-sequence #seq-keyboard,
+body.studio-shell.instrument-popout #page-sequence #seq-help{display:none!important}
+body.studio-shell.instrument-popout #page-sequence .sequence-playing-surface{margin:4px 0;padding:6px;border:1px solid #2c4144;background:#10191d}
+body.studio-shell.instrument-popout #page-sequence .sequence-playing-surface>h4,
+body.studio-shell.instrument-popout #page-sequence .sequence-playing-surface>.keyboard{display:none!important}
+body.studio-shell.instrument-popout #page-sequence #rack-drumpads{display:flex!important}
+body.studio-shell.instrument-popout #page-sequence #drum-selectors{display:flex!important}
+body.studio-shell.instrument-popout #page-sequence #drum-controls{display:block!important}
+body.studio-shell.instrument-popout #page-sequence #drum-controls[hidden],
+body.studio-shell.instrument-popout #page-sequence #drum-selectors[hidden],
+body.studio-shell.instrument-popout #page-sequence #rack-drumpads[hidden]{display:none!important}
+body.studio-shell.instrument-popout .instrument-editor-empty[hidden]{display:none!important}
+body.studio-shell.instrument-popout .drum-editor-bank-tabs{position:sticky;top:0;z-index:12;display:flex;flex-wrap:wrap;gap:5px;padding:7px 0;background:#10191d}
+body.studio-shell.instrument-popout .drum-editor-bank-tabs button{min-height:34px;padding:6px 10px;background:#142022;border:1px solid #33484a;color:#a9b9b8;font:10px var(--mono);cursor:pointer}
+body.studio-shell.instrument-popout .drum-editor-bank-tabs button.active{background:#17352f;border-color:#6fc6ad;color:#d6ffed}
+body.studio-shell.instrument-popout .drum-editor-panel[hidden]{display:none!important}
+body.studio-shell.instrument-popout #page-sequence .drum-editor-control-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
+body.studio-shell.instrument-popout #page-sequence .drum-editor-panel>.sound-browser{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px;border:1px solid #2c4144;background:#10191d}
+body.studio-shell.instrument-popout #page-sequence .drum-editor-panel>.sound-browser h4{flex-basis:100%;margin:0 0 3px;color:#8fe1d8;font:11px var(--mono)}
+body.studio-shell.instrument-popout #page-sequence .drum-editor-panel>.sound-browser label{display:grid;gap:5px;min-width:160px;color:#aab9b8;font:10px var(--mono)}
+body.studio-shell.instrument-popout .drum-kit-bank>h3{margin:4px 0 8px;color:#8fe1d8;font:11px var(--mono)}
+body.studio-shell.instrument-popout .instrument-sample-panel[hidden]{display:none!important}
+body.studio-shell.instrument-popout #page-sequence .instrument-sample-panel{margin-top:12px;padding:8px;border:1px solid #2c4144;background:#10191d}
+body.studio-shell.instrument-popout #page-sequence .instrument-sample-panel>h3{margin:2px 0 8px}
+body.studio-shell.instrument-popout .instrument-editor-empty{padding:14px;border:1px dashed #526d6e;color:#c2d2d0;font:11px/1.5 var(--mono)}
+body.studio-shell.instrument-popout .instrument-editor-fallback{max-width:min(90vw,520px);padding:20px;background:#111a1e;color:#dbe8e7;border:1px solid #4d6868}
+body.studio-shell.instrument-popout .instrument-editor-fallback input{width:100%;margin:8px 0;padding:8px}
+@media(max-width:760px){
+  body.studio-shell.instrument-popout .operator-bar{max-height:220px!important}
+  body.studio-shell.instrument-popout #controls .synth-control-grid,
+  body.studio-shell.instrument-popout #page-sequence .drum-editor-control-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body.studio-shell.instrument-popout .instrument-window-heading span{font-size:9px}
+}
+@media(max-width:420px){
+  body.studio-shell.instrument-popout .synth-visuals{grid-template-columns:1fr}
+  body.studio-shell.instrument-popout .instrument-window-heading span{display:none}
+}
