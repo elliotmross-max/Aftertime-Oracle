@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 class Node{
-  constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attributes={};this.className='';this.textContent='';this.value='';this.style={};
+  constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attributes={};this.className='';this.textContent='';this.value='';this.style={setProperty:(key,value)=>{this.style[key]=String(value);}};
     this.classList={add:name=>{if(!this.className.split(/\s+/).includes(name))this.className=(this.className+' '+name).trim();},remove:name=>{this.className=this.className.split(/\s+/).filter(x=>x!==name).join(' ');},toggle:(name,on)=>{const enabled=on===undefined?!this.className.split(/\s+/).includes(name):Boolean(on);if(enabled)this.classList.add(name);else this.classList.remove(name);return enabled;}};}
   append(...nodes){for(const node of nodes)if(node){node.parentNode=this;this.children.push(node);}}
   replaceChildren(...nodes){this.children=[];this.append(...nodes);}
@@ -12,7 +12,7 @@ class Node{
 }
 const root=new Node('section'),masterRows=Array.from({length:16},()=>[-1,0,0,0]);masterRows[0]=[0,16,.65,.12];
 const audioCalls=[],videoCalls=[];
-const window={aftertimeMasterMod:{snapshot:()=>masterRows,sourceNames:['LFO 1'],targetNames:Array.from({length:20},(_,i)=>i===16?'Filter cutoff':'Target '+i),addRoute:(...args)=>{audioCalls.push(args);return true;}},
+const window={aftertimeMasterMod:{snapshot:()=>masterRows,sourceNames:['LFO 1','Envelope 1'],targetNames:Array.from({length:20},(_,i)=>i===16?'Filter cutoff':i===17?'Filter resonance':'Target '+i),addRoute:(...args)=>{audioCalls.push(args);return true;}},
   aftertimeSidechain:{snapshot:()=>[[2,7,0,1,.5,.1,.2],[-1,-1,0,0,0,0,0]]},
   aftertimeVideoMod:{sourceNames:['Video LFO 1'],targets:{hue:'Field / color'},addRoute:(...args)=>{videoCalls.push(args);return true;},state:{routes:[{enabled:true,from:0,to:'hue',amount:-.4,lag:.05}]}}};
 const document={createElement:tag=>new Node(tag),createElementNS:(ns,tag)=>new Node(tag)};
@@ -29,10 +29,14 @@ assert(nodes.some(n=>n.textContent.includes('INSERTS FX2 DELAY')&&n.textContent.
 const audioBuilder=nodes.find(n=>n.className==='patch-builder'&&n.dataset.kind==='audio');
 const audioOutput=collect(audioBuilder).find(n=>n.dataset.patchSource==='0'),audioInput=collect(audioBuilder).find(n=>n.dataset.patchInput==='16');
 const audioDepth=collect(audioBuilder).find(n=>n.tagName==='input');audioDepth.value='.25';audioDepth.oninput();
-audioOutput.onpointerdown({clientX:20,clientY:20});audioBuilder.children[1].onpointermove({clientX:180,clientY:70});
+audioOutput.onpointerdown({clientX:20,clientY:20});audioBuilder.querySelector('.patch-jack-board').onpointermove({clientX:180,clientY:70});
 const liveWire=collect(audioBuilder).find(n=>n.className==='patch-wire-preview');assert.equal(liveWire.style.display,'block');
-audioBuilder.children[1].onpointerup({target:audioInput,clientX:180,clientY:70});
+audioBuilder.querySelector('.patch-jack-board').onpointerup({target:audioInput,clientX:180,clientY:70});
 assert.deepEqual(audioCalls[0],[0,16,.25,.04]);
+const audioSelects=collect(audioBuilder).filter(n=>n.tagName==='select');audioSelects[0].value='1';collect(audioBuilder).find(n=>n.textContent==='ADD OUTPUT').onclick();audioSelects[1].value='17';collect(audioBuilder).find(n=>n.textContent==='ADD INPUT').onclick();
+const secondOutput=collect(audioBuilder).find(n=>n.dataset.patchSource==='1'),secondInput=collect(audioBuilder).find(n=>n.dataset.patchInput==='17');
+assert(secondOutput&&secondInput);assert.notEqual(audioOutput.parentNode.style['--cable-color'],secondOutput.parentNode.style['--cable-color']);
+secondOutput.onclick();secondInput.onclick();assert.deepEqual(audioCalls[1],[1,17,.25,.04]);
 const videoBuilder=nodes.find(n=>n.className==='patch-builder'&&n.dataset.kind==='visual');
 const videoOutput=collect(videoBuilder).find(n=>n.dataset.patchSource==='0'),videoInput=collect(videoBuilder).find(n=>n.dataset.patchInput==='0');
 videoOutput.onclick();assert(videoOutput.className.includes('is-armed'));videoInput.onclick();

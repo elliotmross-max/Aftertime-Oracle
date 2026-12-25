@@ -12,10 +12,10 @@ This audit groups the requests from the project’s conversation into reviewable
 
 ## Current release facts
 
-- Local source and the new ARM package are **0.20.27**. The archive replaced the single installed Overtake folder, Move rebooted, and the installed manifest was verified. The prior 0.20.26 folder is saved outside the module scan path for rollback.
-- The device’s raw Remote UI asset URL returned HTTP 401 without the browser session. The installed files and manifest are verified, but a visual check in the user's authenticated browser and an audio listening check remain outstanding.
-- Source changes in this audit are still local/uncommitted. The earlier `b9909ea` state was not confirmed on GitHub; do not assume this package is available from the public page yet.
-- The full `npm test` suite and `npm run build` passed on 0.20.27. DSP tests check finite output and selected sound differences; they do not judge instrument sound by ear or measure CPU load on Move. Tests do not prove Move legend LEDs, volume behavior, a live MP4, or device audio quality.
+- The current local ARM package is **0.20.28**. The previous **0.20.27** package was installed and verified on Move. The 0.20.28 install attempt could not resolve `move.local` from this shell, so do not assume the new build is on Move.
+- The current `npm test` suite and `npm run build` passed on 0.20.28. DSP tests check finite output and selected sound differences; they do not judge instrument sound by ear or measure CPU load on Move. Tests do not prove Move legend LEDs, volume behavior, a live MP4, or device audio quality.
+- The Remote UI asset endpoint previously returned HTTP 401 without the browser session. An authenticated visual check and an audio listening check remain outstanding.
+- GitHub push could not complete because this environment could not resolve `github.com`. The source and release archive are local; GitHub and Pages availability are unconfirmed.
 
 ### 0.20.25 work in the previous iteration
 ### 0.20.26 work in this iteration
@@ -38,6 +38,12 @@ This audit groups the requests from the project’s conversation into reviewable
 - **Source + regression test** — Added selectable internal resampling taps for master post-FX, each track post-inserts, and both return buses. The capture remains mono and eight seconds maximum, assigned directly to the selected pad.
 - **Source + regression test** — Added a Patch Bay with direct audio-modulation and Stargate modulation cable creation, plus a live overview of existing modulation, drum-sidechain and visual routes. Audio routes are sent to the DSP route bank; visual routes are stored in browser state.
 - **Not done** — No new live Move verification, listening approval or actual MP4 playback test was done for this iteration.
+
+### 0.20.28 work in this iteration
+
+- **Source + regression test** — Refined Patch Bay into a modular workspace. Source and destination modules are chosen from menus and added on demand, so the full parameter catalogs are no longer spread across the screen. Click-to-connect and drag-to-connect remain available between added jacks.
+- **Source + regression test** — Cable color now follows the modulation source in the live cable and route overview, making connections from the same source traceable across destinations. The design takes the source-coded cable cue from Madrona Labs Aalto while using Oracle’s own panel layout.
+- **Source + regression test** — Updated the manual and IO page; built the 0.20.28 Overtake and visual-only Stargate archives with checksums. Move installation and GitHub push remain unverified as described above.
 
 ## 1. Product shape and track model
 
