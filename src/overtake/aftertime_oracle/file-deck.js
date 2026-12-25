@@ -53,7 +53,7 @@
     smooth(g.filtered.gain,fm);smooth(g.dry.gain,1-fm);
     smooth(g.delay.delayTime,.04+clamp(master.master_time??.38)*1.45);
     smooth(g.feedback.gain,clamp(master.master_feedback??.35)*.78);
-    smooth(g.echo.gain,clamp(master.master_echo??.12)*.65);
+    smooth(g.echo.gain,clamp(master.master_echo??0)*.65);
     smooth(g.wet.gain,clamp(master.master_space??.16)*.55);
   }
   let masterSignature='';

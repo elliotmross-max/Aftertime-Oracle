@@ -76,7 +76,7 @@
     ['Organs',1,.015,.3,.92,.24,.72,.08,.18,.15,.24],
     ['Textures',3,.35,.66,.7,.8,.48,.28,.06,.45,.7],
     ['Strings',2,.32,.64,.8,.63,.58,.12,.08,.12,.3],
-    ['Mallets',0,.006,.4,.08,.27,.7,.1,.07,.5,.42],
+    ['Struck Bars',0,.006,.4,.08,.27,.7,.1,.07,.5,.42],
     ['Choirs',1,.58,.7,.85,.88,.42,.1,.08,.24,.52],
     ['Metal',0,.006,.68,.12,.62,.77,.38,.08,.78,.91],
     ['Wavetable',3,.14,.5,.68,.56,.69,.16,.1,.2,.4],
@@ -94,7 +94,7 @@
     Organs:['Drawbar','Pipe Loft','Reed Box','Cathedral Air'],
     Textures:['Dust Sheet','Granular Veil','Static Bloom','Tidal Haze'],
     Strings:['Rosin Bow','Chamber Wire','Silk Ensemble','Low Cello'],
-    Mallets:['Wood Block','Marimba Soft','Glass Bar','Steel Tongue'],
+    'Struck Bars':['Wood Block','Marimba Soft','Glass Bar','Steel Tongue'],
     Choirs:['Vowel Mist','Oxygen Choir','Throat Halo','Lunar Voices'],
     Metal:['Titanium Ping','Bell Plate','Iron Rail','Alloy Strike'],
     Wavetable:['Orbit Scan','Spectral Ribbon','Morph Grid','Vector Tide'],
@@ -140,7 +140,13 @@
     ['Vacuum Bells',[3,1,2,2],.88,.64,.81,.12],
     ['Pressure Drums',[2,0,0,0],.65,.18,.73,.27],
     ['Micro Clatter',[1,2,3,1],.22,.8,.18,.85],
-    ['Ocean Shells',[0,3,1,0],.72,.47,.69,.58]
+    ['Ocean Shells',[0,3,1,0],.72,.47,.69,.58],
+    ['Valve Cabinet',[0,1,2,3],.28,.22,.34,.08],
+    ['Patch Laboratory',[2,3,1,0],.45,.42,.47,.28],
+    ['Tape Memory',[0,2,3,1],.33,.31,.65,.34],
+    ['Operator Era',[0,1,2,3],.62,.53,.39,.24],
+    ['Vector Archive',[1,3,0,2],.56,.72,.58,.18],
+    ['Resonant Objects',[9,13,14,5],.78,.65,.78,.10]
   ];
   for(const [family,models,tone,air,tail,noise] of extendedKits){
     for(let v=0;v<4;v++){
@@ -159,11 +165,11 @@
     ['FM Bass','Reactor Bass|Ion Thrust|Rumble Cell|Metal Core|Flux Engine|Phase Fuel',0,.005,.32,.58,.18,.5,.25,.52,.38,.83,.1,.35,2],
     ['Piano Keys','Felt Wire|Glass Upright|Prepared Key|Soft Hammer|Tine Room|Copper Piano',0,.003,.54,.08,.35,.73,.16,.08,.15,.48,.12,.34,1],
     ['Electric Keys','Reed Tines|Velvet EP|Bell Reed|Dusk Keys|Copper Tremolo|Glass Current',0,.006,.45,.25,.32,.68,.18,.12,.23,.7,.2,.2,0],
-    ['Clavinets','Wire Snap|Muted Clavi|Nylon Clack|Funk Coil|Short Reed|Bright Clack',3,.004,.22,.12,.15,.65,.3,.1,.34,.2,.22,.06,1],
+    ['Clavi-inspired Keys','Wire Snap|Muted Clavi|Nylon Clack|Funk Coil|Short Reed|Bright Clack',3,.004,.22,.12,.15,.65,.3,.1,.34,.2,.22,.06,1],
     ['Synth Brass','Solar Section|Bronze Horn|Brass Swell|Low Fanfare|Copper Stack|Signal Trumpet',2,.08,.3,.75,.24,.53,.28,.26,.34,.1,.2,.12,1],
     ['Reeds & Winds','Bamboo Air|Reed Pipe|Breath Tube|Hollow Flute|Oboe Coil|Wind Chamber',1,.13,.44,.7,.4,.54,.18,.07,.12,.28,.18,.3,0],
     ['Plucked Strings','Nylon Pin|Wire Harp|Muted Lute|Glass Pluck|Silver Zither|Wood String',1,.003,.26,.06,.2,.78,.22,.03,.16,.38,.12,.22,1],
-    ['Mallets','Maple Bar|Ceramic Tap|Glass Marimba|Steel Plate Resonance|Soft Vibra|Stone Gong',0,.003,.36,.04,.36,.75,.22,.03,.13,.67,.18,.52,2],
+    ['Mallet-inspired','Maple Bar|Ceramic Tap|Glass Marimba|Steel Plate Resonance|Soft Vibra|Stone Gong',0,.003,.36,.04,.36,.75,.22,.03,.13,.67,.18,.52,2],
     ['Bowed Strings','Rosin Low|Glass Bow|Chamber Wire|Silk Section|Cello Air|Bowed Alloy',2,.28,.55,.78,.68,.55,.22,.08,.12,.22,.32,.42,1],
     ['Vocal Forms','Vowel Reed|Oxygen Mouth|Choir Formant|Alien Syllable|Throat Glass|Breath Choir',1,.17,.5,.72,.55,.52,.38,.06,.13,.38,.36,.85,15],
     ['Ambient Pads','Polar Shelf|Cloud Atlas|Dawn Layer|Lunar Fog|Ocean Halo|Soft Horizon',1,.62,.76,.83,.88,.56,.12,.18,.08,.22,.72,.45,15],
@@ -191,11 +197,110 @@
         filter_env:.08+u*.32,filter_decay:.2+u*.5,velocity:.72+u*.2,spread:.42+u*.5,
         table_mix:clamp(table*(.8+u*.3)),table_x:u,table_y:((i*3+f)%6)/5,
         orbit_depth:clamp(table*.7+u*.15),orbit_rate:.1+u*.65,orbit_shape:(i%4)/3};
+      if(family==='Arp Tones')data.arp_mode=1;
       data._profile=[clamp(spec*(.78+u*.3)),u,((i+f)%6)/5,clamp(.15+u*.7),.12+u*.7,
         .12+u*.7,.08+u*.5,target,i%4, f>=18?1:0];
       voices.push([family+' / '+name,data]);
     });
   });
+
+  // Time Capsule is a playable history of synthesis and sampling workflows,
+  // recreated with Oracle's own oscillator, spectral, wavetable and insert DSP.
+  // The labels describe character and era; no factory device presets are copied.
+  const timeCapsule=[
+    ['KEY MACHINES','Valve Room|Tine Cabinet|Felt Console|Wire Harpsichord|Reed Action|Soft Hammer',0,.004,.44,.14,.32,.76,.14,.06,.18,.38,.12,.22,1],
+    ['TAPE SYSTEMS','Worn Ensemble|Slapback Keys|Flanged Memory|Oxide Choir|Wow Piano|Looped Horizon',1,.045,.55,.58,.62,.61,.18,.08,.20,.24,.24,.32,15],
+    ['PATCHBAY SYNTHS','West Patch|Ring Lab|Low Pass Maze|Voltage Choir|Pulse Garden|Crossed Wires',3,.012,.34,.48,.24,.58,.38,.12,.24,.40,.18,.26,1],
+    ['EARLY DIGITAL','Operator Glass|Phase Alloy|Sixth Harmonic|Metal Ratio|Crystal Index|Bright Algorithm',0,.003,.56,.12,.48,.80,.18,.04,.12,.82,.18,.46,2],
+    ['VECTOR MEMORY','Vector Drift|Frame Choir|Morph Compass|Pixel Brass|Scanline Pad|Orbit Chord',3,.08,.50,.64,.56,.64,.20,.10,.14,.36,.92,.84,18],
+    ['SAMPLER MEMORY','Dust Rewind|Crate Tines|Granular Room|Reverse Relay|Cut Glass|Loop Dust',1,.018,.46,.24,.34,.59,.22,.12,.18,.52,.64,.55,15],
+    ['PHYSICAL OBJECTS','Struck Aluminum|Tension Skin|Pipe Resonator|Spring Table|Wood Chamber|Ceramic Tongue',0,.002,.68,.04,.42,.73,.26,.03,.16,.64,.16,.72,2],
+    ['BROADCAST KEYS','Shortwave Organ|Relay Piano|Night Operator|Carrier Brass|Aerial Choir|Station Drift',2,.02,.42,.62,.44,.48,.34,.14,.22,.28,.42,.38,4]
+  ];
+  timeCapsule.forEach(([family,names,w,a,d,s,r,cut,res,sub,drive,fm,table,spec,target],f)=>{
+    names.split('|').forEach((name,i)=>{
+      const u=i/5,clamp=x=>Math.max(0,Math.min(1,x));
+      const data={waveform:w,level:.59+(i%3)*.018,attack:clamp(a*(.62+u*.82)),decay:clamp(d+u*.10),
+        sustain:clamp(s-u*.08),release:clamp(r+u*.14),cutoff:clamp(cut-u*.13),resonance:clamp(res+u*.18),
+        sub,drive:clamp(drive+u*.12),fm_depth:clamp(fm+u*.14),fm_ratio:[.16,.25,.38,.5,.62,.75][i],
+        pulse_width:.18+u*.62,noise:family==='BROADCAST KEYS'?.02+u*.08:.01+u*.025,
+        fifth:[0,.22,.22,.48,.48,.65][i],vibrato:.035+u*.24,
+        osc2_shape:((w+i+1)%4)/3,osc2_interval:[0,.25,.5,.5,.75,1][i],osc2_mix:.08+u*.25,osc2_width:.24+u*.52,
+        filter_env:.08+u*.34,filter_decay:.18+u*.53,velocity:.72+u*.22,spread:.4+u*.52,
+        table_mix:clamp(table*(.8+u*.32)),table_x:u,table_y:((i*3+f)%6)/5,
+        orbit_depth:clamp(table*.72+u*.14),orbit_rate:.08+u*.70,orbit_shape:(i%4)/3,
+        spectral_mix:clamp(spec*(.78+u*.3)),spectral_x:u,spectral_y:((i*2+f)%6)/5,
+        spectral_motion:clamp(.12+u*.72),spectral_rate:.1+u*.66};
+      data._profile=[data.spectral_mix,data.table_x,data.table_y,data.orbit_depth,data.orbit_rate,
+        .10+u*.62,.10+u*.42,target,i%4,table>.55||spec>.55?1:0];
+      voices.push([family+' / '+name,data]);
+    });
+  });
+
+  // Deep archive: original recipes that borrow broad synthesis ideas from
+  // discontinued instruments and software, never ROM contents or factory
+  // patches. Each family uses a different balance of the current engine's
+  // oscillator, second voice, spectral canvas, wavetable, envelope, filter,
+  // stereo and modulation controls.
+  const archiveFamilies=[
+    ['ANALOG MONO','Coal Relay|Warm Circuit|Rubber Valve|Copper Glide|Night Ladder|Soft Detune|Low Beacon|Melted Key',2,.008,.27,.67,.16,.34,.24,.74,.08,.08,.02,0,0],
+    ['POLY VECTOR','Glass Transit|Blue Compass|Vector Choir|Split Horizon|Prism Chord|Orbit Memory|Color Lattice|Silver Map',3,.025,.48,.62,.38,.65,.19,.34,.12,.22,.88,.62,15],
+    ['FM / RATIO','Alloy Ratio|Bright Algorithm|Iron Triangle|Soft Operator|Crystalline Bell|Folded Tine|Metal Current|Harmonic Engine',0,.003,.52,.12,.48,.82,.22,.08,.09,.86,.18,.27,2],
+    ['FORMANT / VOICE','Vowel Lantern|Throat Signal|Choir Relay|Breath Column|Oxygen String|Mouth of Glass|Hollow Syllable|Soft Formant',1,.075,.52,.72,.62,.48,.28,.08,.13,.32,.31,.88,15],
+    ['GRANULAR MEMORY','Dust Cabinet|Reverse Room|Tape Fragments|Cut Memory|Amber Loop|Grain Cathedral|Slow Rewind|Faded Picture',1,.12,.66,.48,.84,.56,.18,.16,.11,.24,.72,.78,15],
+    ['ADDITIVE ORGAN','Partial Organ|Even Harmonics|Odd Lantern|Pipe Grid|Drawbar Signal|Harmonic Choir|Glass Registers|Tuned Array',0,.006,.36,.78,.24,.71,.14,.18,.07,.45,.08,.95,15],
+    ['MODULAR DRIFT','Open Patch|Control Weather|Crossed Voltage|Looping Cable|Envelope Garden|Clock Current|Patch Horizon|Kinetic Bay',3,.055,.43,.56,.49,.58,.29,.21,.16,.48,.64,.46,1],
+    ['PHYSICAL PLUCK','Tension Wire|Maple Chamber|Struck Membrane|Ceramic String|Spring Bridge|Hollow Timber|Metal Tongue|Damped Stone',0,.002,.62,.06,.26,.76,.22,.04,.20,.66,.14,.64,2],
+    ['TAPE ENSEMBLE','Oxide Sweep|Slow Chorus|Fluttered Brass|Worn Tines|Dub Memory|Clouded Reel|Long Reflection|Soft Wow',2,.11,.54,.58,.78,.56,.18,.22,.09,.28,.52,.42,15],
+    ['EARLY DIGITAL','Pixel Brass|Phase Lattice|Small ROM|Crystal Logic|Blue Data|Four Bit Halo|Index Machine|Numeric Bloom',3,.004,.32,.28,.33,.72,.26,.10,.12,.68,.34,.62,2],
+    ['RADIO / SIGNAL','Shortwave Key|Carrier Bloom|Tuned Static|Beacon Choir|Dial Tone|Sideband Halo|Moon Receiver|Aerial Tines',2,.02,.42,.47,.51,.46,.31,.15,.20,.41,.49,.56,4],
+    ['CINEMATIC HYBRID','Slow Monument|Wide Horizon|Dark Observatory|Luminous Engine|Pressure Choir|Moving Cathedral|Abyssal Signal|Distant Machine',1,.42,.72,.76,.92,.50,.20,.24,.12,.37,.73,.82,15]
+  ];
+  archiveFamilies.forEach(([family,names,w,a,d,s,r,cut,res,sub,drive,fm,table,spec,target],f)=>{
+    const clamp=x=>Math.max(0,Math.min(1,x));
+    names.split('|').forEach((name,i)=>{
+      const phase=((i*5+f*3)%8)/7, sweep=((i*3+f)%8)/7;
+      const tableFamily=['POLY VECTOR','GRANULAR MEMORY','MODULAR DRIFT','CINEMATIC HYBRID'].includes(family);
+      const spectralFamily=['FORMANT / VOICE','ADDITIVE ORGAN','TAPE ENSEMBLE','RADIO / SIGNAL','CINEMATIC HYBRID'].includes(family);
+      const fifth=[0,.22,.44,.66][(i+f)%4];
+      const data={waveform:w,level:.54+((i+f)%4)*.035,
+        attack:clamp(a*(.55+phase*.95)),decay:clamp(d+phase*.13),sustain:clamp(s-phase*.14),release:clamp(r+sweep*.16),
+        cutoff:clamp(cut-sweep*.18),resonance:clamp(res+phase*.17),vibrato:.035+((i*7+f)%8)*.047,fifth,
+        sub:clamp(sub+((i+f)%3)*.08),drive:clamp(drive+phase*.14),fm_depth:clamp(fm+sweep*.13),
+        fm_ratio:[.16,.25,.375,.5,.625,.75,.875,1][(i*3+f)%8],pulse_width:.14+((i*5+f)%8)*.105,
+        noise:family==='RADIO / SIGNAL'?.03+phase*.24:family==='GRANULAR MEMORY'?.01+phase*.09:.008+((i+f)%4)*.012,
+        osc2_shape:((i+f+1)%4)/3,osc2_interval:[0,.25,.5,.5,.75,1,0,.5][(i+f)%8],
+        osc2_mix:.08+phase*.42,osc2_width:.18+sweep*.68,filter_env:.06+phase*.68,filter_decay:.16+sweep*.72,
+        velocity:.66+((i+f)%7)*.045,spread:.28+phase*.68,
+        table_mix:tableFamily?clamp(table*(.55+phase*.58)):.05+phase*.14,table_x:phase,table_y:((i*3+f*2)%8)/7,
+        orbit_depth:tableFamily?clamp(.22+phase*.71):.04+phase*.18,orbit_rate:.07+sweep*.82,orbit_shape:((i+f)%4)/3,
+        spectral_mix:spectralFamily?clamp(spec*(.62+phase*.62)):.025+phase*.15,spectral_x:sweep,
+        spectral_y:((i*2+f*3)%8)/7,spectral_motion:spectralFamily?.12+phase*.75:.04+sweep*.28,
+        spectral_rate:.06+sweep*.83};
+      data._profile=[data.spectral_mix,data.spectral_x,data.spectral_y,data.orbit_depth,data.orbit_rate,
+        .08+phase*.78,.08+sweep*.78,target,(i+f)%4,tableFamily||spectralFamily?1:0];
+      voices.push([family+' / '+name,data]);
+    });
+  });
+
+  // A second drum-kit shelf expands the available synthesis characters with
+  // distinct role maps and processing profiles, rather than cloned pitch rows.
+  const archiveKits=[
+    ['EPROM RHYTHMS',[0,4,8,15],.22,.22,.27,.03],
+    ['DUSTY SAMPLER',[1,7,9,13],.44,.38,.43,.18],
+    ['HYBRID STAGE',[2,5,10,14],.61,.52,.48,.12],
+    ['MODAL OBJECTS',[13,14,9,5],.76,.34,.72,.04],
+    ['CIRCUIT BENT',[3,15,6,11],.42,.72,.28,.26],
+    ['ROOM OF METAL',[10,13,14,2],.69,.24,.84,.08]
+  ];
+  for(const [family,models,tone,air,tail,noise] of archiveKits){
+    for(let v=0;v<4;v++){
+      const labels=['Tight','Wide','Driven','Loose'],clamp=x=>Math.min(.98,Math.max(.02,x));
+      kits.push([family+' / '+labels[v],
+        [.68,clamp(tone*.7+.10+v*.06),clamp(tone+(v-1)*.07),clamp(air+v*.055),clamp(tail*.55+v*.12),clamp(.82-v*.14),clamp(noise+v*.035)],
+        models.map((m,j)=>[m,clamp(.14+j*.21+(v-1.5)*.045),clamp(tail*.68+v*.065-j*.06),clamp(tone*.62+j*.095+v*.04)])]);
+    }
+  }
 
   const voiceKeys=['waveform','level','attack','decay','sustain','release','cutoff','resonance','vibrato','fifth','sub','drive','fm_depth','fm_ratio','pulse_width','noise','osc2_shape','osc2_interval','osc2_mix','osc2_width','filter_env','filter_decay','velocity','spread','table_mix','table_x','table_y','orbit_depth','orbit_rate','orbit_shape','spectral_mix','spectral_x','spectral_y','spectral_motion','spectral_rate'];
   const impactNames=['Dry Room / Close','Dry Room / Driven','Industrial / Press','Industrial / Furnace',

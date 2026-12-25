@@ -35,6 +35,7 @@ async function compile(args: string[]): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  await run('node', ['scripts/build-factory-voices.cjs'], { cwd: root });
   await mkdir(buildDir, { recursive: true });
   await compile(compilerArgs);
   await compile(['-DORACLE_VISUAL_ONLY', ...compilerArgs.map(arg =>

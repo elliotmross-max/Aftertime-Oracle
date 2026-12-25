@@ -12,7 +12,7 @@
     if(typeof a==='string'){const rows=a.split('|').map(x=>x.split(',').map(Number));if(rows.length===6&&rows.every(x=>x.length===7&&x.every(Number.isFinite)))sources=rows;}
     if(typeof b==='string'){const rows=b.split('|').map(x=>x.split(',').map(Number));if(rows.length===16&&rows.every(x=>x.length===4&&x.every(Number.isFinite)))routes=rows;}
     if(typeof c==='string'){const n=c.split('|').map(Number);if(n.length===21)meters=n;}
-    refreshers.forEach(fn=>fn());
+    refreshers.forEach(fn=>fn());window.aftertimePatchbay?.refresh();
   }
   function mount(node,writer){
     if(!node)return;root=node;send=writer;refreshers=[];
@@ -38,7 +38,7 @@
     const details=el('details'),summary=el('summary','ROUTING MATRIX / 16 ROUTES'),routeGrid=el('div');routeGrid.className='master-mod-grid';details.append(summary,routeGrid);root.append(details);details.open=true;
     for(let i=0;i<16;i++){
       const box=el('section');box.className='mod-panel';box.append(el('h4','ROUTE '+(i+1)));routeGrid.append(box);
-      const write=()=>send('master_route_'+i,routes[i].join(','));
+      const write=()=>{send('master_route_'+i,routes[i].join(','));window.aftertimePatchbay?.refresh();};
       function choice(name,opts,k,offset){
         const label=el('label',name+' '),s=el('select');opts.forEach((n,j)=>{const o=el('option',n);o.value=String(j+offset);s.append(o);});
         label.append(s);box.append(label);const update=()=>{if(document.activeElement!==s)s.value=String(routes[i][k]);};
@@ -50,5 +50,10 @@
     }
     refreshers.forEach(fn=>fn());
   }
-  window.aftertimeMasterMod={mount,sync,needsVideo:()=>routes.some(r=>r[0]>=17)};
+  function addRoute(source,target,depth=.5,slew=.04){
+    const at=routes.findIndex(r=>r[0]<0);if(at<0)return false;
+    routes[at]=[Number(source),Number(target),Math.max(-1,Math.min(1,Number(depth)||0)),Math.max(0,Math.min(1,Number(slew)||0))];
+    if(send)send('master_route_'+at,routes[at].join(','));refreshers.forEach(fn=>fn());window.aftertimePatchbay?.refresh();return true;
+  }
+  window.aftertimeMasterMod={mount,sync,addRoute,needsVideo:()=>routes.some(r=>r[0]>=17),snapshot:()=>routes.map(r=>r.slice()),sourceNames,targetNames:targets};
 })();

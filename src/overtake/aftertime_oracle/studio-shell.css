@@ -27,6 +27,7 @@ body.studio-shell .header-actions{display:flex;align-items:center;gap:7px!import
 .visual-heading .instrument-heading-text span{color:#e9b878}
 .instrument-heading h2{margin:2px 0 0;font-size:clamp(18px,2vw,25px);line-height:1.1;letter-spacing:-.035em}
 .instrument-heading button{font:10px var(--mono);padding:6px 8px;white-space:nowrap}
+.quick-mixer-button{min-height:32px;padding:6px 12px!important;border:1px solid #6aa89b!important;background:#17302b!important;color:#c9fff0!important;font:10px var(--mono)!important;letter-spacing:.08em;cursor:pointer}
 .visual-view-controls{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap;margin-left:auto;max-width:100%}
 .visual-view-controls label{display:flex;align-items:center;gap:5px;color:#9db6b9;font:9px var(--mono);white-space:nowrap}
 .visual-view-controls select{min-height:29px;max-width:132px;background:#10191c;border:1px solid #40545a;color:#c7d7d7;padding:5px 7px;font:9px var(--mono)}
@@ -93,6 +94,14 @@ body.studio-shell .gate-page-panel[hidden]{display:none!important}
 body.studio-shell .studio-visual-pane .gate-section-tabs,
 body.studio-shell .studio-visual-pane .gate-bank-tabs{display:flex!important;flex-wrap:wrap!important;gap:4px}
 body.studio-shell .studio-visual-pane .gate-page-content{padding:6px 0}
+.gate-section-fold{border:1px solid #304047;border-radius:4px;background:#101719}
+.gate-section-fold>summary{padding:8px 10px;color:#d7e8e5;font:10px var(--mono);letter-spacing:.1em;cursor:pointer}
+.gate-section-body{padding:8px;min-width:0}
+.gate-popout-button{margin-left:auto!important;min-height:30px!important;padding:5px 8px!important;background:#142326!important;border:1px solid #456368!important;color:#b9e0d8!important;font:10px var(--mono)!important}
+.gate-section-fold{border:1px solid #304047;border-radius:4px;background:#101719}
+.gate-section-fold>summary{padding:8px 10px;color:#d7e8e5;font:10px var(--mono);letter-spacing:.1em;cursor:pointer}
+.gate-section-body{padding:8px;min-width:0}
+.gate-popout-button{margin-left:auto!important;min-height:30px!important;padding:5px 8px!important;background:#142326!important;border:1px solid #456368!important;color:#b9e0d8!important;font:10px var(--mono)!important}
 body.studio-shell .studio-visual-pane .preview-dock:fullscreen,
 body.studio-shell .studio-visual-pane .preview-dock.inline-record-view{
   width:100%!important;height:100%!important;background:#050809;
@@ -199,3 +208,58 @@ body.studio-shell .visual-parameter-scroll .effect-lab label,
 body.studio-shell .visual-parameter-scroll .effect-lab select,
 body.studio-shell .visual-parameter-scroll .effect-lab input{min-width:0;max-width:100%}
 body.studio-shell .visual-parameter-scroll .effect-lab select{width:100%}
+
+/* Keep the Remote Studio's five work areas legible; expose detailed pages only
+   after the user chooses the area they are working in. */
+body.studio-shell .operator-bar .studio-pages{
+  display:grid!important;grid-template-columns:minmax(0,1fr);gap:4px!important;min-width:0;
+}
+body.studio-shell .studio-section-tabs{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;min-width:0;
+}
+body.studio-shell .studio-page-tabs{
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;padding-top:4px;
+  border-top:1px solid #304047;
+}
+body.studio-shell .studio-section-tabs button,
+body.studio-shell .studio-page-tabs button{
+  min-width:0;min-height:30px;white-space:nowrap;text-align:center;padding:5px 7px!important;
+  border:1px solid #34464a!important;border-radius:4px;background:#10191c;color:#aab9ba;
+  font:10px var(--mono);letter-spacing:.05em;cursor:pointer;
+}
+body.studio-shell .studio-section-tabs button[aria-selected=true]{
+  color:#d8eeee;background:#1a2d31;border-color:#57777a!important;
+}
+body.studio-shell .studio-page-tabs button[aria-selected=true]{
+  color:#071010;background:var(--cyan);border-color:var(--cyan)!important;
+}
+.studio-section-fold{border:1px solid #304047;border-radius:5px;background:#101719;min-width:0}
+.studio-section-fold>.studio-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 9px;color:#a9c8c3;font:10px var(--mono);letter-spacing:.1em;cursor:pointer}
+.studio-section-fold[open]>.studio-section-heading{border-bottom:1px solid #304047}
+.section-popout{flex:none;min-height:27px;padding:4px 8px!important;border:1px solid #41615e!important;background:#142224!important;color:#bfece2!important;font:9px var(--mono)!important;cursor:pointer}
+.studio-section-body{padding:9px;min-width:0}
+.section-popout-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid #426568;background:#132124;color:#c6eee6;font:11px var(--mono);letter-spacing:.08em}
+.section-popout-heading button{min-height:30px;padding:5px 9px;border:1px solid #41615e;background:#142224;color:#cbe9e3;font:10px var(--mono)}
+body.section-popout-mode .studio>.topbar,body.section-popout-mode .studio>footer,body.section-popout-mode .studio-mobile-nav{display:none!important}
+body.section-popout-mode .studio-dual-workspace{display:block!important;overflow:auto!important}
+body.section-popout-mode .studio-divider,body.section-popout-mode .studio-visual-pane{display:none!important}
+body.section-popout-mode .studio-audio-pane{display:flex!important;width:100%;height:100%;border:0;border-radius:0}
+body.section-popout-mode .studio-audio-pane>.instrument-heading,body.section-popout-mode .studio-audio-pane>.operator-bar{display:none!important}
+body.section-popout-mode .studio-audio-pane .parameter-scroll{height:100%;max-height:none}
+body.section-popout-mode .studio-section-fold>.studio-section-heading{display:none}
+body.gate-section-popout .studio>.topbar,body.gate-section-popout .studio>footer,body.gate-section-popout .studio-mobile-nav{display:none!important}
+body.gate-section-popout .studio-dual-workspace{display:block!important;overflow:auto!important}
+body.gate-section-popout .studio-audio-pane,body.gate-section-popout .studio-divider{display:none!important}
+body.gate-section-popout .studio-visual-pane{display:flex!important;width:100%;height:100%;border:0;border-radius:0}
+body.gate-section-popout .studio-visual-pane>.instrument-heading{display:none!important}
+body.gate-section-popout .studio-visual-pane .preview-dock{flex:none!important}
+body.gate-section-popout .studio-visual-pane .visual-parameter-scroll{flex:1 1 0;min-height:0}
+body.gate-section-popout .gate-page-panel:not([hidden]) .gate-section-fold>summary{display:none}
+body.studio-shell .studio-section-tabs button:focus-visible,
+body.studio-shell .studio-page-tabs button:focus-visible{outline:2px solid #e9b878;outline-offset:1px}
+@media(max-width:600px){
+  body.studio-shell .studio-section-tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+  body.studio-shell .studio-section-tabs button{font-size:8px;padding:4px 2px!important;letter-spacing:.02em}
+  body.studio-shell .studio-page-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+  body.studio-shell .studio-page-tabs button{flex:0 0 auto;font-size:9px;min-height:28px}
+}

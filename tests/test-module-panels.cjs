@@ -19,10 +19,13 @@ for(const id of Object.keys(profiles)){
 assert.match(html,/id="page-modules"/);
 assert.match(html,/module-panels\.css/);
 assert.match(html,/module-panels\.js/);
-assert.match(studio,/data-page="modules"/);
+assert.match(studio,/\['modules','MODULE DESK'\]/);
 assert.match(studio,/aftertimeModuleBridge=\{values,send,sendKey,openPage:openStudioPage\}/);
 assert.match(studio,/aftertimeModulePanels\?\.sync\(values\)/);
 assert.match(source,/searchParams\.set\('modulePanel',id\)/);
+assert.match(source,/\['synth','SYNTH INSTRUMENTS'\],\['effect','AUDIO EFFECTS'\]/);
+assert.match(source,/MAIN \/ PERFORMANCE/);
+assert.doesNotMatch(source,/\['ROOT'/);
 assert.match(source,/send\('oracle_return_'\+bus/);
 assert.match(source,/send\('oracle_color_'\+bus/);
 assert.match(source,/send\(key,options\?Math\.round\(mapped\):clamp\(v,min,max\)\)/);
@@ -48,6 +51,7 @@ const mountedDocument={readyState:'complete',activeElement:null,body:{classList:
 vm.runInNewContext(source,{window:mountedWindow,document:mountedDocument,URL,URLSearchParams,Number,Math,String,Array,Object});
 assert.equal(moduleHost.dataset.active,'moonds800');
 const collect=(node,tag,out=[])=>{if(node.tagName===tag)out.push(node);node.children.forEach(child=>collect(child,tag,out));return out;};
+assert.equal(collect(moduleHost,'DETAILS').length,2,'synth and effect selectors each fold as a group');
 const selects=collect(moduleHost,'SELECT');assert.ok(selects.length>0);
 selects[0].value='2';selects[0].onchange();
 assert.deepEqual(mountedWindow.aftertimeModuleBridge.sent.at(-1),['waveform',2]);

@@ -685,7 +685,7 @@ static unsigned step_duration(const aftertime_state_t *s,int step){
 static int record_position(aftertime_state_t *s,int lane){
     int current=lane?s->drum_step:s->seq_step;
     int length=lane?s->drum_length:s->seq_length;
-    float phase=fminf(.999f,(float)s->seq_samples/step_duration(s,s->seq_step));
+    float phase=fminf(.999f,(float)s->seq_samples/step_duration(s,current));
     static const float grid[6]={0,4,2,1,.5f,.25f}; /* in sixteenth steps */
     float pos=(float)current+phase;
     if(s->quant_grid>0&&s->quant_grid<=5){
@@ -1999,7 +1999,7 @@ typedef struct {
     uint16_t sample_ranges[RACK_TRACKS][DRUM_PADS][2],browse_ranges[DRUM_PADS][2];
     int slice_count,slice_points[89],slice_first;
     int16_t *resample_data;unsigned resample_frames;atomic_int resample_active;
-    int sample_track,sample_pad,sample_result,sample_status;atomic_int sample_job;
+    int sample_track,sample_pad,sample_result,sample_status,resample_source;atomic_int sample_job;
     int click_on, click_beat, click_left; unsigned click_clock; float click_level, click_phase;
     project_t *project;
     pthread_t project_thread;
@@ -2020,6 +2020,8 @@ typedef struct {
     int spectrum_mode;
     unsigned band_counter;
     float master[MASTER_KEYS], master_effective[MASTER_KEYS], *delay_l, *delay_r, tone_l, tone_r;
+    float output_limit_gain;
+    int master_echo_active;
     float master_lock[RACK_TRACKS][SEQ_STEPS][MASTER_KEYS];
     unsigned master_mask[RACK_TRACKS][SEQ_STEPS];
     float master_filter[FILTER_KEYS];
@@ -2443,6 +2445,11 @@ static void factory_inserts(rack_t *r,int slot,unsigned index,int drums){
 static void rack_load_synth(rack_t *r,int slot,unsigned index){
     if(index>=FACTORY_SYNTH_COUNT)return;
     factory_synth_apply(r->track[slot],index);
+    /* The Arp Tones family carries its performance mode as part of the
+       preset identity, so selecting an ARP patch starts the arpeggiator. */
+    if(index>=FACTORY_ARP_PRESET_START&&index<FACTORY_ARP_PRESET_END){
+        aftertime_state_t *s=r->track[slot];s->arp_mode=1;if(s->arp_rate<0||s->arp_rate>4)s->arp_rate=2;
+    }
     factory_inserts(r,slot,index,0);
     r->synth_preset[slot]=(int)index;
 }
@@ -2527,7 +2534,7 @@ static void factory_kit_apply(aftertime_state_t *s,unsigned index){
        together so browsing a family gives related processing choices. */
     static const unsigned char early_family[12]={1,2,6,0,2,6,5,4,2,7,3,4};
     static const unsigned char named_family[12]={0,6,1,5,1,4,6,2,3,6,5,4};
-    static const unsigned char extended_family[12]={3,1,6,0,2,7,4,7,2,3,6,5};
+    static const unsigned char extended_family[24]={3,1,6,0,2,7,4,7,2,3,6,5,0,1,4,6,2,5,4,0,1,5,6,2};
     unsigned family=index<16?index/2:index<28?early_family[index-16]:
         index<64?named_family[(index-28)/3]:extended_family[(index-64)/4];
     unsigned kit_variant=index<16?index%2:index<28?index%4:index<64?(index-28)%3:(index-64)%4;
@@ -2620,7 +2627,7 @@ static void project_new(rack_t *r){
     for(int t=0;t<RACK_TRACKS;t++){r->crossfade_side[t]=t%2+1;r->crossfade_gain[t]=1;}
     for(int t=0;t<RACK_TRACKS;t++){r->mixer_pan[t]=.5f;r->mixer_solo[t]=r->mixer_output[t]=0;r->loops[t].mode=r->loops[t].source=r->loops[t].recording=r->loops[t].playing=0;r->loops[t].frames=r->loops[t].pos=0;}
     mastering_defaults(&r->mastering);perf_sequence_init(&r->performance);r->perf_manual[0].preset=r->perf_manual[1].preset=-1;r->perf_last_step=-1;
-    const float master_defaults[MASTER_KEYS]={.12f,.38f,.35f,.6f,.75f,0,.1f,.15f,.16f,0,.38f,.5f,.5f,.04f,.8f,.75f};
+    const float master_defaults[MASTER_KEYS]={0,.38f,.35f,.6f,.75f,0,.1f,.15f,0,0,.38f,.5f,.5f,.04f,.8f,.75f};
     memcpy(r->master,master_defaults,sizeof(r->master));
     {float f[4]={.95f,.1f,0,0};memcpy(r->master_filter,f,sizeof(f));}
     memset(r->insert_mask,0,sizeof(r->insert_mask));
@@ -2693,7 +2700,7 @@ static void *rack_create(const char *dir,const char *defaults) {
     for(int t=0;t<RACK_TRACKS;t++){r->crossfade_side[t]=t%2+1;r->crossfade_gain[t]=1;}
     for(int t=0;t<RACK_TRACKS;t++){r->mixer_pan[t]=.5f;r->mixer_solo[t]=r->mixer_output[t]=0;r->loops[t].mode=r->loops[t].source=r->loops[t].recording=r->loops[t].playing=0;r->loops[t].frames=r->loops[t].pos=0;}
     mastering_defaults(&r->mastering);perf_sequence_init(&r->performance);r->perf_manual[0].preset=r->perf_manual[1].preset=-1;r->perf_last_step=-1;
-    const float master_defaults[MASTER_KEYS]={.12f,.38f,.35f,.6f,.75f,0,.1f,.15f,.16f,0,.38f,.5f,.5f,.04f,.8f,.75f};
+    const float master_defaults[MASTER_KEYS]={0,.38f,.35f,.6f,.75f,0,.1f,.15f,0,0,.38f,.5f,.5f,.04f,.8f,.75f};
     memcpy(r->master,master_defaults,sizeof(master_defaults));r->master_dirty=1;
     gm_rev_params_default(&r->reverb_params);
     for(int i=0;i<RACK_TRACKS;i++){
@@ -3083,10 +3090,11 @@ static void rack_set(void *instance,const char *key,const char *value){
         }return;
     }
     if(!strcmp(key,"resample_start")){
-        int track,pad;
-        if(sscanf(value,"%d,%d",&track,&pad)!=2||track<0||track>=RACK_TRACKS||pad<0||pad>=DRUM_PADS||
+        int track,pad,source=0;
+        int fields=sscanf(value,"%d,%d,%d",&track,&pad,&source);
+        if(fields<2||track<0||track>=RACK_TRACKS||pad<0||pad>=DRUM_PADS||source<0||source>6||
            !r->resample_data||!r->project_thread_started||atomic_load(&r->sample_job)!=0||atomic_load(&r->resample_active))return;
-        r->sample_track=track;r->sample_pad=pad;r->slice_count=0;r->resample_frames=0;
+        r->sample_track=track;r->sample_pad=pad;r->resample_source=source;r->slice_count=0;r->resample_frames=0;
         r->sample_status=3;atomic_store(&r->resample_active,1);return;
     }
     if(!strcmp(key,"resample_stop")){
@@ -4181,6 +4189,7 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
     if(frames>MOVEFORGE_BLOCK_FRAMES)frames=MOVEFORGE_BLOCK_FRAMES;
     float mix[MOVEFORGE_BLOCK_FRAMES*2]={0};
     float click_mix[MOVEFORGE_BLOCK_FRAMES*2]={0};
+    float sample_tap[MOVEFORGE_BLOCK_FRAMES*2]={0};
     int16_t block[MOVEFORGE_BLOCK_FRAMES*2];
     float sends[2][MOVEFORGE_BLOCK_FRAMES*2]={{0}};
     for(int t=0;t<RACK_TRACKS;t++)memset(r->track[t]->side_mod,0,sizeof(r->track[t]->side_mod));
@@ -4260,6 +4269,7 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
             for(int i=0;i<frames*2;i++){
                 if(!(i&1))cg+=delta;
                 float v=(float)block[i]*r->gain[t]*cg*((i&1)?gr:gl);
+                if(r->resample_source==t+1)sample_tap[i]+=v;
                 int dest=r->mixer_output[t];if(dest==0)mix[i]+=v;else sends[dest-1][i]+=v;
                 for(int b=0;b<2;b++)if(dest!=b+1)sends[b][i]+=v*r->oracle_fx.sends[t][b];
                 float normalized=v/32768.0f;
@@ -4311,10 +4321,13 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
             wet_l[i]=wet_l[i]*(1-color[0])+(block[2*i]/32768.0f)*color[0];
             wet_r[i]=wet_r[i]*(1-color[0])+(block[2*i+1]/32768.0f)*color[0];
         }
-        gm_rev_process(r->return_rev[b],wet_l,wet_r,rev_l,rev_r,frames);
+        if(color[1]>.001f)gm_rev_process(r->return_rev[b],wet_l,wet_r,rev_l,rev_r,frames);
         for(int i=0;i<frames;i++){
-            mix[2*i]+=32768.0f*(wet_l[i]*(1-color[1])+rev_l[i]*color[1]);
-            mix[2*i+1]+=32768.0f*(wet_r[i]*(1-color[1])+rev_r[i]*color[1]);
+            float return_l=color[1]>.001f?wet_l[i]*(1-color[1])+rev_l[i]*color[1]:wet_l[i];
+            float return_r=color[1]>.001f?wet_r[i]*(1-color[1])+rev_r[i]*color[1]:wet_r[i];
+            mix[2*i]+=32768.0f*return_l;
+            mix[2*i+1]+=32768.0f*return_r;
+            if(r->resample_source==5+b){sample_tap[2*i]+=32768.0f*return_l;sample_tap[2*i+1]+=32768.0f*return_r;}
         }
     }
     if(r->preview_left>0){
@@ -4381,25 +4394,39 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
     float bpm=r->track[r->focus]->tempo;
     const float divisions[8]={.125f,.25f,.333333f,.5f,.75f,1.0f,1.5f,2.0f};
     float seconds=m[5]>.5f?(60.0f/bpm)*divisions[(int)(m[1]*7.999f)]:.04f+m[1]*2.8f;
-    unsigned tap=(unsigned)fmaxf(1.0f,fminf((float)(MASTER_DELAY-1),seconds*SAMPLE_RATE));
-    for(int i=0;i<frames;i++){
-        unsigned pos=r->delay_pos,read=(pos-tap)&(MASTER_DELAY-1u);
-        float l=mix[i*2]/32768.0f,rr=mix[i*2+1]/32768.0f;
-        float dl=r->delay_l[read],dr=r->delay_r[read],coef=.015f+m[3]*.75f;
-        r->tone_l+=coef*(dl-r->tone_l);r->tone_r+=coef*(dr-r->tone_r);
-        float drive=1.0f+m[6]*4.0f;
-        float fl=r->tone_l*drive,fr=r->tone_r*drive;
-        fl=fl/(1.0f+fabsf(fl));fr=fr/(1.0f+fabsf(fr));
-        float width=m[4],fb=m[2]*.91f;
-        r->delay_l[pos]=l+fb*(fl*(1-width)+fr*width);
-        r->delay_r[pos]=rr+fb*(fr*(1-width)+fl*width);
-        r->delay_pos=(pos+1u)&(MASTER_DELAY-1u);
-        in_l[i]=l+fl*m[7];in_r[i]=rr+fr*m[7];
-        mix[i*2]=(l+fl*m[0])*32768.0f;
-        mix[i*2+1]=(rr+fr*m[0])*32768.0f;
+    if(m[0]>.001f){
+      unsigned tap=(unsigned)fmaxf(1.0f,fminf((float)(MASTER_DELAY-1),seconds*SAMPLE_RATE));
+      for(int i=0;i<frames;i++){
+          unsigned pos=r->delay_pos,read=(pos-tap)&(MASTER_DELAY-1u);
+          float l=mix[i*2]/32768.0f,rr=mix[i*2+1]/32768.0f;
+          float dl=r->delay_l[read],dr=r->delay_r[read],coef=.015f+m[3]*.75f;
+          r->tone_l+=coef*(dl-r->tone_l);r->tone_r+=coef*(dr-r->tone_r);
+          float drive=1.0f+m[6]*4.0f;
+          float fl=r->tone_l*drive,fr=r->tone_r*drive;
+          fl=fl/(1.0f+fabsf(fl));fr=fr/(1.0f+fabsf(fr));
+          float width=m[4],fb=m[2]*.91f;
+          r->delay_l[pos]=l+fb*(fl*(1-width)+fr*width);
+          r->delay_r[pos]=rr+fb*(fr*(1-width)+fl*width);
+          r->delay_pos=(pos+1u)&(MASTER_DELAY-1u);
+          in_l[i]=l+fl*m[7];in_r[i]=rr+fr*m[7];
+          mix[i*2]=(l+fl*m[0])*32768.0f;
+          mix[i*2+1]=(rr+fr*m[0])*32768.0f;
+      }
+      r->master_echo_active=1;
+    }else{
+      if(r->master_echo_active){
+          memset(r->delay_l,0,MASTER_DELAY*sizeof(float));
+          memset(r->delay_r,0,MASTER_DELAY*sizeof(float));
+          r->tone_l=r->tone_r=0;
+          r->master_echo_active=0;
+      }
+      r->delay_pos=(r->delay_pos+(unsigned)frames)&(MASTER_DELAY-1u);
+      for(int i=0;i<frames;i++)in_l[i]=mix[2*i]/32768.0f,in_r[i]=mix[2*i+1]/32768.0f;
     }
-    gm_rev_process(r->reverb,in_l,in_r,wet_l,wet_r,frames);
-    for(int i=0;i<frames;i++){mix[i*2]+=wet_l[i]*m[8]*32768.0f;mix[i*2+1]+=wet_r[i]*m[8]*32768.0f;}
+    if(m[8]>.001f){
+        gm_rev_process(r->reverb,in_l,in_r,wet_l,wet_r,frames);
+        for(int i=0;i<frames;i++){mix[i*2]+=wet_l[i]*m[8]*32768.0f;mix[i*2+1]+=wet_r[i]*m[8]*32768.0f;}
+    }
     perf_event_t pa=r->perf_manual[0];
     if(pa.preset<0&&r->running)pa=r->performance.step[0][perf_step];
     perf_audio_process(&r->perf_audio,mix,frames,pa,bpm);
@@ -4415,6 +4442,21 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
        instrument inserts, master filter, sends, performance FX and mastering
        chain so a wet or saturated patch cannot smear or distort the click. */
     for(int i=0;i<frames*2;i++)mix[i]+=click_mix[i];
+    /* Last-stage linked safety limiter prevents inter-track, send and
+       performance-FX summing from hard-clipping the Move DAC or recording.
+       It is independent of the creative master FX so the metronome stays dry. */
+    if(!(r->output_limit_gain>0.0f&&r->output_limit_gain<=1.0f))r->output_limit_gain=1.0f;
+    const float output_ceiling=.89125094f; /* -1 dBFS */
+    const float output_release=1.0f-expf(-1.0f/(SAMPLE_RATE*.08f));
+    for(int i=0;i<frames;i++){
+        float left=mix[2*i]/32768.0f,right=mix[2*i+1]/32768.0f;
+        float peak=fmaxf(fabsf(left),fabsf(right));
+        float target=peak>output_ceiling?output_ceiling/peak:1.0f;
+        if(target<r->output_limit_gain)r->output_limit_gain=target;
+        else r->output_limit_gain+=output_release*(target-r->output_limit_gain);
+        mix[2*i]=left*r->output_limit_gain*32768.0f;
+        mix[2*i+1]=right*r->output_limit_gain*32768.0f;
+    }
     for(int ch=0;ch<2;ch++){
       float pk=0,energy=0;
       for(int i=0;i<frames;i++){float x=mix[2*i+ch]/32768.0f;pk=fmaxf(pk,fabsf(x));energy+=x*x;}
@@ -4427,8 +4469,12 @@ static void rack_render_input(void *instance,int16_t *out,int frames,const int16
     }
     int rec=atomic_load(&r->resample_active);
     if(rec){
-      for(int i=0;rec==1&&i<frames&&r->resample_frames<RESAMPLE_FRAMES;i++)
-        r->resample_data[r->resample_frames++]=(int16_t)(((int)out[2*i]+(int)out[2*i+1])/2);
+      for(int i=0;rec==1&&i<frames&&r->resample_frames<RESAMPLE_FRAMES;i++){
+        int left,right;
+        if(r->resample_source==0){left=out[2*i];right=out[2*i+1];}
+        else {left=(int)sample_tap[2*i];right=(int)sample_tap[2*i+1];}
+        r->resample_data[r->resample_frames++]=(int16_t)((left+right)/2);
+      }
       if(rec==2||r->resample_frames>=RESAMPLE_FRAMES){
         atomic_store(&r->resample_active,0);r->sample_status=1;atomic_store(&r->sample_job,4);
       }

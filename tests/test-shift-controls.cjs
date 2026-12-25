@@ -32,8 +32,10 @@ function flushStepOutputs(){
  for(let i=0;i<8;i++)vm.runInContext('frame+=2;paintStepOutputBatch()',ctx);
 }
 cc(ctx.MoveShift);flushStepOutputs();
-for(const i of [0,1,2,4,5,6,8,9,10,11,14,15])assert.equal(buttonLeds.get(16+i),ctx.WhiteLedBright,'legend lamp for Shift + Step '+(i+1));
-for(const i of [3,7,12,13])assert.equal(buttonLeds.get(16+i),ctx.WhiteLedOff,'host-owned or inapplicable legend lamp for Step '+(i+1));
+for(const i of [0,1,2,3,4,5,6,8,9,10,11,14,15])assert.equal(buttonLeds.get(16+i),ctx.WhiteLedBright,'legend lamp for Shift + Step '+(i+1));
+for(const i of [7,12,13])assert.equal(buttonLeds.get(16+i),ctx.WhiteLedOff,'host-owned or inapplicable legend lamp for Step '+(i+1));
+cc(ctx.MoveSteps[3]);cc(ctx.MoveSteps[3],0);
+assert.equal(vm.runInContext('page===24',ctx),true,'Shift + Step 4 opens the mixer directly');
 assert.equal(stepLeds.get(ctx.MoveSteps[0]),ctx.LightAmber,'RGB step lamp remains independent from its legend lamp');
 const pageBeforeSynthLayout=vm.runInContext('page',ctx);
 cc(ctx.MoveSteps[7]);cc(ctx.MoveSteps[7],0);

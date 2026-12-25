@@ -42,10 +42,15 @@
     const nav=document.createElement('nav');nav.className='gate-page-nav';nav.setAttribute('aria-label','Stargate sections');
     const tabs=document.createElement('div');tabs.className='gate-section-tabs';nav.append(tabs);
     const sub=document.createElement('div');sub.className='gate-bank-tabs';nav.append(sub);
+    const pop=document.createElement('button');pop.type='button';pop.className='gate-popout-button';pop.textContent='POP OUT SECTION ↗';pop.title='Open the selected Stargate control section in a separate window';nav.append(pop);
     const content=document.createElement('div');content.className='gate-page-content';
     const panels=groups.map(([name,nodes])=>{
       const panel=document.createElement('section');panel.className='gate-page-panel';panel.setAttribute('aria-label',name);
-      for(const node of nodes)if(node)panel.append(node);
+      const fold=document.createElement('details');fold.className='gate-section-fold';fold.open=true;
+      const summary=document.createElement('summary');summary.textContent=name;
+      const body=document.createElement('div');body.className='gate-section-body';
+      for(const node of nodes)if(node)body.append(node);
+      fold.append(summary,body);panel.append(fold);
       content.append(panel);return panel;
     });
     hero?.remove();
@@ -66,13 +71,26 @@
         b.classList.toggle('active',n===name);b.setAttribute('aria-pressed',String(n===name));
         b.onclick=()=>showPage(n);sub.append(b);
       }
+      pop.textContent='POP OUT '+name+' ↗';
     }
     sections.forEach(([name,names])=>{
       const b=document.createElement('button');b.type='button';b.textContent=name;
       b.onclick=()=>showPage(names.find(n=>pageIndex(n)>=0));tabs.append(b);
     });
+    pop.onclick=()=>{
+      const name=groups[activePage]?.[0];if(!name)return;
+      const url=new URL(window.location.href);url.searchParams.set('gateSection',name);url.searchParams.delete('capture');
+      let child=null;try{child=window.open(url.href,'aftertime-stargate-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),'popup=yes,width=1280,height=900,resizable=yes,scrollbars=yes');}catch(_){}
+      if(child){child.focus();return;}
+      let dialog=document.querySelector('#gate-popout-fallback');
+      if(!dialog){dialog=document.createElement('dialog');dialog.id='gate-popout-fallback';dialog.className='oracle-manual-dialog';const p=document.createElement('p');p.textContent='The host blocked the separate window. Open the live Stargate section in a new tab, then move that tab to another window.';const a=document.createElement('a');a.textContent='OPEN SECTION IN NEW TAB';a.target='_blank';a.rel='opener';const close=document.createElement('button');close.type='button';close.textContent='CLOSE';close.onclick=()=>dialog.close();dialog.append(p,a,close);document.body.append(dialog);}
+      const fallbackUrl=new URL(window.location.href);fallbackUrl.searchParams.set('gateSection',name);fallbackUrl.searchParams.delete('capture');dialog.querySelector('a').href=fallbackUrl.href;dialog.showModal();
+    };
     panels.forEach(panel=>panel.hidden=true);
-    showPage(pageIndex('WORLD')>=0?'WORLD':groups[0]?.[0]);
+    const requested=new URLSearchParams(window.location.search).get('gateSection');
+    const target=pageIndex(requested)>=0?requested:(pageIndex('WORLD')>=0?'WORLD':groups[0]?.[0]);
+    if(requested&&pageIndex(requested)>=0){document.body.classList.add('gate-section-popout');const heading=document.createElement('header');heading.className='section-popout-heading';const title=document.createElement('strong');title.textContent='STARGATE / '+requested;const close=document.createElement('button');close.type='button';close.textContent='CLOSE WINDOW';close.onclick=()=>window.close();heading.append(title,close);root.prepend(heading);}
+    showPage(target);
     return {open(name){if(pageIndex(name)<0)return false;showPage(name);return true;}};
   }
   window.aftertimeStargatePages={mount(root){instance=mount(root);},open(name){return instance?.open(name);}};

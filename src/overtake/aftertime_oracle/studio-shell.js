@@ -18,7 +18,12 @@
     const name=document.createElement('h2');name.textContent=title;text.append(small,name);h.append(text);return h;
   };
   const ah=heading('audio-heading','Sound studio','01 / AUDIO');
-  const vh=heading('visual-heading','Stargate','02 / VISUAL');
+  const vh=heading('visual-heading','Preview','02 / VISUAL');
+  const quickMix=document.createElement('button');quickMix.type='button';quickMix.className='quick-mixer-button';
+  quickMix.textContent='MIXER';quickMix.title='Open track levels, meters, routing and master processing';
+  quickMix.onclick=()=>window.aftertimeModuleBridge?.openPage('master');ah.append(quickMix);
+  const visualHeading=vh.querySelector('h2');
+  window.aftertimeSetVisualHeading=page=>{if(visualHeading)visualHeading.textContent=page==='video'?'Stargate':'Preview';};
   const viewTools=make('div','visual-view-controls');
   const previewLayout=document.getElementById('preview-layout');
   if(previewLayout){
@@ -83,6 +88,7 @@
   studio.querySelector('.layout-menu')?.remove();
   studio.querySelector('.mini-aperture')?.remove();studio.querySelector('.mini-quick')?.remove();
   document.body.classList.add('studio-shell');
+  window.aftertimeSetVisualHeading(document.body.dataset.studioPage);
   let share=50;
   try{const n=Number(localStorage.getItem('aftertime-audio-share'));if(n>=32&&n<=68)share=n;}catch(_){}
   function setShare(n,save=false){

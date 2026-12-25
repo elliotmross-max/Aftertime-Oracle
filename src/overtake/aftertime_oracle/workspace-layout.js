@@ -198,5 +198,8 @@
     master.classList.add('banked-device');master.open=true;
   }
   const matrix=document.getElementById('page-matrix');
-  if(matrix)bankDevice(matrix,[['MASTER MOD',matrix.querySelector('#master-mod')],['SIDECHAIN',matrix.querySelector('#sidechain-panel')],['VIDEO ROUTING',matrix.querySelector('#video-mod-matrix')]],'Modulation sections');
+  if(matrix){
+    bankDevice(matrix,[['MASTER MOD',matrix.querySelector('#master-mod')],['SIDECHAIN',matrix.querySelector('#sidechain-panel')],['VIDEO ROUTING',matrix.querySelector('#video-mod-matrix')]],'Modulation sections');
+    const patchBay=matrix.querySelector('#patch-cables');if(patchBay)matrix.prepend(patchBay);
+  }
 })();

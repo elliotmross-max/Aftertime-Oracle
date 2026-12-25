@@ -60,6 +60,10 @@ static void master_mod_tick(master_mod_config_t *c,master_mod_runtime_t *v,float
     for(int i=0;i<20;i++)m[i]=clamp01(m[i]);
 }
 static void master_filter_process(master_mod_runtime_t *v,float *mix,int frames,const float *m){
+    if(m[19]<=.001f){
+        v->ic1[0]=v->ic1[1]=v->ic2[0]=v->ic2[1]=0;
+        return;
+    }
     float cutoff=25.0f*powf(800.0f,m[16]);
     float g=tanf(3.141592653589793f*fminf(cutoff,20000)/SAMPLE_RATE);
     float k=2.0f-1.92f*m[17],a1=1/(1+g*(g+k)),a2=g*a1,a3=g*a2;

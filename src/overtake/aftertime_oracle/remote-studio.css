@@ -480,12 +480,22 @@ body.expanded-preview .studio .preview-dock .canvas-wrap{width:100%!important;he
 .deck-fx label{display:grid;gap:5px;padding:8px;border:1px solid #354e42}
 .deck-fx input{width:100%;accent-color:#80d3ad}.deck-fx output{color:#9bd5ae}
 
-.preset-browser-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;border:1px solid var(--line);width:100%;min-width:0}
+.preset-browser-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;border:1px solid var(--line);width:100%;min-width:0;background:#0b1112}
 .preset-browser-panel[hidden]{display:none}
-.preset-browser-panel>strong,.preset-browser-panel>input,.preset-browser-list{grid-column:1/-1}
+.preset-browser-header{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;min-width:0}
+.preset-browser-header>strong{color:var(--cyan);font:10px var(--mono);letter-spacing:.08em}
+.preset-browser-summary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font:10px var(--mono)}
+.preset-browser-panel>input,.preset-browser-list{grid-column:1/-1}
 .preset-browser-list{max-height:220px;overflow:auto;display:grid;gap:3px;align-content:start}
 .preset-browser-list button{text-align:left}
 .preset-browser-list button[aria-selected="true"]{outline:1px solid var(--accent,#69d9d0);color:var(--accent,#69d9d0)}
+.preset-browser-panel.is-collapsed{grid-template-columns:minmax(0,1fr) auto;padding:7px 9px}
+.preset-browser-panel.is-collapsed .preset-browser-header{grid-column:1/-1}
+.preset-browser-panel.is-collapsed .preset-browser-header{grid-template-columns:auto minmax(0,1fr) auto auto}
+.preset-browser-panel.is-collapsed>input,.preset-browser-panel.is-collapsed>.preset-browser-list{display:none}
+.preset-browser-panel.is-collapsed>button:not(.preset-browser-fold){display:none}
+.preset-browser-fold{padding:6px 8px!important;font-size:9px!important}
+@media(max-width:620px){.preset-browser-header{grid-template-columns:minmax(0,1fr) auto auto}.preset-browser-header>strong{grid-column:1/-1}.preset-browser-summary{grid-column:1;grid-row:2}.preset-browser-panel.is-collapsed .preset-browser-header>strong{grid-column:1}.preset-browser-panel.is-collapsed .preset-browser-summary{grid-column:1;grid-row:2}}
 
 /* Flight console and display overlay */
 .flight-console{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(180px,1fr);gap:14px;padding:12px;border:1px solid #34484a;background:linear-gradient(135deg,#172326,#0b1114)}

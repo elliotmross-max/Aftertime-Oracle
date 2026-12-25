@@ -15,6 +15,7 @@ int main(void){
   }
   assert(atomic_load(&m.meter[4])>100);
   rack_t *r=rack_create("/tmp/aftertime-master-test","");assert(r);
+  assert(r->master[0]==0&&r->master[8]==0); /* expensive wet buses begin bypassed */
   for(int t=0;t<4;t++)for(int s=0;s<16;s++)assert(!r->track[t]->seq_on[s]&&!r->track[t]->drum_pattern[s]);
   rack_set(r,"mixer_pan_0",".25");rack_set(r,"mixer_solo_0","1");
   rack_set(r,"mixer_output_0","2");rack_set(r,"mastering_param_44",".9");
@@ -29,6 +30,21 @@ int main(void){
   rack_set(r,"insert_0_0","12,1,.4,.5,.2,.1");
   assert(r->insert_mask[0][r->track[0]->seq_step]&1);
   rack_set(r,"clear_automation","3");assert(!r->insert_mask[0][0]);
+  /* Zero-wet master paths short-circuit but preserve clean dry output and
+     clear stale delay memory after the effect is switched off. */
+  float dry[256];for(int i=0;i<256;i++)dry[i]=(float)(i-128)*31.0f;
+  float copy[256];memcpy(copy,dry,sizeof(dry));float fm[20]={0};fm[16]=.95f;fm[17]=.1f;fm[18]=0;fm[19]=0;
+  master_mod_runtime_t filter_runtime={0};filter_runtime.ic1[0]=1;filter_runtime.ic2[1]=1;
+  master_filter_process(&filter_runtime,dry,128,fm);
+  assert(!memcmp(copy,dry,sizeof(dry))&&filter_runtime.ic1[0]==0&&filter_runtime.ic2[1]==0);
+  perf_audio_t perf={0};perf_event_t no_pad={.preset=-1};float perf_mix[256];
+  for(int i=0;i<256;i++)perf_mix[i]=(float)(i-80)*13.0f;
+  memcpy(copy,perf_mix,sizeof(copy));perf_audio_process(&perf,perf_mix,128,no_pad,120);
+  assert(!memcmp(copy,perf_mix,sizeof(copy))&&perf.pos==128&&perf.ring[0][0]==copy[0]/32768.0f);
+  r->master_echo_active=1;r->delay_l[0]=1;r->delay_r[1]=1;r->tone_l=r->tone_r=1;
+  rack_set(r,"master_echo","0");rack_set(r,"master_space","0");
+  rack_render_input(r,out,128,input,1);
+  assert(!r->master_echo_active&&r->delay_l[0]==0&&r->delay_r[1]==0&&r->tone_l==0&&r->tone_r==0);
   rack_set(r,"perf_visual","2,.5,.5,.5,.5,.5,.5,.5,.5");
   assert(r->perf_manual[1].preset==2);
   rack_set(r,"perf_visual","-1");

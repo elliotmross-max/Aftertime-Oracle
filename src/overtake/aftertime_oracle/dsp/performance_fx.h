@@ -27,6 +27,16 @@ static void perf_audio_process(perf_audio_t *p,float *mix,int frames,perf_event_
     if(id!=p->previous&&id>=0){p->phase=0;p->elapsed=0;p->anchor=p->pos;}
     p->previous=id;
     float *m=e.macro;
+    /* Keep the rolling capture buffer warm for instant reverse/stutter entry,
+       but skip effect math while no pad is held and the release is over. */
+    if(id<0&&p->wet<=.001f){
+      for(int i=0;i<frames;i++){
+        unsigned pos=p->pos;
+        p->ring[0][pos]=mix[2*i]/32768.0f;p->ring[1][pos]=mix[2*i+1]/32768.0f;
+        p->pos=(pos+1)&(PERF_RING-1);
+      }
+      return;
+    }
     const float div[8]={.0625f,.125f,.25f,.5f,1,2,4,8};
     float beats=div[(int)(clamp01(m[0])*7.999f)];
     unsigned len=(unsigned)fmaxf(8,fminf(PERF_RING-2,44100.0f*60.0f/fmaxf(40,bpm)*beats));

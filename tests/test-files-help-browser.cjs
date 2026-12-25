@@ -34,12 +34,23 @@ const server=http.createServer((req,res)=>{
    await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:point.x,y:point.y,button:'left',clickCount:1});
  }
  assert.equal(await evalJS("!!document.querySelector('.studio-audio-pane') && !!document.querySelector('.studio-visual-pane #field')"),true);
+ assert.equal(await evalJS("typeof window.aftertimeOpenPresetBrowser==='function'"),true,'preset browser is mounted');
+ assert.equal(await evalJS("document.querySelectorAll('.studio-section-tabs [data-section]').length"),5,'Remote Studio exposes five work areas');
+ assert.equal(await evalJS("document.querySelector('.studio-section-tabs [data-section=sound]').getAttribute('aria-selected')"),'true','Sound is the initial work area');
+ assert.equal(await evalJS("document.querySelector('.studio-page-tabs [data-page=synth]').getAttribute('aria-selected')"),'true','Synth is the initial sound page');
+ assert.equal(await evalJS("[...document.querySelectorAll('.studio-section-tabs [data-section]')].map(b=>b.textContent).join(',')"),'PLAY,SOUND,STARGATE,MIX,PROJECT','Primary work areas stay concise and stable');
+ assert.equal(await evalJS("document.querySelector('.studio-visual-pane h2').textContent"),'Preview','Preview does not claim Stargate is selected');
  assert.equal(await evalJS("(()=>{let r=document.querySelector('#field').getBoundingClientRect();return r.width>100&&r.height>60})()"),true);
  assert.equal(await evalJS("(()=>{let p=document.querySelector('.studio-audio-pane'),n=p.querySelector('.studio-pages');return n.scrollWidth<=n.clientWidth+2})()"),true,'Audio navigation overflow');
  if(await evalJS("matchMedia('(max-width:620px)').matches"))await click('.studio-mobile-nav button:nth-child(2)');
  await click('.gate-section-tabs button:nth-child(4)');
  assert.equal(await evalJS("!!document.querySelector('.gate-section-tabs button:nth-child(4).active')"),true);
  if(await evalJS("matchMedia('(max-width:620px)').matches"))await click('.studio-mobile-nav button:first-child');
+ await click('.studio-section-tabs [data-section="stargate"]');
+ assert.equal(await evalJS("document.body.dataset.studioPage==='video' && document.querySelector('.studio-visual-pane h2').textContent==='Stargate'"),true,'Stargate is named only when its work area is selected');
+ if(await evalJS("matchMedia('(max-width:620px)').matches"))await click('.studio-mobile-nav button:first-child');
+ await click('.studio-section-tabs [data-section="sound"]');
+ assert.equal(await evalJS("document.body.dataset.studioPage==='synth' && document.querySelector('.studio-visual-pane h2').textContent==='Preview'"),true,'Leaving Stargate returns the preview label');
  await click('.studio-links summary');
  assert.equal(await evalJS("document.querySelector('.studio-links').open"),true);
  await click('.files-help-items button');
@@ -54,7 +65,15 @@ const server=http.createServer((req,res)=>{
 
  await evalJS("window.schwungRemote.setParam('overtake_dsp:track_select','2')");
  await new Promise(r=>setTimeout(r,200));
- await click('[data-page="sequence"]');
+ await click('.studio-section-tabs [data-section="perform"]');
+ assert.equal(await evalJS("document.querySelector('.studio-page-tabs [data-page=sequence]').getAttribute('aria-selected')"),'true','Opening Play selects the sequencer page');
+ await click('.studio-section-tabs [data-section="mix"]');
+ assert.equal(await evalJS("document.body.dataset.studioPage==='master' && document.querySelector('.studio-page-tabs [data-page=master]').getAttribute('aria-selected')==='true'"),true,'Mix opens the master mixer page');
+ await click('.studio-section-tabs [data-section="project"]');
+ assert.equal(await evalJS("document.body.dataset.studioPage==='project'"),true,'Project opens the project page');
+ await click('.studio-section-tabs [data-section="sound"]');
+ assert.equal(await evalJS("document.body.dataset.studioPage==='synth'"),true,'Returning to Sound restores its last selected page');
+ await click('.studio-section-tabs [data-section="perform"]');
  await click('#rack-tracks button:first-child');
  await new Promise(r=>setTimeout(r,200));
  assert.equal(await evalJS("document.querySelector('.sequence-lane-status').textContent"),'Track 1 / Synth notes');
@@ -67,6 +86,13 @@ const server=http.createServer((req,res)=>{
  assert.equal(await evalJS("!document.querySelector('#page-sampler').hidden && document.querySelector('#page-sampler details').open"),true);
  await evalJS("(()=>{let s=document.querySelector('#synth-preset');s.value='1';s.dispatchEvent(new Event('change'));})()");
  assert.equal(await evalJS("window.sent.some(([k,v])=>k==='overtake_dsp:synth_preset' && v==='1')"),true);
+ await evalJS("window.aftertimeOpenPresetBrowser(0,0)");
+ assert.equal(await evalJS("Boolean(!document.querySelector('.preset-browser-panel').hidden && document.querySelector('.preset-browser-list button'))"),true,'preset browser opens with its categorized list');
+ await click('.preset-browser-fold');
+ assert.equal(await evalJS("document.querySelector('.preset-browser-panel').classList.contains('is-collapsed') && document.querySelector('.preset-browser-fold').getAttribute('aria-expanded')==='false' && getComputedStyle(document.querySelector('.preset-browser-list')).display==='none'"),true,'preset browser folds without closing the current selection');
+ await click('.preset-browser-fold');
+ assert.equal(await evalJS("!document.querySelector('.preset-browser-panel').classList.contains('is-collapsed') && document.querySelector('.preset-browser-fold').getAttribute('aria-expanded')==='true'"),true,'preset browser unfolds on demand');
+ await click('.preset-browser-header button:last-child');
  assert.equal(errors.length,0,'Browser exceptions: '+JSON.stringify(errors));
  console.log('Files / Help, combined Play, audition, sampler and preset selection passed');
  ws.close();

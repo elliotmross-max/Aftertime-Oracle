@@ -21,7 +21,7 @@
     if(saved&&saved.lfos?.length===2&&saved.envs?.length===2&&Array.isArray(saved.routes))state=saved;
   }catch(_){}
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,Number(x)||0));
-  const save=()=>{try{localStorage.setItem('aftertime-video-matrix-v1',JSON.stringify(state));}catch(_){}};
+  const save=()=>{try{localStorage.setItem('aftertime-video-matrix-v1',JSON.stringify(state));}catch(_){}window.aftertimePatchbay?.refresh();};
   const phases=[0,0], envelopes=[{stage:'idle',v:0,gate:false},{stage:'idle',v:0,gate:false}];
   const offsets={},slewed=new Map(), signals=Array(sources.length).fill(0), held=new Set(), pointers=new Set();
   let last=null,lastMidi=null,lastBeat=null;
@@ -89,6 +89,7 @@
     return window.aftertimeEvolution?.value(key,audio)??audio;
   };
   let meters=null,patchMeters=[];
+  let renderRoutes=()=>{};
   function mount(root,canvas){
     if(!root)return;
     const el=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
@@ -164,6 +165,7 @@
         const remove=el('button','REMOVE');remove.type='button';remove.onclick=()=>{state.routes.splice(i,1);slewed.clear();save();render();};row.append(remove);routes.append(row);
       });
     }
+    renderRoutes=render;
     const add=el('button','ADD ROUTE');add.type='button';add.onclick=()=>{
       if(state.routes.length>=24)return;
       state.routes.push({enabled:true,from:0,to:'action_power',amount:.5,lag:.05});save();render();
@@ -181,5 +183,11 @@
       for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>pointers.delete(e.pointerId));
     }
   }
-  window.aftertimeVideoMod={mount,tick,value,state,signals:()=>signals.slice(0,4)};
+  function addRoute(from,to,amount=.5,lag=.05){
+    if(state.routes.length>=24||!Object.hasOwn(targets,to))return false;
+    const source=Number(from);if(!Number.isInteger(source)||source<0||source>=sources.length)return false;
+    state.routes.push({enabled:true,from:source,to,amount:clamp(amount,-1,1),lag:clamp(lag,0,2)});
+    save();renderRoutes();return true;
+  }
+  window.aftertimeVideoMod={mount,tick,value,state,addRoute,signals:()=>signals.slice(0,4),sourceNames:sources,targets};
 })();

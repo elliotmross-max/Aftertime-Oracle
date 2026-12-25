@@ -9,7 +9,7 @@
     moonds800:{title:'MOON DS800',kind:'synth',origin:'POLY SYNTH CONTROL PROFILE',
       note:'This panel controls the selected Aftertime Oracle synth track. The DS800 DSP engine itself is not loaded by this build.',
       pages:[
-        ['ROOT', [['level','Voice level'],['cutoff','Ladder cutoff'],['resonance','Resonance'],['waveform','Oscillator shape',['Sine','Saw','Pulse','Triangle']],['sub','Sub level'],['noise','Noise level'],['osc2_mix','Oscillator 2 level'],['spread','Stereo spread']]],
+        ['MAIN / PERFORMANCE', [['level','Voice level'],['cutoff','Ladder cutoff'],['resonance','Resonance'],['waveform','Oscillator shape',['Sine','Saw','Pulse','Triangle']],['sub','Sub level'],['noise','Noise level'],['osc2_mix','Oscillator 2 level'],['spread','Stereo spread']]],
         ['OSC 1', [['waveform','Waveform',['Sine','Saw','Pulse','Triangle']],['pulse_width','Pulse width'],['drive','Wavefolder / drive'],['sub','Sub level'],['fm_depth','FM amount'],['fm_ratio','FM ratio'],['noise','Noise level'],['level','Output level']]],
         ['OSC 2', [['osc2_shape','Waveform',['Sine','Triangle','Saw','Pulse']],['osc2_mix','Oscillator 2 level'],['osc2_interval','Interval',['Unison','Fifth','Octave','Oct + fifth','Two octaves']],['osc2_semitones','Semitone offset',-24,24,1],['osc2_width','Pulse width'],['fm_depth','FM amount'],['fifth','Fifth balance'],['spread','Stereo spread']]],
         ['FILTER', [['cutoff','Ladder cutoff'],['resonance','Resonance'],['filter_env','Envelope amount'],['filter_decay','Envelope decay'],['drive','Input drive'],['velocity','Velocity response'],['fm_depth','FM amount'],['fifth','Fifth balance']]],
@@ -81,10 +81,16 @@
     pop.title='Open this control surface in a separate resizable browser window';
     pop.onclick=()=>openPopout(active);
     header.append(titleWrap,pop);root.append(header);
-    const selector=el('nav');selector.className='module-profile-tabs';selector.setAttribute('aria-label','Module control surfaces');
-    for(const id of Object.keys(profiles)){
-      const b=el('button',profiles[id].title);b.type='button';b.dataset.profile=id;b.classList.toggle('active',id===active);b.setAttribute('aria-pressed',String(id===active));
-      b.onclick=()=>{active=id;activePage=0;render();};selector.append(b);
+    const selector=el('div');selector.className='module-profile-groups';selector.setAttribute('aria-label','Module control surfaces');
+    for(const [kind,label] of [['synth','SYNTH INSTRUMENTS'],['effect','AUDIO EFFECTS']]){
+      const group=el('details');group.className='module-profile-group';group.open=true;
+      const summary=el('summary',label);group.append(summary);
+      const buttons=el('nav');buttons.className='module-profile-tabs';buttons.setAttribute('aria-label',label);
+      for(const id of Object.keys(profiles).filter(key=>profiles[key].kind===kind)){
+        const b=el('button',profiles[id].title);b.type='button';b.dataset.profile=id;b.classList.toggle('active',id===active);b.setAttribute('aria-pressed',String(id===active));
+        b.onclick=()=>{active=id;activePage=0;render();};buttons.append(b);
+      }
+      group.append(buttons);selector.append(group);
     }
     root.append(selector);
     const pageNav=el('nav');pageNav.className='module-section-tabs';pageNav.setAttribute('aria-label',profile.title+' sections');

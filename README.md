@@ -4,11 +4,15 @@ An audiovisual performance instrument for Ableton Move and Schwung, by Moongriff
 
 Four independent synth or drum tracks meet Stargate’s visual clips, modulation and browser-based capture.
 
-## Test build 0.20.18
+Version 0.20.26 keeps the 404 synth voices and 160 kits and improves the Remote Studio and Move navigation: audio sections can fold or open separately, Stargate sections can fold or pop out, and the mixer is one click away on the browser and Shift + Step 4 away on Move. Module Desk now separates synth profiles from audio effects. A final linked -1 dB output safety stage protects against summing peaks. New projects start with master echo and space off; zero-wet echo, filter, reverb and inactive performance-pad DSP paths are bypassed. The ARP Tones family enables the arpeggiator when loaded; Clavi and mallet-inspired families are labeled as inspirations rather than physical models.
 
-[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.18.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.18.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
+## Test build 0.20.26
 
-[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.18.tar.gz) follows the final Move mix on compatible Schwung builds.
+[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.26.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.26.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
+
+[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.26.tar.gz) follows the final Move mix on compatible Schwung builds.
+
+[Historical sound family research](docs/HISTORICAL_SOUND_FAMILIES.md) documents the design references and the original preset approach.
 
 [Request audit and remaining work](docs/REQUEST_AUDIT.md) separates implemented source behavior from items that still need Move verification or further development.
 
