@@ -12,10 +12,10 @@ This audit groups the requests from the project’s conversation into reviewable
 
 ## Current release facts
 
-- The current local ARM package is **0.20.28**. The previous **0.20.27** package was installed and verified on Move. The 0.20.28 install attempt could not resolve `move.local` from this shell, so do not assume the new build is on Move.
+- The current ARM package is **0.20.28**. It is installed on Move, the device rebooted, and the manifest and single Overtake path were verified. The previous 0.20.27 folder is preserved outside the module scan path for rollback.
 - The current `npm test` suite and `npm run build` passed on 0.20.28. DSP tests check finite output and selected sound differences; they do not judge instrument sound by ear or measure CPU load on Move. Tests do not prove Move legend LEDs, volume behavior, a live MP4, or device audio quality.
 - The Remote UI asset endpoint previously returned HTTP 401 without the browser session. An authenticated visual check and an audio listening check remain outstanding.
-- GitHub push could not complete because this environment could not resolve `github.com`. The source and release archive are local; GitHub and Pages availability are unconfirmed.
+- Commit `7a21aea` with the 0.20.28 source and release archives was pushed to `aftertime-oracle/standalone`. The GitHub Pages deployment has not been independently verified.
 
 ### 0.20.25 work in the previous iteration
 ### 0.20.26 work in this iteration
@@ -43,7 +43,7 @@ This audit groups the requests from the project’s conversation into reviewable
 
 - **Source + regression test** — Refined Patch Bay into a modular workspace. Source and destination modules are chosen from menus and added on demand, so the full parameter catalogs are no longer spread across the screen. Click-to-connect and drag-to-connect remain available between added jacks.
 - **Source + regression test** — Cable color now follows the modulation source in the live cable and route overview, making connections from the same source traceable across destinations. The design takes the source-coded cable cue from Madrona Labs Aalto while using Oracle’s own panel layout.
-- **Source + regression test** — Updated the manual and IO page; built the 0.20.28 Overtake and visual-only Stargate archives with checksums. Move installation and GitHub push remain unverified as described above.
+- **Source + regression test** — Updated the manual and IO page; built the 0.20.28 Overtake and visual-only Stargate archives with checksums. Move installation and reboot were verified; the branch push succeeded. GitHub Pages deployment remains unverified.
 
 ## 1. Product shape and track model
 
