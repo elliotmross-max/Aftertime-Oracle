@@ -10,7 +10,9 @@ const server=http.createServer((req,res)=>{
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'oracle-chrome-'));
- const proc=spawn(process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank']);
+ const chrome=process.env.CHROME_PATH||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'google-chrome');
+ const proc=spawn(chrome,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank']);
+ proc.on('error',e=>{server.close();fs.rmSync(profile,{recursive:true,force:true});console.error('Unable to launch Chrome at '+chrome+': '+e.message);process.exitCode=1;});
  let endpoint='';
  proc.stderr.on('data',b=>{let m=String(b).match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/);if(m)endpoint=m[1];});
  try{

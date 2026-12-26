@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check browser used by viewport regression test
+        run: google-chrome --version
       - run: npm test
       - run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
       - run: npm run build
