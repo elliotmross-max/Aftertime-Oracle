@@ -3331,7 +3331,8 @@ static void rack_set(void *instance,const char *key,const char *value){
         char text[1024],name[SAMPLE_NAME]={0};int track,first,count=0,points[88];
         if(strlen(value)>=sizeof(text))return;
         strcpy(text,value);char *save=NULL,*tok=strtok_r(text,",",&save);
-        if(!tok)return;track=atoi(tok);tok=strtok_r(NULL,",",&save);if(!tok)return;
+        if(!tok)return;
+        track=atoi(tok);tok=strtok_r(NULL,",",&save);if(!tok)return;
         snprintf(name,sizeof(name),"%s",tok);tok=strtok_r(NULL,",",&save);if(!tok)return;first=atoi(tok);
         tok=strtok_r(NULL,",",&save);
         if(tok&&tok[0]=='~'){
@@ -4002,7 +4003,8 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
         if(used+2>=len)return -1;
         buf[used++]='"';buf[used]=0;
         mxw=snprintf(buf+used,(size_t)(len-used),",\"crossfade_data\":\"%d,%.4f,%d,%d,%d,%d\"",r->crossfade_enabled,(double)r->crossfade_position,r->crossfade_side[0],r->crossfade_side[1],r->crossfade_side[2],r->crossfade_side[3]);
-        if(mxw<0||used+mxw>=len)return -1;used+=mxw;
+        if(mxw<0||used+mxw>=len)return -1;
+        used+=mxw;
         int loopw=snprintf(buf+used,(size_t)(len-used),",\"loop_data\":\"");
         if(loopw<0||used+loopw>=len)return -1;
         used+=loopw;
@@ -4038,19 +4040,23 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
         int ghw=snprintf(buf+used,(size_t)(len-used),",\"ghost_meta\":\"%d,%d,%d,%d,%d,%d,%d,%d\",\"ghost_data\":\"",
           r->ghost_selected[0],r->ghost_clips[r->ghost_selected[0]].length[0],r->ghost_active[0],r->ghost_step[0],
           r->ghost_selected[1],r->ghost_clips[r->ghost_selected[1]].length[1],r->ghost_active[1],r->ghost_step[1]);
-        if(ghw<0||used+ghw>=len)return -1;used+=ghw;
+        if(ghw<0||used+ghw>=len)return -1;
+        used+=ghw;
         ghost_clip_t *audio_clip=&r->ghost_clips[r->ghost_selected[0]];
         for(int j=0;j<PERF_STEPS;j++){
           perf_event_t *e=&audio_clip->step[0][j];ghw=snprintf(buf+used,(size_t)(len-used),"%s%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f",j?"|":"",(int)e->preset,(double)e->macro[0],(double)e->macro[1],(double)e->macro[2],(double)e->macro[3],(double)e->macro[4],(double)e->macro[5],(double)e->macro[6],(double)e->macro[7]);
-          if(ghw<0||used+ghw>=len)return -1;used+=ghw;
+          if(ghw<0||used+ghw>=len)return -1;
+          used+=ghw;
         }
         ghw=snprintf(buf+used,(size_t)(len-used),"\",\"ghost_visual_data\":\"");if(ghw<0||used+ghw>=len)return -1;used+=ghw;
         ghost_clip_t *visual_clip=&r->ghost_clips[r->ghost_selected[1]];
         for(int j=0;j<PERF_STEPS;j++){
           perf_event_t *e=&visual_clip->step[1][j];ghw=snprintf(buf+used,(size_t)(len-used),"%s%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f",j?"|":"",(int)e->preset,(double)e->macro[0],(double)e->macro[1],(double)e->macro[2],(double)e->macro[3],(double)e->macro[4],(double)e->macro[5],(double)e->macro[6],(double)e->macro[7]);
-          if(ghw<0||used+ghw>=len)return -1;used+=ghw;
+          if(ghw<0||used+ghw>=len)return -1;
+          used+=ghw;
         }
-        if(used+2>=len)return -1;buf[used++]='"';buf[used]=0;
+        if(used+2>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         int step=r->track[0]->seq_step;
         int vn=snprintf(buf+used,(size_t)(len-used),",\"visual_clear_rev\":\"%u\",\"record_armed\":\"%d\",\"video_locks\":\"",r->visual_clear_rev,r->record_armed);
         if(vn<0||used+vn>=len)return -1;
@@ -4840,9 +4846,3 @@ static plugin_api_v2_t api = {
     .destroy_instance = rack_destroy,
     .on_midi = rack_midi,
     .set_param = rack_set,
-    .get_param = rack_get,
-    .get_error = rack_error,
-    .render_block = rack_render
-};
-
-plugin_api_v2_t *move_plugin_init_v2(const host_api_v1_t *host) { oracle_host=host; return &api; }
