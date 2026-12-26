@@ -17,7 +17,7 @@ The current source branch builds 632 synth voices and 164 drum kits. It includes
 - [Request audit and known gaps](https://github.com/elliotmross-max/Aftertime-Oracle/blob/aftertime-oracle/standalone/docs/REQUEST_AUDIT.md)
 - [Current build and Pages workflow](https://github.com/elliotmross-max/Aftertime-Oracle/actions/workflows/standalone.yml)
 
-The **0.20.36 package is a test build**. GitHub Actions passed the regression suite, ARM cross-build and tarball check for the current source branch. The Pages deployment job failed before it started any steps, so the public visual guide has not yet been verified against this build. [See the latest workflow run](https://github.com/elliotmross-max/Aftertime-Oracle/actions/runs/52008704893). Listening and control acceptance on a physical Move still need to happen before treating this as a finished release.
+The **0.20.36 package is a test build**. GitHub Actions passed the regression suite, ARM cross-build and tarball check for the current source branch. The Pages deployment job failed before it started any steps, so the public visual guide has not yet been verified against this build. [See the latest workflow run](https://github.com/elliotmross-max/Aftertime-Oracle/actions/runs/52009579568). Listening and control acceptance on a physical Move still need to happen before treating this as a finished release.
 
 ## What it is
 
