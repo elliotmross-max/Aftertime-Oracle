@@ -84,7 +84,8 @@ const server=http.createServer((req,res)=>{
  if(process.env.ORACLE_SCREENSHOT){const shot=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(process.env.ORACLE_SCREENSHOT,Buffer.from(shot.result.data,'base64'));}
  await click('#keyboard button');
  assert.equal(await evalJS("window.sent.some(([k])=>k==='overtake_dsp:play_note') && window.sent.some(([k])=>k==='overtake_dsp:play_release')"),true);
- await click('[data-page="sampler"]');
+ await click('.studio-section-tabs [data-section="sound"]');
+ await click('.studio-page-tabs [data-page="sampler"]');
  assert.equal(await evalJS("!document.querySelector('#page-sampler').hidden && document.querySelector('#page-sampler details').open"),true);
  await evalJS("(()=>{let s=document.querySelector('#synth-preset');s.value='1';s.dispatchEvent(new Event('change'));})()");
  assert.equal(await evalJS("window.sent.some(([k,v])=>k==='overtake_dsp:synth_preset' && v==='1')"),true);
