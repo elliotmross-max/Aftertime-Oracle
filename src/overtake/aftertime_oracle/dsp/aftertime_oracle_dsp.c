@@ -4846,3 +4846,9 @@ static plugin_api_v2_t api = {
     .destroy_instance = rack_destroy,
     .on_midi = rack_midi,
     .set_param = rack_set,
+    .get_param = rack_get,
+    .get_error = rack_error,
+    .render_block = rack_render
+};
+
+plugin_api_v2_t *move_plugin_init_v2(const host_api_v1_t *host) { oracle_host=host; return &api; }
