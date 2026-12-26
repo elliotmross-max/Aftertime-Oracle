@@ -67,7 +67,7 @@ const server=http.createServer((req,res)=>{
 
  await evalJS("window.schwungRemote.setParam('overtake_dsp:track_select','2')");
  await new Promise(r=>setTimeout(r,200));
- await click('.studio-section-tabs [data-section="perform"]');
+ await click('.studio-section-tabs [data-section="arrangement"]');
  assert.equal(await evalJS("document.querySelector('.studio-page-tabs [data-page=sequence]').getAttribute('aria-selected')"),'true','Opening Play selects the sequencer page');
  await click('.studio-section-tabs [data-section="mix"]');
  assert.equal(await evalJS("document.body.dataset.studioPage==='master' && document.querySelector('.studio-page-tabs [data-page=master]').getAttribute('aria-selected')==='true'"),true,'Mix opens the master mixer page');
@@ -75,7 +75,7 @@ const server=http.createServer((req,res)=>{
  assert.equal(await evalJS("document.body.dataset.studioPage==='project'"),true,'Project opens the project page');
  await click('.studio-section-tabs [data-section="sound"]');
  assert.equal(await evalJS("document.body.dataset.studioPage==='synth'"),true,'Returning to Sound restores its last selected page');
- await click('.studio-section-tabs [data-section="perform"]');
+ await click('.studio-section-tabs [data-section="arrangement"]');
  await click('#rack-tracks button:first-child');
  await new Promise(r=>setTimeout(r,200));
  assert.equal(await evalJS("document.querySelector('.sequence-lane-status').textContent"),'Track 1 / Synth notes');
