@@ -37,10 +37,10 @@ const server=http.createServer((req,res)=>{
  }
  assert.equal(await evalJS("!!document.querySelector('.studio-audio-pane') && !!document.querySelector('.studio-visual-pane #field')"),true);
  assert.equal(await evalJS("typeof window.aftertimeOpenPresetBrowser==='function'"),true,'preset browser is mounted');
- assert.equal(await evalJS("document.querySelectorAll('.studio-section-tabs [data-section]').length"),5,'Remote Studio exposes five work areas');
+ assert.equal(await evalJS("document.querySelectorAll('.studio-section-tabs [data-section]').length"),6,'Remote Studio exposes six work areas');
  assert.equal(await evalJS("document.querySelector('.studio-section-tabs [data-section=sound]').getAttribute('aria-selected')"),'true','Sound is the initial work area');
  assert.equal(await evalJS("document.querySelector('.studio-page-tabs [data-page=synth]').getAttribute('aria-selected')"),'true','Synth is the initial sound page');
- assert.equal(await evalJS("[...document.querySelectorAll('.studio-section-tabs [data-section]')].map(b=>b.textContent).join(',')"),'PLAY,SOUND,STARGATE,MIX,PROJECT','Primary work areas stay concise and stable');
+ assert.equal(await evalJS("[...document.querySelectorAll('.studio-section-tabs [data-section]')].map(b=>b.textContent).join(',')"),'SESSION,ARRANGEMENT,SOUND,STARGATE,MIX,PROJECT','Primary work areas stay concise and stable');
  assert.equal(await evalJS("document.querySelector('.studio-visual-pane h2').textContent"),'Aftertime Oracle','Sound pages keep the product name in the visual header');
  assert.equal(await evalJS("(()=>{let r=document.querySelector('#field').getBoundingClientRect();return r.width>100&&r.height>60})()"),true);
  assert.equal(await evalJS("(()=>{let p=document.querySelector('.studio-audio-pane'),n=p.querySelector('.studio-pages');return n.scrollWidth<=n.clientWidth+2})()"),true,'Audio navigation overflow');
