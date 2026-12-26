@@ -49,7 +49,7 @@ const server=http.createServer((req,res)=>{
  assert.equal(await evalJS("!!document.querySelector('.gate-section-tabs button:nth-child(4).active')"),true);
  if(await evalJS("matchMedia('(max-width:620px)').matches"))await click('.studio-mobile-nav button:first-child');
  await click('.studio-section-tabs [data-section="stargate"]');
- assert.equal(await evalJS("document.body.dataset.studioPage==='video' && document.querySelector('.studio-visual-pane h2').textContent==='Stargate Field'"),true,'Stargate Field is named when its work area is selected');
+ assert.equal(await evalJS("document.body.dataset.studioPage==='video' && document.querySelector('.studio-visual-pane h2').textContent==='STARGATE FIELD'"),true,'Stargate Field is named when its work area is selected');
  if(await evalJS("matchMedia('(max-width:620px)').matches"))await click('.studio-mobile-nav button:first-child');
  await click('.studio-section-tabs [data-section="sound"]');
  assert.equal(await evalJS("document.body.dataset.studioPage==='synth' && document.querySelector('.studio-visual-pane h2').textContent==='VISUAL FIELD'"),true,'Leaving Stargate returns the visual preview heading');
