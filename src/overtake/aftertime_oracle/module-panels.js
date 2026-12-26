@@ -41,7 +41,7 @@
       ]}
   };
   const synthProfiles=Object.keys(profiles).filter(k=>profiles[k].kind==='synth');
-  let host=null,bridge=null,active='moonds800',activePage=0,bus=0,returnState=[[0,.65,.5,.55,.45,.5,.65,.7,.7],[2,.55,.35,.48,.35,.5,.4,.8,.8]],colorState=[[.35,.25,.35],[.35,.25,.35]],root=null,lastSignature='';
+  let host=null,bridge=null,active='moonds800',activePage=0,bus=0,returnState=[[0,.65,.5,.55,.45,.5,.65,.7,.7],[2,.55,.35,.48,.35,.5,.4,.8,.8]],colorState=[[.35,.25,.35],[.35,.25,.35]],root=null,lastSignature='',studioVault=null;
   const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,Number(v)||0));
   const spec=def=>{const [key,label,third,a,b,c]=def;return {key,label,options:Array.isArray(third)?third:null,min:Array.isArray(third)?0:(typeof third==='number'?third:0),max:Array.isArray(third)?1:(typeof a==='number'?a:1),step:Array.isArray(third)?(typeof a==='number'?a:.01):(typeof b==='number'?b:.01),indexDivisor:Array.isArray(third)?Math.max(1,third.length-1):1};};
   const parseRows=(value,count,size,fallback)=>{
@@ -120,6 +120,7 @@
     const foot=el('p',profile.kind==='synth'?'The active track, its sequence and parameter locks remain shared with the main Aftertime Studio.':'The selected return bus and its track sends remain shared with the main Aftertime Studio.');
     foot.className='module-desk-footnote';root.append(foot);
     updateTrackStatus();
+    if(studioVault?.root)root.append(studioVault.root);
     lastSignature=signature(bridge.values);
   }
   function signature(values){
@@ -145,6 +146,7 @@
   }
   function sync(values){
     if(!root||!values)return;
+    studioVault?.sync?.(values);
     returnState=parseRows(values.oracle_returns,2,9,returnState);
     colorState=parseRows(values.oracle_colors,2,3,colorState);
     if(root.contains(document.activeElement))return;
@@ -154,6 +156,7 @@
   function mount(){
     host=document.getElementById('module-panels');if(!host)return;
     root=host;bridge=window.aftertimeModuleBridge;if(!bridge)return;
+    studioVault=window.aftertimeStudioGearLibrary?.mount?.(bridge)||null;
     const requested=new URLSearchParams(window.location.search).get('modulePanel');
     if(requested&&profiles[requested]){active=requested;document.body.classList.add('module-interface-popout');bridge.openPage('modules');}
     render();sync(bridge.values);

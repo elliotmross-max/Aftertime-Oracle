@@ -62,6 +62,7 @@ The current working tree is `/Users/elliotross/Documents/Codex/2026-12-22/han/wo
 - `docs/AFTERTIME_ORACLE_MANUAL.md` — canonical current manual.
 - `docs/REQUEST_AUDIT.md` — current request status and known gaps.
 - `docs/DRUM_LIBRARY_STUDY.md` — existing library and kit research.
+- `docs/DRUM_ENGINE_RESEARCH.md` — references, current source audit, full-bank offline profile, and proposed sound-design/listening plan.
 - `src/overtake/aftertime_oracle/dsp/aftertime_oracle_dsp.c` — audio DSP implementation.
 - `src/overtake/aftertime_oracle/drum-browser.js`, `drum-samples-ui.js`, `parameter-pages.js`, and `workflow-ui.js` — drum browser, sampler UI, encoder banks, and Move workflow.
 - `src/overtake/aftertime_oracle/preset-library.js` and `src/overtake/aftertime_oracle/dsp/factory-presets.h` — preset metadata and factory DSP patches/kits.
@@ -81,7 +82,7 @@ Please distinguish what the existing source actually implements from what the ma
 
 - The user's attached Claude transcript includes an old `aftertime-oracle.zip` snapshot labeled 0.5.0. Do not treat that archive as the current project or source of truth. Inspect the current working tree at `/Users/elliotross/Documents/Codex/2026-12-22/han/work/aftertime-standalone` and its canonical manual at `docs/AFTERTIME_ORACLE_MANUAL.md`.
 
-- The current source includes multiple procedural drum families and a physical-model mode. Tests currently sweep 10 engine modes over four voice roles and measure energy/difference/headroom. Those measurements are useful regression checks, but they do not validate the sound by ear.
-- v0.20.18 is installed on the user's Move and the Move process was restarted. The user has not yet had a live listening/controls review of this build. Do not describe its sounds as approved or usable.
+- The current source includes multiple procedural drum modes and a physical resonator mode. `tests/test_oracle_drum_sweep.c` covers 11 engine modes over four voice roles and checks energy/difference/headroom for one kit. `scripts/profile-oracle-drums.sh all` profiles all first-bank pads across 160 factory kits. Both are useful diagnostic checks, not sound approval.
+- The current source tree identifies itself as v0.20.31. The installed Move version has not been verified in this research pass; do not treat an older install note or tarball as current. Do not describe the sounds as approved or usable until a live listening review.
 - The sampler path includes transient and BPM-grid slicing checks. A passing slice/WAV test does not prove the end-to-end Move sample import and pad playback path.
 - The user's most persistent drum feedback is that the results are unusable: too noisy, too weak, too generic, too similar, and too pitch-sensitive. Treat that feedback as the acceptance baseline.

@@ -18,7 +18,25 @@ AFTERTIME ORACLE uses historical instruments as broad design prompts for origina
 
 ## Preset library in this build
 
-The factory bank contains 404 synth voices and 160 drum kits. Synth categories include Analog Mono, Poly Vector, FM / Ratio, Formant / Voice, Granular Memory, Additive Organ, Modular Drift, Physical Pluck, Tape Ensemble, Early Digital, Radio / Signal and Cinematic Hybrid. Each recipe populates the engine’s oscillator, second oscillator, envelope, filter, wavetable, spectral, modulation and stereo controls. Categories name a sound-design direction, not a hardware device.
+The factory bank contains 632 synth voices and 164 drum kits. Existing categories include Subtractive Mono, Poly Vector, FM / Ratio, Formant / Voice, Spectral Texture, Additive Organ, Modular Drift, Pluck Synth, Modulated Ensemble, Early Digital, Radio / Signal, Cinematic Hybrid, Pipe Organ, Orchestral Strings, MOOG LINEAGE, ARP, Roland and Buchla. The Moog Lineage has 58 original profiles; ARP, Roland and Buchla have 24, 32 and 18. The new library pass adds these ordered groups:
+
+| New family | Count | Sound-design focus |
+| --- | ---: | --- |
+| ELECTROMECHANICAL KEYS | 13 | Short FM and spectral transients for tine, reed and plucked-key characters; pickup blend, attack and decay variants |
+| ELECTRO-MALLET | 8 | Bar-like inharmonic partials, damped tails, piezo-like attack and moving spectral position |
+| SYNTH WINDS | 8 | Breath-shaped envelopes, reed-like filtering, overtone balance and pressure-style dynamics |
+| PERCUSSION VOICES | 8 | Pitched, short synth voices with separate resonant body, click, metal and sweep recipes; these are not kits |
+| PLUCKED & TAPE KEYS | 8 | Short string-like attacks plus slowly moving ensemble-keyboard recipes; the tape-key profiles do not play Mellotron or Chamberlin tapes |
+| KORG DESIGN ARCHIVE | 12 | Traveler-style filtering, vector and wave-sequence motion, FM, modeled-pluck and workstation-layer ideas |
+| YAMAHA DESIGN ARCHIVE | 12 | Pressure-poly, FM, physical-air, vector, wave-memory and hybrid-layer ideas |
+
+Electromechanical Keys includes the earlier Studio Vault **Mercury Tines** profile plus 12 new recipes. Every profile is encoded using the current oscillator, spectral, wavetable, envelope, filter, drive and stereo parameters and fits the existing eight-encoder Move pages. These profiles do not include hardware firmware, ROM contents, factory patches, audio samples or component-level circuit/physical models. The appended Korg/Yamaha families are architecture studies, not exact instrument emulations. The 164 drum kits remain unchanged in this pass.
+
+Pipe Organ and Orchestral Strings also use the current spectral/additive engine. Pipe registrations change harmonic balance and envelope; stereo registrations pan adjacent played notes to opposite sides, while mono registrations center them. Other Studio Vault families include Analog Poly, Electromechanical Keys, Transistor Organ, Vector Synth, Radio Signal, Semi-Modular, Ratio FM, Spectral Ensemble, Tape Ensemble, Formant Pipe, Mono Ladder and Additive Organ. Categories name a sound-design direction, not a hardware device. These recipe names do not imply physical tape playback, granular playback, sampled EPROM data, or acoustic-object synthesis when those mechanisms are absent.
+
+The Studio Vault has eight additional effect-rig profiles: multihead echo plus time drift, short-delay plus phase modulation, broadcast color, a high/low filter pair, soft/edge saturation, multihead echo into a tuned comb, a phase/chorus/tone chain and warm color into a grain buffer. They load serially into the four available insert slots and use existing DSP types. Names such as “plate shadow” describe a synthetic resonant tail; no new spring or plate convolution has been implemented. These are compact routing presets, not new component-level effects.
+
+The Plugin Alliance / Brainworx notes emphasize per-channel circuit variation and detailed component modeling. Arturia's notes emphasize a recognizable main panel with a separate advanced workspace. Those are useful product and UI references; Oracle does not yet have component-level console, transformer, tube or compressor models, 72-channel tolerance variation, or those specific product interfaces. The eight new rigs use the same existing insert stages and parameter pages as the rest of Oracle.
 
 Generated sounds use the current engine’s deterministic seed path. The Remote Studio gives the result a family-led title and stores the seed so the Move DSP can reproduce it. Factory presets use the same category list and indices on Move and in the browser. ARP Tones presets turn on the built-in arpeggiator at load. Clavi-inspired Keys and Mallet-inspired are explicitly recipe names: the current voice engine does not provide a calibrated Clavinet string or acoustic bar model.
 
@@ -36,7 +54,12 @@ Generated sounds use the current engine’s deterministic seed path. The Remote 
 - [L2Move](https://github.com/manuz888/L2Move)
 - [Schwung Kit Builder](https://github.com/sd88me/schwung-kit-builder)
 - [The Usual Suspects](https://theusualsuspects.io/)
+- [Minimoog Model D Reference Manual](https://api.moogmusic.com/sites/default/files/2022-11/Minimoog_Model_D_Manual.pdf)
+- [Moog DFAM official product and architecture page](https://www.moogmusic.com/synthesizers/dfam/)
+- [Moog Grandmother Reference Manual](https://back.moogmusic.com/sites/default/files/2022-01/Grandmother_Manual_Version_2.pdf)
+- [Moog Messenger official product and architecture page](https://www.moogmusic.com/synthesizers/messenger/)
 - [Absynth 5 end-of-sale notice](https://community.native-instruments.com/discussion/6034/end-of-sale-for-absynth-5-official-statement-faq)
 - [Absynth 6 return](https://ra.co/news/84202)
+- [Wilmering et al., “A History of Audio Effects”](https://www.mdpi.com/2076-3417/10/3/791)
 
 Absynth is a good example of why “discontinued” needs a version-specific label: Absynth 5 was discontinued, then Absynth 6 returned. The archive families above are not named as direct Absynth presets.

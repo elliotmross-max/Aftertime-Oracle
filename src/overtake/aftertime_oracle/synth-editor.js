@@ -7,6 +7,7 @@
     osc2_shape:['Sine','Triangle','Saw','Pulse'],
     osc2_interval:['Unison','Fifth','Octave','Oct + fifth','Two octaves'],
     orbit_shape:['Circle','Figure 8','Diagonal','Lissajous'],
+    orbit_sync:['Free rate','Tempo sync'],
     lfo1_shape:['Sine','Triangle','Saw','Pulse'],lfo2_shape:['Sine','Triangle','Saw','Pulse'],
     lfo1_target:['Off','Filter cutoff','FM depth','Pulse / shape width','Drive','Drum tune','Color','Warp','Motion','FX return','Field intensity','Image echo','Color + cutoff','Warp + FM','Motion + FX','Global video FX','Table X','Table Y','Table mix','Orbit depth','Osc 2 mix','Spread','Table XY','Color + motion','Waveform scan'],
     lfo2_target:['Off','Filter cutoff','FM depth','Pulse / shape width','Drive','Drum tune','Color','Warp','Motion','FX return','Field intensity','Image echo','Color + cutoff','Warp + FM','Motion + FX','Global video FX','Table X','Table Y','Table mix','Orbit depth','Osc 2 mix','Spread','Table XY','Color + motion','Waveform scan']
@@ -15,7 +16,7 @@
     osc2_mix:'Osc 2 mix',osc2_width:'Osc 2 pulse width',pulse_width:'Osc 1 pulse width',
     spectral_mix:'Spectral mix',spectral_x:'Scan position',spectral_y:'Harmonic tilt',spectral_motion:'Scan motion',spectral_rate:'Scan rate',
     table_mix:'Wavetable mix',table_x:'Table X',table_y:'Table Y',orbit_depth:'Orbit depth',
-    orbit_rate:'Orbit rate',orbit_shape:'Orbit path',cutoff:'Ladder cutoff',resonance:'Ladder resonance',
+    orbit_rate:'Orbit rate',orbit_shape:'Orbit path',orbit_sync:'Orbit clock',cutoff:'Ladder cutoff',resonance:'Ladder resonance',
     filter_env:'Filter envelope',filter_decay:'Filter decay',fm_depth:'FM depth',fm_ratio:'FM ratio',
     sub:'Sub oscillator',fifth:'Fifth layer',noise:'Noise',drive:'Drive',vibrato:'Vibrato',
     attack:'Attack',decay:'Decay',sustain:'Sustain',release:'Release',velocity:'Velocity response',
@@ -23,7 +24,7 @@
     fx_space:'Room',fx_mix:'FX return',fx_crush:'Crush',synth_send:'Synth send',drum_send:'Drum send',
     intensity:'Field gain',warp:'Image warp',blend:'Image blend',trail:'Persistence',motion:'Motion',
     echo:'Image echo',hue:'Spectral offset',brightness:'Trace brightness'};
-  const integerEnum=key=>key==='waveform'||/^lfo[12]_(target|shape)$/.test(key);
+  const integerEnum=key=>key==='waveform'||key==='orbit_sync'||/^lfo[12]_(target|shape)$/.test(key);
   const clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
   function index(key,v){return integerEnum(key)?Math.max(0,Math.min(enums[key].length-1,Math.round(Number(v)||0))):Math.round(clamp(v)*(enums[key].length-1));}
   function format(key,v){

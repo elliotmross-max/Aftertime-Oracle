@@ -45,6 +45,32 @@
   }
   function snapshot(){return {version:1,slots,arrangement,fadeBeats,quantize,transitionStyle,followEnabled};}
   function save(){try{localStorage.setItem(storage,JSON.stringify(snapshot()));}catch(_){}}
+  function buildFxLocks(stepCount,category='ALL',stride=4,modes=window.aftertimeGlobalFx?.modes||[],random=Math.random){
+    const names=Array.isArray(modes)?modes:[];
+    const patterns={
+      'DISSOLVE':/DISSOLVE|LUMA SMEAR|LUMA SLICE|PRISM BLUR/i,
+      'MOTION / FEEDBACK':/TRAIL|FEEDBACK|TUNNEL|VORTEX|SHAKE|RIPPLE|RADIAL|DIRECTIONAL|ZOOM/i,
+      'COLOR / LIGHT':/RGB|BLOOM|INVERT|FALSE COLOR|GLOW|RAY|WARM FILM|PRISM|PHOSPHOR/i,
+      'GEOMETRY / GLITCH':/MIRROR|SCAN|KALEIDOSCOPE|CONTOUR|KEY|DATAMOSH|DOT SCREEN|BIT PLANES|SINE GRID|EDGE|STOP MOTION|TILE|WAVE FOLD/i
+    };
+    if(category!=='ALL'&&!patterns[category])return {};
+    let pool=names.map((name,index)=>({name,index})).filter(x=>x.index>0);
+    if(patterns[category])pool=pool.filter(x=>patterns[category].test(x.name));
+    if(!pool.length)return {};
+    const total=Math.max(1,Math.min(64,Math.floor(Number(stepCount)||16)));
+    const every=Math.max(1,Math.min(64,Math.floor(Number(stride)||1)));
+    const maxIndex=Math.max(1,names.length-1),locks={};let last=-1;
+    for(let step=0;step<total;step+=every){
+      let pick=Math.min(pool.length-1,Math.floor(Math.max(0,Math.min(.999999,Number(random())||0))*pool.length));
+      if(pool.length>1&&pool[pick].index===last)pick=(pick+1+Math.floor(Math.max(0,Math.min(.999999,Number(random())||0))*(pool.length-1)))%pool.length;
+      const mode=pool[pick].index;last=mode;
+      const r=()=>Math.max(0,Math.min(1,Number(random())||0));
+      locks[step]={vfx_mode:mode/maxIndex,vfx_amount:.42+r()*.54,vfx_rate:.08+r()*.82,
+        vfx_scale:.18+r()*.78,vfx_feedback:.12+r()*.78,vfx_react:.18+r()*.82,
+        vfx_mix:.48+r()*.52,vfx_phase:r()};
+    }
+    return locks;
+  }
   try{loadData(JSON.parse(localStorage.getItem(storage)||'null'));}catch(_){}
   function clock(){return window.aftertimeVisualAutomation?.clock()||{beat:0,running:false,bpm:120};}
   function activate(i,beat){
@@ -122,6 +148,27 @@
     const s=slots[active],c=clock(),step=Math.floor(mod((c.beat-startBeat)*4,s.bars*16));
     (s.locks[step]||={})[k]=clamp(v);save();
   }
+  function randomizeFxSequence(category='ALL',stride=4){
+    if(!adapter?.capture)return false;
+    let slot=slots[selected];
+    if(!slot){
+      const scene=validScene(adapter.capture());if(!scene)return false;
+      slot={name:'FX Sequence '+String(selected+1).padStart(2,'0'),bars:Math.max(1,Math.min(4,Number(ui?.bars.value)||1)),scene,locks:{},follow:follow.normalize()};
+      slots[selected]=slot;
+    }
+    const modes=window.aftertimeGlobalFx?.modes||[];
+    const generated=buildFxLocks(slot.bars*16,category,stride,modes);
+    if(!Object.keys(generated).length)return false;
+    for(const [step,row] of Object.entries(slot.locks||{})){
+      for(const key of keys)if(key.startsWith('vfx_'))delete row[key];
+      if(!Object.keys(row).length)delete slot.locks[step];
+    }
+    for(const [step,row] of Object.entries(generated))slot.locks[step]={...(slot.locks[step]||{}),...row};
+    save();refresh();
+    const status=document.querySelector('[data-fx-status]');
+    if(status)status.textContent='Random FX sequence saved to clip '+(selected+1)+'. Launch it or add it to PLAY CHAIN.';
+    return true;
+  }
   function syncFollow(){
     if(!followUI)return;
     const f=follow.normalize(slots[selected]?.follow);
@@ -190,6 +237,9 @@
       '<button data-capture>CAPTURE CURRENT SCENE</button><button data-delete>DELETE SLOT</button><button data-clear-locks>CLEAR CLIP AUTOMATION</button><button data-record>RECORD CLIP OFF</button></div>'+
       '<div class="visual-seq-tools"><label><input data-quant type="checkbox"> LAUNCH ON NEXT BAR</label>'+
       '<label>FADE BEATS <input data-fade type="range" min="0" max="4" step=".25"></label><button data-stop>STOP CLIPS</button></div>'+
+      '<div class="visual-seq-tools"><label>FX FAMILY <select data-fx-family><option>ALL</option><option>DISSOLVE</option><option>MOTION / FEEDBACK</option><option>COLOR / LIGHT</option><option>GEOMETRY / GLITCH</option></select></label>'+
+      '<label>CHANGE EVERY <select data-fx-stride><option value="1">16TH NOTE</option><option value="2">8TH NOTE</option><option value="4" selected>QUARTER NOTE</option><option value="16">1 BAR</option><option value="32">2 BARS</option></select></label>'+
+      '<button data-random-fx>RANDOMIZE FX SEQUENCE</button><small data-fx-status>Effect mode and macros lock to the clip steps at the Move tempo.</small></div>'+
       '<details class="visual-seq-tools"><summary>FOLLOW ACTIONS / TRANSITIONS</summary><div class="visual-seq-tools" data-follow-panel></div></details>'+
       '<h4>Clip sequence</h4><div class="visual-clip-grid" data-arr></div><div class="visual-seq-tools"><button data-start>PLAY CHAIN</button>'+
       '<button data-save>EXPORT CLIPS</button><label>IMPORT <input data-load type="file" accept="application/json"></label></div><small data-status></small>';
@@ -200,6 +250,7 @@
     q('quant').onchange=()=>{quantize=q('quant').checked;save();};q('fade').oninput=()=>{fadeBeats=Number(q('fade').value);save();};
     ui.name.onchange=()=>{if(slots[selected]){slots[selected].name=ui.name.value.trim()||'Clip '+(selected+1);save();refresh();}};
     ui.bars.onchange=()=>{if(slots[selected]){slots[selected].bars=Number(ui.bars.value);save();refresh();}};
+    q('random-fx').onclick=()=>randomizeFxSequence(q('fx-family').value,Number(q('fx-stride').value));
     q('capture').onclick=()=>{const old=slots[selected];slots[selected]={name:ui.name.value.trim()||'Clip '+(selected+1),bars:Number(ui.bars.value)||1,scene:validScene(adapter.capture()),locks:old?.locks||{},follow:follow.normalize(old?.follow)};save();refresh();};
     q('delete').onclick=()=>{if(slots[selected]&&confirm('Delete this visual clip?')){slots[selected]=null;if(active===selected)stop();save();refresh();}};
     q('clear-locks').onclick=()=>{if(slots[selected]&&confirm('Clear automation from this clip? Its scene and name stay.')){
@@ -211,5 +262,5 @@
     q('load').onchange=async e=>{try{const f=e.target.files[0];if(!f||f.size>4000000||!loadData(JSON.parse(await f.text())))throw Error();save();refresh();}catch(_){ui.status.textContent='Could not import clip file.';}finally{e.target.value='';}};
     refresh();
   }
-  window.aftertimeVisualClips={mount,tick,finish,recordParam,clearAutomation,keys};
+  window.aftertimeVisualClips={mount,tick,finish,recordParam,clearAutomation,buildFxLocks,randomizeFxSequence,keys};
 })();

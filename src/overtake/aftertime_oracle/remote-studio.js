@@ -14,11 +14,12 @@
     bar.className='operator-bar';
     const nav=controls.querySelector('.studio-pages'),rack=controls.querySelector('[aria-label="Instrument tracks"]');
     const pages=controls.querySelectorAll('.studio-page'),video=controls.querySelector('#page-video');
-    nav.setAttribute('aria-label','Remote Studio work areas');
+    nav.setAttribute('aria-label','Recording workstation work areas');
     nav.innerHTML='<div class="studio-section-tabs" role="tablist" aria-label="Work areas"></div><div class="studio-page-tabs" role="tablist" aria-label="Pages in this work area"></div>';
     const pageGroups=[
-      {id:'perform',label:'PLAY',pages:[['sequence','SEQUENCER'],['sampler','SAMPLER / BREAKS'],['deck','FILE DECK']]},
-      {id:'sound',label:'SOUND',pages:[['synth','SYNTH'],['modules','MODULE DESK'],['morph','MORPH'],['matrix','PATCH BAY'],['scope','SCOPE']]},
+      {id:'session',label:'SESSION',pages:[['play','TRACKS'],['audioin','AUDIO IN'],['deck','FILE DECK']]},
+      {id:'arrangement',label:'ARRANGEMENT',pages:[['sequence','SEQUENCER']]},
+      {id:'sound',label:'SOUND',pages:[['synth','SYNTH'],['sampler','SAMPLER / RACK'],['midifx','MIDI FX'],['modules','MODULE DESK'],['morph','MORPH'],['matrix','PATCH BAY'],['scope','SCOPE']]},
       {id:'stargate',label:'STARGATE',pages:[['video','STARGATE']]},
       {id:'mix',label:'MIX',pages:[['master','MIXER / MASTER']]},
       {id:'project',label:'PROJECT',pages:[['project','PROJECT']]}
@@ -53,10 +54,23 @@
     };
     makePage('project',project);makePage('master',master);
     makePage('sampler',document.getElementById('drum-sample-rack'));
+    const midiFxPage=makePage('midifx',document.createElement('section'));midiFxPage.firstElementChild.className='midi-fx-browser';
+    midiFxPage.firstElementChild.innerHTML='<p class="eyebrow">MIDI PROCESSING / BEFORE THE INSTRUMENT</p><p class="source-note">Performance and note tools are shared by Session and Arrangement. Configure Arpeggiator, scale, velocity, swing and quantization here; the same settings remain available in the Move workflow.</p>';
+    const audioInPage=makePage('audioin',document.createElement('section'));
+    const audioInRoot=audioInPage.firstElementChild;
+    audioInRoot.className='audio-input-console';
+    audioInRoot.innerHTML='<header class="audio-input-head"><div><p class="eyebrow">INPUT / RECORD ROUTING</p><h3>Audio In</h3></div><span class="input-live-badge">MOVE INPUT</span></header><p class="source-note">Select the input in stock Move before opening this module: built-in microphone, line input or USB-C. Audio In is a source that can feed the Sampler instrument or a track loop buffer.</p><div class="audio-input-source"><span class="input-led" aria-hidden="true"></span><div><strong>MOVE HARDWARE INPUT</strong><small>MIC · LINE · USB-C · selected in Move</small></div></div><div class="audio-input-route"><label>DESTINATION <select data-audio-destination><option value="sampler">SAMPLER INSTRUMENT</option><option value="looper">TRACK LOOPER</option></select></label><label>TRACK <select data-audio-track></select></label><label data-audio-pad-wrap>PAD <select data-audio-pad></select></label></div><small class="audio-target-hint" data-audio-track-hint></small><section class="audio-destination-panel" data-audio-sampler><h4>Record into Sampler Instrument</h4><p>Capture up to 8 seconds into a pad on any selected instrument track. The sample becomes a one-shot voice in that track’s pad rack. Open Sound / Sampler to trim, audition, slice a break or sequence the pad. This build does not yet provide a sustained, polyphonic sample voice or a first-class audio-track type.</p><div class="audio-record-actions"><button type="button" class="audio-record-button" data-audio-sample-record>● RECORD TO PAD</button><button type="button" data-audio-open-sampler>OPEN SAMPLER</button></div></section><section class="audio-destination-panel" data-audio-looper hidden><h4>Record into Looper</h4><p>Capture the Move input into the selected track’s loop buffer. Monitor the live input, play the recorded loop, or copy the loop into the Sampler instrument from Sound / Sampler.</p><div class="audio-record-actions"><button type="button" data-audio-monitor>MONITOR INPUT</button><button type="button" class="audio-record-button" data-audio-loop-record>● RECORD LOOP</button><button type="button" data-audio-loop-play>PLAY LOOP</button><button type="button" data-audio-loop-clear>CLEAR LOOP</button></div></section><output class="audio-input-status" data-audio-status role="status">Input is ready. Choose a destination.</output>';
+    const playPage=controls.querySelector('#page-play');
+    const sessionSurface=document.createElement('section');sessionSurface.className='session-track-surface';
+    sessionSurface.innerHTML='<header><div><p class="eyebrow">SESSION / LIVE TRACKS</p><h3>Four-track performance view</h3></div><button type="button" data-session-play>PLAY CURRENT SET</button></header><div class="session-track-grid" aria-label="Four current track lanes"></div><p class="source-note">Select, mute or focus a track here. Play Current Set starts the shared transport. This build has one active sequence per track; the multi-slot Session clip grid and recorded Arrangement timeline are still in development.</p>';
+    playPage.prepend(sessionSurface);
+    const arrangementNote=document.createElement('p');arrangementNote.className='source-note arrangement-status';
+    arrangementNote.textContent='CURRENTLY: one editable 16-step page per track, with parameter locks. Independent Session clip slots, scene launch, and a recorded Arrangement timeline are not implemented yet.';
+    controls.querySelector('#page-sequence').prepend(arrangementNote);
     const morphPage=document.createElement('div');morphPage.className='studio-page';morphPage.id='page-morph';morphPage.hidden=true;
     morphPage.innerHTML='<div id="audio-morph"></div><div id="visual-morph"></div>';controls.append(morphPage);
     master.open=true;
-    const sectionNames={play:'PLAY PADS',sequence:'SEQUENCER',sampler:'SAMPLER / BREAKS',deck:'FILE DECK',synth:'SYNTH',modules:'MODULE DESK',morph:'MORPH',matrix:'PATCH BAY',scope:'SCOPE',master:'MIXER / MASTER',project:'PROJECT'};
+    const sectionNames={play:'SESSION',sequence:'ARRANGEMENT',audioin:'AUDIO IN',sampler:'SAMPLER',deck:'FILE DECK',synth:'SYNTH',midifx:'MIDI FX',modules:'MODULE DESK',morph:'MORPH',matrix:'PATCH BAY',scope:'SCOPE',master:'MIXER / MASTER',project:'PROJECT'};
     for(const page of controls.querySelectorAll('.studio-page')){
       if(page.id==='page-video'||page.id==='page-play'||page.querySelector(':scope > .studio-section-fold'))continue;
       const id=page.id.replace(/^page-/,'');const fold=document.createElement('details');fold.className='studio-section-fold';fold.open=true;
@@ -78,7 +92,10 @@
     const play=controls.querySelector('#page-play'),sequence=controls.querySelector('#page-sequence');
     const playingSurface=document.createElement('section');playingSurface.className='sequence-playing-surface';
     const playingTitle=document.createElement('h4');playingTitle.textContent='PLAY PADS';
-    playingSurface.append(playingTitle,...play.children);
+    playingSurface.append(playingTitle);
+    // Keep the Session track surface in Session. Move only the playing controls
+    // into Arrangement so the same instrument can be played while editing steps.
+    for(const child of Array.from(play.children))if(child!==sessionSurface)playingSurface.append(child);
     sequence.querySelector('#sequence-context').after(playingSurface);
     // The shared playing surface stages notes for the sequencer.
     sequence.querySelector('.sequence-octave').hidden=true;
@@ -186,7 +203,7 @@
   ];
   const keys = synthParams.map(item => item[0]);
   const scenes = ['VEIL','TRACE','ECHO','BLOOM','LATTICE','WAVE','PRISM','VORTEX','SPECTRUM','CONTOUR','GLITCH','GHOST','RIPPLE','ORBIT','DUST','FRACTURE'];
-  const values = { sample_catalog:"",sample_status:0,drum_engine:0,hold:0, quant_grid:0,quant_strength:1,groove:0,click_on:0,click_level:.5,full_velocity:0,arp_mode:0,arp_rate:2,trig_extra:'',meter_detail:'',spectrum_mode:0,spectrum_data:'',scope_hd:'',mastering_data:'',mastering_extra:'',mastering_meter:'',mixer_data:'',crossfade_data:'',loop_data:'',rack_gains:'',rack_meters:'',oracle_sends:'',project_startup:1,pad_fx_values:'0.5,0.5,0,0',perf_grid:'',trig_data:'',perf_visual:'-1', browser_request:0,browser_cursor:0,morph_weights:"",morph_status:"",tempo:120,side_levels:"0,0,0,0",band_low:0,band_mid:0,band_high:0,pad_variants:'',key_layout:0,key_octave:0,key_root:0,key_scale:0, rack_types:'SSDD',rack_mutes:'0000',spectral_mix:0,spectral_x:.5,spectral_y:.5,spectral_motion:0,spectral_rate:.25,spectral_data:'',project_name:'',project_active:0,project_last:0,project_job:0,project_error:0,synth_preset:-1,kit_preset:-1,table_mix:0,table_x:.35,table_y:.5,orbit_depth:0,orbit_rate:.3,orbit_shape:0, master_filter_cut:.95,master_filter_res:.1,master_filter_mode:0,master_filter_mix:0,master_echo:0,master_time:.38,master_feedback:.35,master_tone:.6,master_width:.75,master_sync:0,master_drive:.1,master_to_space:.15,master_space:0,master_type:0,master_decay:.38,master_low:.5,master_treble:.5,master_predelay:.04,master_diffusion:.8,master_spread:.75, vfx_mode:0,vfx_amount:.65,vfx_rate:.35,vfx_scale:.5,vfx_feedback:.55,vfx_react:0,vfx_mix:1,vfx_phase:.5,osc2_shape:0,osc2_interval:.25,osc2_mix:0,osc2_width:.5,filter_env:0,filter_decay:.35,velocity:1,spread:1,track_select:0,track_mode:0,track_mute:0,track_gain:1, scene: 0, intensity: 0.62, decay: 0.48, warp: 0.22, blend: 0.7, level:0.72, attack:0.02, sustain:0.78, release:0.35, cutoff:0.78, resonance:0.12, vibrato:0.15, fifth:0.22, trail:0.55,motion:0.45,echo:0.3,hue:0.5,brightness:0.6,waveform_id:0, seq_step:0, seq_running:0, seq_length:16, seq_data:'', drum_step:0, drum_length:16, drum_data:'0000000000000000', drum_level:0.72, drum_tune:0.5, drum_body:0.55, drum_air:0.55, drum_decay:0.42, drum_active_mask:'0', drum_active_locks:'0000000000',active_mask:'00000',active_locks:'', pulse_rev: 0, pulse_pad: 68,
+  const values = { sample_catalog:"",sample_status:0,drum_engine:0,hold:0, quant_grid:0,quant_strength:1,groove:0,click_on:0,click_level:.5,full_velocity:0,arp_mode:0,arp_rate:2,trig_extra:'',meter_detail:'',spectrum_mode:0,spectrum_data:'',scope_hd:'',mastering_data:'',mastering_extra:'',mastering_meter:'',mixer_data:'',crossfade_data:'',loop_data:'',rack_gains:'',rack_meters:'',oracle_sends:'',project_startup:1,pad_fx_values:'0.5,0.5,0,0',perf_grid:'',ghost_meta:'0,16,0,0,0,16,0,0',ghost_data:'',ghost_visual_data:'',trig_data:'',perf_visual:'-1', browser_request:0,browser_cursor:0,morph_weights:"",morph_status:"",tempo:120,side_levels:"0,0,0,0",band_low:0,band_mid:0,band_high:0,pad_variants:'',key_layout:0,key_octave:0,key_root:0,key_scale:0, rack_types:'SSDD',rack_mutes:'0000',spectral_mix:0,spectral_x:.5,spectral_y:.5,spectral_motion:0,spectral_rate:.25,spectral_data:'',project_name:'',project_active:0,project_last:0,project_job:0,project_error:0,synth_preset:-1,kit_preset:-1,table_mix:0,table_x:.35,table_y:.5,orbit_depth:0,orbit_rate:.3,orbit_shape:0,orbit_sync:0, master_filter_cut:.95,master_filter_res:.1,master_filter_mode:0,master_filter_mix:0,master_echo:0,master_time:.38,master_feedback:.35,master_tone:.6,master_width:.75,master_sync:0,master_drive:.1,master_to_space:.15,master_space:0,master_type:0,master_decay:.38,master_low:.5,master_treble:.5,master_predelay:.04,master_diffusion:.8,master_spread:.75, vfx_mode:0,vfx_amount:.65,vfx_rate:.35,vfx_scale:.5,vfx_feedback:.55,vfx_react:0,vfx_mix:1,vfx_phase:.5,osc2_shape:0,osc2_interval:0.25,osc2_mix:0,osc2_width:.5,filter_env:0,filter_decay:.35,velocity:1,spread:1,track_select:0,track_mode:0,track_mute:0,track_gain:1, scene: 0, intensity: 0.62, decay: 0.48, warp: 0.22, blend: 0.7, level:0.72, attack:0.02, sustain:0.78, release:0.35, cutoff:0.78, resonance:0.12, vibrato:0.15, fifth:0.22, trail:0.55,motion:0.45,echo:0.3,hue:0.5,brightness:0.6,waveform_id:0, seq_step:0, seq_running:0, seq_length:16, seq_data:'', drum_step:0, drum_length:16, drum_data:'0000000000000000', drum_level:0.72, drum_tune:0.5, drum_body:0.55, drum_air:0.55, drum_decay:0.42, drum_active_mask:'0', drum_active_locks:'0000000000',active_mask:'00000',active_locks:'', pulse_rev: 0, pulse_pad: 68,
     midi_root: -1, midi_quality: 0, midi_count: 0, midi_velocity: 0, midi_rev: 0, scope_voices: 0, waveform: '', seq_data:'',
     sub:0.08,drive:0.12,fm_depth:0,fm_ratio:0.34,pulse_width:0.5,noise:0,drum_snap:0.6,drum_noise:0.55,drum_voices:'',pad_bank:'',pad_grid:'',pad_data:'0000000000000000',fold_data:'4d800080',fold_bank:'',pad_editor:'',drum_focus:0,
     fx_delay:.38,fx_feedback:.28,fx_space:.18,fx_mix:.12,fx_crush:0,synth_send:.7,drum_send:.35,fx_energy:0 };
@@ -197,6 +214,7 @@
   const link = document.getElementById('link-state');
   const stateLabel = document.getElementById('canvas-state');
   const gateBoot = document.getElementById('gate-boot');
+  if(!captureMode&&gateBoot&&!gateBoot.hidden)document.body.classList.add('startup-title-in-field');
   const note = document.getElementById('source-note');
   const sceneTabs = document.getElementById('scene-tabs');
   const controls = document.getElementById('controls');
@@ -217,7 +235,7 @@
   const keyboard = document.getElementById('keyboard');
   const scopeCanvas = document.getElementById('scope-preview');
   const scopeCtx = scopeCanvas.getContext('2d');
-  let selectedStep = 0, recordLocks = false, workflowSync=null, sequenceTrack='synth', selectedDrum=0, trigEditor=null;
+  let selectedStep = 0, recordLocks = false, workflowSync=null, midiFxSync=null, sequenceTrack='synth', selectedDrum=0, trigEditor=null;
   let controlPage = 'SYNTH A';
   let keyboardLayout=0,octaveOffset=0,keyRoot=0,keyScale=0,pendingNotes=[],heldKeyboardNotes=new Set(),heldBrowserStep=-1,heldBrowserStepEdited=false;
   function keyboardNote(index){return mappedKey((3-Math.floor(index/8))*8+index%8,keyboardLayout,octaveOffset,keyRoot,keyScale);}
@@ -1207,7 +1225,7 @@
       ctx.beginPath();ctx.ellipse(w/2,h/2,radius,radius*.62,0,0,Math.PI*2);ctx.strokeStyle=`rgba(91,207,200,${0.18+apertureOpen*.42})`;ctx.lineWidth=2+apertureOpen*3;ctx.shadowColor='#62d1ca';ctx.shadowBlur=18*apertureOpen;ctx.stroke();ctx.shadowBlur=0;
       for(let ring=1;ring<=3;ring++){ctx.beginPath();ctx.ellipse(w/2,h/2,radius*(1+ring*.12),radius*(.62+ring*.12),0,0,Math.PI*2);ctx.strokeStyle=`rgba(142,154,143,${.18/ring})`;ctx.lineWidth=1;ctx.stroke();}
       const sweep=(frame*7)%h;ctx.fillStyle='rgba(101,208,202,.16)';ctx.fillRect(0,sweep,w,3);ctx.restore();
-      if(apertureOpen>=1){gateBoot.classList.add('opening');bootTimer=window.setTimeout(()=>{gateBoot.hidden=true;},reducedMotion?150:1050);stateLabel.textContent='SIGNAL WINDOW / ACQUIRED';}
+      if(apertureOpen>=1){gateBoot.classList.add('opening');bootTimer=window.setTimeout(()=>{gateBoot.hidden=true;document.body.classList.remove('startup-title-in-field');},reducedMotion?150:1050);stateLabel.textContent='SIGNAL WINDOW / ACQUIRED';}
     }
     frame += 1;
     requestAnimationFrame(drawField);
@@ -1311,7 +1329,6 @@
   };
   let browserFollow=false,lastBrowserRequest=0,lastBrowserCursor=-1,lastBrowserKind=-1;
   function openStudioPage(page){
-    if(page==='play')page='sequence';
     if(page==='video'&&document.body.classList.contains('studio-shell')){
       document.body.dataset.studioPage='video';window.aftertimeStudioNav?.render?.('video');window.aftertimeSetVisualHeading?.('video');
       document.querySelectorAll('.studio-page').forEach(p=>p.hidden=p.id!=='page-video');
@@ -1338,6 +1355,81 @@
   window.aftertimeStudioNav?.render?.(document.body.dataset.studioPage);
   function sendKey(key,value){values[key]=value;api?.setParam(paramKey(key),String(value));}
   window.aftertimeModuleBridge={values,send,sendKey,openPage:openStudioPage};
+  const sessionGrid=document.querySelector('.session-track-grid'),sessionCards=[];
+  if(sessionGrid){
+    for(let track=0;track<4;track++){
+      const card=document.createElement('article');card.className='session-track-card';
+      const head=document.createElement('header'),name=document.createElement('strong'),type=document.createElement('small');
+      name.textContent='TRACK '+(track+1);head.append(name,type);
+      const launch=document.createElement('button');launch.type='button';launch.className='session-launch';launch.textContent='FOCUS + PLAY';
+      launch.title='Select this track and start the shared transport; all unmuted tracks play';
+      launch.onclick=()=>{sendKey('track_select',track);sendKey('seq_running',1);};
+      const actions=document.createElement('div');actions.className='session-track-actions';
+      const select=document.createElement('button');select.type='button';select.textContent='SELECT';select.onclick=()=>sendKey('track_select',track);
+      const mute=document.createElement('button');mute.type='button';mute.textContent='MUTE';mute.onclick=()=>{
+        const state=String(values.rack_mutes||'0000');const on=state[track]!=='1';
+        const next=state.padEnd(4,'0').slice(0,track)+(on?'1':'0')+state.padEnd(4,'0').slice(track+1);
+        values.rack_mutes=next;api?.setParam(paramKey('track_mute_'+track),on?'1':'0');renderSessionTracks();
+      };
+      const edit=document.createElement('button');edit.type='button';edit.textContent='EDIT';edit.onclick=()=>{sendKey('track_select',track);openStudioPage('sequence');};
+      actions.append(select,mute,edit);card.append(head,launch,actions);sessionGrid.append(card);sessionCards.push({card,type,mute,track});
+    }
+  }
+  function renderSessionTracks(){
+    const types=String(values.rack_types||'SSDD'),mutes=String(values.rack_mutes||'0000'),focus=Number(values.track_select)||0;
+    const playButton=document.querySelector('[data-session-play]'),running=Boolean(Number(values.seq_running));
+    if(playButton){playButton.textContent=running?'STOP CURRENT SET':'PLAY CURRENT SET';playButton.classList.toggle('active',running);}
+    for(const item of sessionCards){const isDrum=types[item.track]==='D';item.type.textContent=isDrum?'DRUM RACK':'SYNTH';item.mute.classList.toggle('active',mutes[item.track]==='1');item.card.classList.toggle('selected',item.track===focus);}
+  }
+  document.querySelector('[data-session-play]')?.addEventListener('click',()=>sendKey('seq_running',Number(values.seq_running)?0:1));
+  renderSessionTracks();
+  const inputTrack=document.querySelector('[data-audio-track]'),inputPad=document.querySelector('[data-audio-pad]');
+  for(let t=0;t<4;t++){const option=document.createElement('option');option.value=String(t);inputTrack?.append(option);}
+  for(let p=0;p<88;p++){const option=document.createElement('option');option.value=String(p);option.textContent='PAD '+String(p+1).padStart(2,'0');inputPad?.append(option);}
+  if(inputTrack){const initialTypes=String(values.rack_types||'SSDD');inputTrack.value=String(Math.max(0,initialTypes.indexOf('D')));}
+  if(inputPad)inputPad.value=String(selectedDrum);
+  const destination=document.querySelector('[data-audio-destination]'),sampleTarget=document.querySelector('[data-audio-sampler]'),loopTarget=document.querySelector('[data-audio-looper]'),padWrap=document.querySelector('[data-audio-pad-wrap]'),audioStatus=document.querySelector('[data-audio-status]');
+  destination?.addEventListener('change',()=>{const sampler=destination.value==='sampler';sampleTarget.hidden=!sampler;loopTarget.hidden=sampler;padWrap.hidden=!sampler;updateAudioInputTarget();});
+  inputTrack?.addEventListener('change',()=>{sendKey('track_select',Number(inputTrack.value));updateAudioInputTarget();});
+  inputPad?.addEventListener('change',()=>{selectedDrum=Number(inputPad.value)||0;sendKey('drum_focus',selectedDrum);});
+  let audioSampleRecording=false,audioLoopRecording=false,audioLoopPlaying=false,audioMonitor=false;
+  const sampleRecord=document.querySelector('[data-audio-sample-record]');
+  const audioTrackHint=document.querySelector('[data-audio-track-hint]');
+  function updateAudioInputTarget(){
+    const types=String(values.rack_types||'SSDD');
+    for(let i=0;i<4;i++)if(inputTrack?.options[i])inputTrack.options[i].textContent=`TRACK ${i+1} / ${types[i]==='D'?'DRUM':'SYNTH'}`;
+    const sampler=destination?.value==='sampler';
+    if(sampleRecord){sampleRecord.disabled=false;sampleRecord.title='Record to the selected pad. A sample turns the selected track into a sample rack.';}
+    if(audioTrackHint)audioTrackHint.textContent=sampler?'The selected track becomes a sample rack when the recording is assigned.':'Looper is available on any track.';
+  }
+  updateAudioInputTarget();
+  sampleRecord?.addEventListener('click',()=>{
+    const track=Number(inputTrack?.value)||0,pad=Number(inputPad?.value)||0;
+    if(audioSampleRecording){api?.setParam(paramKey('resample_stop'),'1');audioStatus.textContent='Capture stopped; assigning the recording to Pad '+(pad+1)+'.';sampleRecord.textContent='● RECORD TO PAD';sampleRecord.classList.remove('recording');audioSampleRecording=false;return;}
+    sendKey('track_select',track);sendKey('drum_focus',pad);api?.setParam(paramKey('resample_start'),`${track},${pad},7`);
+    audioStatus.textContent='Recording Move Audio In to Track '+(track+1)+' / Pad '+(pad+1)+' (up to 8 seconds).';sampleRecord.textContent='■ STOP AND ASSIGN';sampleRecord.classList.add('recording');audioSampleRecording=true;
+  });
+  document.querySelector('[data-audio-open-sampler]')?.addEventListener('click',()=>{openStudioPage('sampler');});
+  document.querySelector('[data-audio-monitor]')?.addEventListener('click',event=>{
+    const track=Number(inputTrack?.value)||0;audioMonitor=!audioMonitor;api?.setParam(paramKey('loop_mode_'+track),audioMonitor?'1':'0');
+    event.currentTarget.classList.toggle('active',audioMonitor);event.currentTarget.textContent=audioMonitor?'STOP MONITOR':'MONITOR INPUT';
+    audioStatus.textContent=audioMonitor?'Track '+(track+1)+' is monitoring live Move Audio In.':'Live input monitoring is off.';
+  });
+  document.querySelector('[data-audio-loop-record]')?.addEventListener('click',event=>{
+    const track=Number(inputTrack?.value)||0;
+    if(audioLoopRecording){api?.setParam(paramKey('loop_record_'+track),'0');audioLoopRecording=false;event.currentTarget.textContent='● RECORD LOOP';event.currentTarget.classList.remove('recording');audioStatus.textContent='Loop recording stopped. The captured loop is ready to play or copy into Sampler.';return;}
+    api?.setParam(paramKey('loop_source_'+track),'0');api?.setParam(paramKey('loop_record_'+track),'1');audioLoopRecording=true;event.currentTarget.textContent='■ STOP LOOP';event.currentTarget.classList.add('recording');audioStatus.textContent='Recording Move Audio In into Track '+(track+1)+' loop buffer.';
+  });
+  document.querySelector('[data-audio-loop-play]')?.addEventListener('click',event=>{
+    const track=Number(inputTrack?.value)||0;audioLoopPlaying=!audioLoopPlaying;api?.setParam(paramKey('loop_play_'+track),audioLoopPlaying?'1':'0');
+    event.currentTarget.classList.toggle('active',audioLoopPlaying);event.currentTarget.textContent=audioLoopPlaying?'STOP LOOP':'PLAY LOOP';
+    audioStatus.textContent=audioLoopPlaying?'Playing the recorded loop on Track '+(track+1)+'.':'Loop playback stopped.';
+  });
+  document.querySelector('[data-audio-loop-clear]')?.addEventListener('click',()=>{
+    const track=Number(inputTrack?.value)||0;api?.setParam(paramKey('loop_clear_'+track),'1');audioLoopRecording=audioLoopPlaying=false;
+    document.querySelector('[data-audio-loop-record]').textContent='● RECORD LOOP';document.querySelector('[data-audio-loop-record]').classList.remove('recording');
+    document.querySelector('[data-audio-loop-play]').textContent='PLAY LOOP';document.querySelector('[data-audio-loop-play]').classList.remove('active');audioStatus.textContent='Track '+(track+1)+' loop buffer cleared.';
+  });
   function refreshKeys(){
     for(const note of heldKeyboardNotes)api?.setParam(paramKey('play_release'),String(note));
     heldKeyboardNotes.clear();pendingNotes=[];
@@ -1364,6 +1456,18 @@
       label.append(select);row.append(label);
     }
   });
+  const midiKeyMap=document.createElement('section');midiKeyMap.className='midi-key-map';
+  midiKeyMap.innerHTML='<p class="eyebrow">PITCH INPUT / SHARED TRACK SETUP</p><h4>Keyboard and scale</h4><p class="source-note">These settings shape note input before it reaches the selected instrument. They are shared with the Session and Arrangement playing pads.</p>';
+  const midiKeyControls=document.createElement('div');midiKeyControls.className='midi-key-controls';
+  for(const [labelText,className,items,key] of [['LAYOUT','key-mode-select',KEY_MODES,'key_layout'],['ROOT','key-root-select',KEY_ROOTS,'key_root'],['SCALE','key-scale-select',KEY_SCALES.map(item=>item[0]),'key_scale']]){
+    const label=document.createElement('label');label.textContent=labelText;
+    const select=document.createElement('select');select.className=className;
+    items.forEach((name,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=name;select.append(option);});
+    select.value=String(Number(values[key])||0);
+    select.onchange=()=>{const value=Number(select.value);if(key==='key_layout'&&Boolean(value===4)!==Boolean(Number(values.track_mode)))sendKey('track_mode',value===4?1:0);sendKey(key,value);refreshKeys();};
+    label.append(select);midiKeyControls.append(label);
+  }
+  midiKeyMap.append(midiKeyControls);document.querySelector('#page-midifx .midi-fx-browser')?.append(midiKeyMap);
   document.querySelectorAll('[data-octave]').forEach(button=>button.addEventListener('click',()=>{
     sendKey('key_octave',Math.max(-2,Math.min(2,octaveOffset+Number(button.dataset.octave))));refreshKeys();
   }));
@@ -1453,7 +1557,8 @@
     more.onclick=()=>{openStudioPage('video');window.aftertimeStargatePages?.open('TOUCH');};
     quick.append(more);const randomTouch=window.aftertimeTouchPresets?.button();if(randomTouch)quick.append(randomTouch);document.querySelector('.preview-dock').append(quick);
   }
-  workflowSync=window.aftertimeWorkflow?.mount(document.getElementById('workflow-controls'),(key,value)=>api?.setParam(paramKey(key),String(value)));
+  workflowSync=window.aftertimeWorkflow?.mount(document.getElementById('workflow-controls'),(key,value)=>api?.setParam(paramKey(key),String(value)),'SEQUENCER WORKFLOW');
+  midiFxSync=window.aftertimeWorkflow?.mount(document.querySelector('#page-midifx .midi-fx-browser'),(key,value)=>api?.setParam(paramKey(key),String(value)),'MIDI FX / NOTE PROCESSING');
   trigEditor=window.aftertimeTrigEditor?.mount(document.getElementById('trig-editor'),(lane,step,data)=>{
     api?.setParam(paramKey('trig_'+lane+'_'+step),data.join(','));
   });
@@ -1506,7 +1611,7 @@
       Object.keys(values).forEach(key => {
         const remoteKey = paramKey(key);
         if (params[remoteKey] !== undefined && !(key in startupVisual)) {
-          values[key] = ['trig_extra','meter_detail','spectrum_data','scope_hd','mastering_data','mastering_extra','trig_data','mastering_meter','mixer_data','crossfade_data','loop_data','pad_fx_values','perf_grid','perf_visual','rack_gains','oracle_sends','oracle_returns','oracle_colors','video_locks','rack_types','rack_mutes','project_name','waveform','seq_data','drum_data','drum_voices','drum_active_mask','drum_active_locks','active_mask','active_locks','pad_data','pad_editor','pad_bank','pad_grid','spectral_data','pad_variants','pad_pitches','fold_data','fold_bank','side_levels','morph_status','morph_weights','sample_catalog'].includes(key) ? String(params[remoteKey]) : Number(params[remoteKey]);
+        values[key] = ['trig_extra','meter_detail','spectrum_data','scope_hd','mastering_data','mastering_extra','trig_data','mastering_meter','mixer_data','crossfade_data','loop_data','pad_fx_values','perf_grid','perf_visual','ghost_meta','ghost_data','ghost_visual_data','rack_gains','oracle_sends','oracle_returns','oracle_colors','video_locks','rack_types','rack_mutes','project_name','waveform','seq_data','drum_data','drum_voices','drum_active_mask','drum_active_locks','active_mask','active_locks','pad_data','pad_editor','pad_bank','pad_grid','spectral_data','pad_variants','pad_pitches','fold_data','fold_bank','side_levels','morph_status','morph_weights','sample_catalog'].includes(key) ? String(params[remoteKey]) : Number(params[remoteKey]);
           received = true;
         }
       });
@@ -1523,12 +1628,12 @@
           const q=String(values.pad_fx_values||'').split(',').map(Number);
           drumControls.querySelectorAll('[data-pad-fx]').forEach(el=>{if(q.length===4)el.value=q[Number(el.dataset.padFx)];});
         }
-        workflowSync?.(values);masterSync?.(values);perfSync.forEach(fn=>fn?.());
+        workflowSync?.(values);midiFxSync?.(values);masterSync?.(values);perfSync.forEach(fn=>fn?.());
         spectralEditor?.update();
         if([Number(values.key_layout)||0,Number(values.key_octave)||0,Number(values.key_root)||0,Number(values.key_scale)||0].join(',')!==priorKeys)refreshKeys();
         if(padBank.length===1408){const row=padBank.slice(selectedDrum*16,selectedDrum*16+16);voiceSettings[selectedDrum]=Array.from({length:8},(_,j)=>j===0?Math.round(parseInt(row.slice(0,2),16)*15/255):parseInt(row.slice(j*2,j*2+2),16)/255);}
         updateMaster?.(values);
-        renderRack();
+        renderRack();renderSessionTracks();updateAudioInputTarget();
         link.textContent = 'MOVE LINK ACTIVE';
         const rev = Number(values.pulse_rev);
         if (rev !== seenPulse) { pulse = 1; seenPulse = rev; }
