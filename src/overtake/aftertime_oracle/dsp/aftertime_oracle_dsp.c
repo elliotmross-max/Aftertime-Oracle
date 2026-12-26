@@ -2359,7 +2359,8 @@ static void project_apply(rack_t *r){
     for(int i=0;i<RACK_TRACKS;i++){
         aftertime_state_t *s=r->track[i];project_apply_track(s,&p->tracks[i]);
         s->pipe_organ=r->synth_preset[i]>=FACTORY_PIPE_ORGAN_START&&r->synth_preset[i]<FACTORY_PIPE_ORGAN_END;
-        if(p->version>=22)s->orbit_sync=!!p->orbit_sync[i];if(p->version>=15)memcpy(s->trig,p->trig[i],sizeof(s->trig));
+        if(p->version>=22)s->orbit_sync=!!p->orbit_sync[i];
+        if(p->version>=15)memcpy(s->trig,p->trig[i],sizeof(s->trig));
         s->quant_grid=p->version>=18&&p->quant_grid>=0&&p->quant_grid<=5?p->quant_grid:0;s->quant_strength=p->version>=18?clamp01(p->quant_strength):1;
         s->groove=p->version>=17?clamp01(p->groove):0;s->full_velocity=p->version>=17?!!p->full_velocity:0;
         s->arp_mode=p->version>=17?p->arp_mode[i]%4:0;s->arp_rate=p->version>=17?p->arp_rate[i]%5:2;
@@ -2793,7 +2794,9 @@ static void project_new(rack_t *r){
     for(int t=0;t<RACK_TRACKS;t++){r->crossfade_side[t]=t%2+1;r->crossfade_gain[t]=1;}
     for(int t=0;t<RACK_TRACKS;t++){r->mixer_pan[t]=.5f;r->mixer_solo[t]=r->mixer_output[t]=0;r->loops[t].mode=r->loops[t].source=r->loops[t].recording=r->loops[t].playing=0;r->loops[t].frames=r->loops[t].pos=0;}
     mastering_defaults(&r->mastering);perf_sequence_init(&r->performance);r->perf_manual[0].preset=r->perf_manual[1].preset=-1;r->perf_last_step=-1;
-    for(int c=0;c<GHOST_CLIPS;c++)ghost_clip_init(&r->ghost_clips[c]);memset(r->ghost_active,0,sizeof(r->ghost_active));for(int lane=0;lane<2;lane++){r->ghost_selected[lane]=0;r->perf_note_held[lane]=-1;}
+    for(int c=0;c<GHOST_CLIPS;c++)ghost_clip_init(&r->ghost_clips[c]);
+    memset(r->ghost_active,0,sizeof(r->ghost_active));
+    for(int lane=0;lane<2;lane++){r->ghost_selected[lane]=0;r->perf_note_held[lane]=-1;}
     const float master_defaults[MASTER_KEYS]={0,.38f,.35f,.6f,.75f,0,.1f,.15f,0,0,.38f,.5f,.5f,.04f,.8f,.75f};
     memcpy(r->master,master_defaults,sizeof(r->master));
     {float f[4]={.95f,.1f,0,0};memcpy(r->master_filter,f,sizeof(f));}
@@ -2802,7 +2805,9 @@ static void project_new(rack_t *r){
     for(int t=0;t<RACK_TRACKS;t++){r->crossfade_side[t]=t%2+1;r->crossfade_gain[t]=1;}
     for(int t=0;t<RACK_TRACKS;t++){r->mixer_pan[t]=.5f;r->mixer_solo[t]=r->mixer_output[t]=0;r->loops[t].mode=r->loops[t].source=r->loops[t].recording=r->loops[t].playing=0;r->loops[t].frames=r->loops[t].pos=0;}
     mastering_defaults(&r->mastering);perf_sequence_init(&r->performance);r->perf_manual[0].preset=r->perf_manual[1].preset=-1;r->perf_last_step=-1;
-    for(int c=0;c<GHOST_CLIPS;c++)ghost_clip_init(&r->ghost_clips[c]);memset(r->ghost_active,0,sizeof(r->ghost_active));for(int lane=0;lane<2;lane++){r->ghost_selected[lane]=0;r->perf_note_held[lane]=-1;}
+    for(int c=0;c<GHOST_CLIPS;c++)ghost_clip_init(&r->ghost_clips[c]);
+    memset(r->ghost_active,0,sizeof(r->ghost_active));
+    for(int lane=0;lane<2;lane++){r->ghost_selected[lane]=0;r->perf_note_held[lane]=-1;}
     master_mod_defaults(&r->master_mod);memset(r->filter_lock,0,sizeof(r->filter_lock));memset(&r->mod_runtime,0,sizeof(r->mod_runtime));r->master_dirty=1;gm_rev_reset(r->reverb);
     memset(r->delay_l,0,MASTER_DELAY*sizeof(float));memset(r->delay_r,0,MASTER_DELAY*sizeof(float));r->delay_pos=0;
     unsigned prior_synth=FACTORY_SYNTH_COUNT,prior_kit=FACTORY_KIT_COUNT;
@@ -2868,7 +2873,9 @@ static void *rack_create(const char *dir,const char *defaults) {
     for(int t=0;t<RACK_TRACKS;t++){r->crossfade_side[t]=t%2+1;r->crossfade_gain[t]=1;}
     for(int t=0;t<RACK_TRACKS;t++){r->mixer_pan[t]=.5f;r->mixer_solo[t]=r->mixer_output[t]=0;r->loops[t].mode=r->loops[t].source=r->loops[t].recording=r->loops[t].playing=0;r->loops[t].frames=r->loops[t].pos=0;}
     mastering_defaults(&r->mastering);perf_sequence_init(&r->performance);r->perf_manual[0].preset=r->perf_manual[1].preset=-1;r->perf_last_step=-1;
-    for(int c=0;c<GHOST_CLIPS;c++)ghost_clip_init(&r->ghost_clips[c]);memset(r->ghost_active,0,sizeof(r->ghost_active));for(int lane=0;lane<2;lane++){r->ghost_selected[lane]=0;r->perf_note_held[lane]=-1;}
+    for(int c=0;c<GHOST_CLIPS;c++)ghost_clip_init(&r->ghost_clips[c]);
+    memset(r->ghost_active,0,sizeof(r->ghost_active));
+    for(int lane=0;lane<2;lane++){r->ghost_selected[lane]=0;r->perf_note_held[lane]=-1;}
     const float master_defaults[MASTER_KEYS]={0,.38f,.35f,.6f,.75f,0,.1f,.15f,0,0,.38f,.5f,.5f,.04f,.8f,.75f};
     memcpy(r->master,master_defaults,sizeof(master_defaults));r->master_dirty=1;
     gm_rev_params_default(&r->reverb_params);
