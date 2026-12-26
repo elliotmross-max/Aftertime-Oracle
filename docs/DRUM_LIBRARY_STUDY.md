@@ -16,6 +16,6 @@ Samples From Mars describes both clean and processed recordings and the characte
 
 ## Current implementation
 
-Factory kits share a consistent first-bank role layout and use additional banks for alternate articulations. Thirty-two role profiles feed the 88-pad rack. Kits select different synthesis engines and processing settings. The roles include kicks, snares, claps, hats, cymbals, wood, bells, toms and digital percussion. Further sound-design work can add genuinely different physical models and audition comparisons.
+Factory kits share a consistent first-bank role layout and use additional banks for alternate articulations. Thirty-two role recipes feed the 88-pad rack. The current factory-kit function assigns every one of its eight profile groups to the same `MACHINE RACK` engine mode. Kits differ through profile settings, four anchor voices, role parameters, variations, optional tables/folding, and effects; they do not switch between different engine modes. See [DRUM_ENGINE_RESEARCH.md](DRUM_ENGINE_RESEARCH.md) for the code audit and offline level profile.
 
-The automated drum sweep checks signal energy and differentiation across engines and compares first-bank waveforms. These checks do not establish musical quality or substitute for listening on Move. Load a kit, play the first bank and compare the alternate banks at a safe listening level.
+The automated drum sweep checks signal energy and differentiation across engine modes and compares first-bank waveforms for one loaded kit. It does not test every factory kit, verify that sounds fit their labels, or establish musical quality. It cannot substitute for listening on Move. Load a kit, play each first-bank voice, compare alternate banks, and audition the full kit at matched listening levels.

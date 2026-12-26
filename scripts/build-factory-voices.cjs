@@ -2,6 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),dir=path.join(root,'src/overtake/aftertime_oracle');
 const sandbox={window:{},Math,JSON};vm.runInNewContext(fs.readFileSync(path.join(dir,'preset-library.js'),'utf8'),sandbox);
+vm.runInNewContext(fs.readFileSync(path.join(dir,'studio-gear-library.js'),'utf8'),sandbox);
 const voices=sandbox.window.aftertimePresets.voices,kits=sandbox.window.aftertimePresets.kits,category=sandbox.window.aftertimePresets.voiceCategory,header=path.join(dir,'dsp/factory-presets.h');
 let h=fs.readFileSync(header,'utf8');
 const keys=[...h.match(/factory_synth_keys\[\] = \{([^}]+)\}/)[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]);
@@ -15,11 +16,22 @@ const rows=voices.slice(116).map(([,v])=>'{'+keys.map(k=>f(v[k]??defaults[k]??0)
 const profiles=voices.slice(116).map(([,v])=>'{'+v._profile.map(f).join(',')+'},');
 const arpPresetIndexes=voices.map(([name],index)=>name.startsWith('Arp Tones / ')?index:-1).filter(index=>index>=0);
 const arpStart=arpPresetIndexes.length?arpPresetIndexes[0]:-1,arpEnd=arpPresetIndexes.length?arpPresetIndexes.at(-1)+1:-1;
+const pipeStart=voices.findIndex(([name])=>name.startsWith('PIPE ORGAN / '));
+const pipeEnd=pipeStart<0?-1:voices.findIndex(([name],index)=>index>=pipeStart&&!name.startsWith('PIPE ORGAN / '));
+const underwaterPipe=voices.findIndex(([name])=>name==='PIPE ORGAN / Underwater Stereo');
+const moogGrandmother=voices.findIndex(([name])=>name.startsWith('MOOG LINEAGE / Grandmother ·'));
+const moogMatriarch=voices.findIndex(([name])=>name.startsWith('MOOG LINEAGE / Matriarch ·'));
+const pipeStop=pipeStart<0?-1:(pipeEnd<0?voices.length:pipeEnd);
 let prefix=h.slice(0,start).replace(/#define FACTORY_SYNTH_COUNT \d+/, '#define FACTORY_SYNTH_COUNT '+voices.length)
   .replace(/#define FACTORY_KIT_COUNT \d+/, '#define FACTORY_KIT_COUNT '+kits.length)
   .replace(/^#define FACTORY_ARP_PRESET_START -?\d+\n/m,'')
   .replace(/^#define FACTORY_ARP_PRESET_END -?\d+\n/m,'')
-  .replace(/(#define FACTORY_KIT_COUNT \d+\n)/,`$1#define FACTORY_ARP_PRESET_START ${arpStart}\n#define FACTORY_ARP_PRESET_END ${arpEnd}\n`);
+  .replace(/^#define FACTORY_PIPE_ORGAN_START -?\d+\n/m,'')
+  .replace(/^#define FACTORY_PIPE_ORGAN_END -?\d+\n/m,'')
+  .replace(/^#define FACTORY_UNDERWATER_PIPE_INDEX -?\d+\n/m,'')
+  .replace(/^#define FACTORY_MOOG_GRANDMOTHER_INDEX -?\d+\n/m,'')
+  .replace(/^#define FACTORY_MOOG_MATRIARCH_INDEX -?\d+\n/m,'')
+  .replace(/(#define FACTORY_KIT_COUNT \d+\n)/,`$1#define FACTORY_ARP_PRESET_START ${arpStart}\n#define FACTORY_ARP_PRESET_END ${arpEnd}\n#define FACTORY_PIPE_ORGAN_START ${pipeStart}\n#define FACTORY_PIPE_ORGAN_END ${pipeStop}\n#define FACTORY_UNDERWATER_PIPE_INDEX ${underwaterPipe}\n#define FACTORY_MOOG_GRANDMOTHER_INDEX ${moogGrandmother}\n#define FACTORY_MOOG_MATRIARCH_INDEX ${moogMatriarch}\n`);
 h=prefix+'static const float factory_synth[][sizeof(factory_synth_keys)/sizeof(factory_synth_keys[0])] = {\n'+
   [...original,...rows].join('\n')+'\n};\nstatic const float factory_profile[][10] = {\n'+profiles.join('\n')+'\n};\n'+h.slice(end);
 const kitStart=h.indexOf('static const struct {float controls[7];float voices[4][4];} factory_kits[] = {');

@@ -1,9 +1,9 @@
 (() => {
  'use strict';
- function mount(root,send){
+ function mount(root,send,heading='Transport and playing'){
   if(!root)return;
   const section=document.createElement('section'),title=document.createElement('h4'),grid=document.createElement('div');
-  section.className='workflow-controls';title.textContent='Transport and playing';section.append(title,grid);root.append(section);
+  section.className='workflow-controls';title.textContent=heading;section.append(title,grid);root.append(section);
   let strength=1,controls=[];
   function control(label,key,options,initial){
    const l=document.createElement('label'),input=document.createElement(options?'select':'input');

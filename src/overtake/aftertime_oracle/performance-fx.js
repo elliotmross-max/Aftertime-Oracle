@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const banks=window.aftertimePerformanceBanks;
+  const instances=[null,null];
   let local=null,remote='-1',lastRelease=0,frameBuffer=null,feedback=null;
   const clamp=v=>Math.max(0,Math.min(1,v));
   function parse(s){const a=String(s||'-1').split(',').map(Number);return a.length===9&&a[0]>=0&&a[0]<128&&a.every(Number.isFinite)?{id:a[0],m:a.slice(1)}:null;}
@@ -12,7 +13,7 @@
     const bank=el('div'),grid=el('div'),mac=el('div'),steps=el('div');
     bank.className=steps.className='mix-buttons';grid.className='performance-grid';mac.className='master-controls';
     section.append(bank,grid,mac);
-    let b=0,selected=0,held=new Map(),inputs=[];
+    let b=0,selected=0,held=new Map(),inputs=[],ghostRender=()=>{},currentNote=-1;
     const storageKey='aftertime-perf-'+kind+'-v2';
     let config={enabled:{},macros:{}};
     try{config={...config,...JSON.parse(localStorage.getItem(storageKey)||'{}')};}catch(_){}
@@ -22,23 +23,26 @@
     const macros=macrosDefault.map((m,i)=>Array.isArray(config.macros[i])&&config.macros[i].length===8?config.macros[i].map(v=>clamp(Number(v)||0)):m.slice());
     function remember(id){config.macros[id]=macros[id].slice();save();}
     function transmit(){
-      const last=[...held.values()].pop(),data=last===undefined?'-1':[last,...macros[last]].join(',');
-      if(kind){local=last===undefined?null:{id:last,m:macros[last].slice()};if(last===undefined)lastRelease=performance.now();}
-      else window.aftertimeBrowserPerformance?.set(data,Number(values.tempo)||120);
-      send(kind?'perf_visual':'perf_audio',data);
+      const last=[...held.values()].pop(),id=last?.id,macro=id===undefined?null:macros[id].slice();
+      if(kind&&last)macro[0]*=Math.max(1,Math.min(127,last.velocity||127))/127;
+      const data=id===undefined?'-1':[id,...macro].join(',');
+      if(kind){local=id===undefined?null:{id,m:macro};if(id===undefined)lastRelease=performance.now();send('perf_visual',data);}
+      else if(last){if(currentNote>=0&&currentNote!==last.note)send('master_fx_note',currentNote+',0');currentNote=last.note;send('master_fx_note',[last.note,last.velocity||127,id,...macro].join(','));window.aftertimeBrowserPerformance?.set(data,Number(values.tempo)||120);}
+      else {if(currentNote>=0)send('master_fx_note',currentNote+',0');currentNote=-1;window.aftertimeBrowserPerformance?.set('-1',Number(values.tempo)||120);}
     }
-    function down(id,token){selected=id;held.set(token,id);transmit();renderMacros();}
+    function down(id,token,note=21+id,velocity=127){selected=id;held.set(token,{id,note,velocity:Math.max(1,Math.min(127,Math.floor(Number(velocity)||127)))});transmit();renderMacros();}
     function up(token){if(held.delete(token)){transmit();renderPads();}}
     function release(){if(held.size){held.clear();transmit();renderPads();}}
     window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release();});
     function renderPads(){
       grid.replaceChildren();
       for(let j=0;j<32;j++){
-        const id=b*32+j,button=el('button',banks.displayName(kind,id,macros[id]));button.type='button';
+        const slot=b*32+j,id=kind?slot:banks.audioPresetForSlot(slot),button=el('button',id>=0?banks.displayName(kind,id,macros[id]):'—');button.type='button';button.disabled=id<0;
         button.classList.toggle('active',selected===id);
-        button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);down(id,e.pointerId);button.classList.add('held');};
+        if(!kind&&id>=0)button.title=`MIDI NOTE ${21+slot} / ${banks.displayName(kind,id,macros[id])}`;
+        button.onpointerdown=e=>{if(id<0)return;e.preventDefault();button.setPointerCapture(e.pointerId);down(id,e.pointerId,21+slot);button.classList.add('held');};
         button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{up(e.pointerId);button.classList.remove('held');};
-        button.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();down(id,'key');button.classList.add('held');}};
+        button.onkeydown=e=>{if(id>=0&&(e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();down(id,'key',21+slot);button.classList.add('held');}};
         button.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();up('key');button.classList.remove('held');}};
         grid.append(button);
       }
@@ -53,7 +57,7 @@
         }else{r.type='range';r.min=0;r.max=1;r.step=!kind&&selected>=96&&selected<112&&i===2?1/15:.01;}
         r.value=macros[selected][i];
         w.append(r);mac.append(w);inputs.push(r);
-        r.oninput=()=>{macros[selected][i]=+r.value;remember(selected);if(!kind&&selected>=96&&selected<112)renderPads();if([...held.values()].includes(selected))transmit();};
+        r.oninput=()=>{macros[selected][i]=+r.value;remember(selected);if(!kind&&selected>=96&&selected<104)renderPads();if([...held.values()].some(item=>item.id===selected))transmit();};
       });
     }
     function renderSteps(){
@@ -85,7 +89,7 @@
       library.append(random,stack,reset);section.append(library);
       const choose=a=>a[Math.floor(Math.random()*a.length)];
       function randomize(id){
-        release();selected=id;b=Math.floor(id/32);
+        release();selected=id;b=Math.floor((banks.audioSlotForPreset(id)>=0?banks.audioSlotForPreset(id):id)/32);
         const base=macrosDefault[id];
         macros[id]=base.map((v,i)=>id>=112&&i===7?Math.floor(Math.random()*4)/4:clamp(v+(Math.random()-.5)*.65));
         if(!kind&&id>=96&&id<112){
@@ -95,27 +99,71 @@
         }
         remember(id);renderBank();renderPads();renderMacros();
       }
-      random.onclick=()=>{const ids=Array.from({length:128},(_,i)=>i).filter(id=>banks.familyKeys(id).every(enabled));if(ids.length)randomize(choose(ids));};
+      random.onclick=()=>{const ids=[...Array.from({length:80},(_,i)=>i),...Array.from({length:8},(_,i)=>96+i)].filter(id=>banks.familyKeys(id).every(enabled));if(ids.length)randomize(choose(ids));};
       stack.onclick=()=>{
         const bits=Array.from({length:8},(_,i)=>i).filter(i=>enabled('stage'+i));
         if(!bits.length)return;
         let mask=0;for(const i of bits)if(Math.random()<.65)mask|=1<<i;
         if(!mask)mask=1<<choose(bits);
-        const id=96+(mask&15);randomize(id);macros[id][2]=(mask>>4)/15;remember(id);renderMacros();
+        const id=96+(mask&7);randomize(id);macros[id][2]=(mask>>4)/15;remember(id);renderMacros();
       };
       reset.onclick=()=>{macros[selected]=macrosDefault[selected].slice();remember(selected);renderMacros();};
     }
-    section.append(el('p','Click a step to place the selected effect. Shift-click to erase a step. Synth pads modulate the chosen track while held.'));
-    function renderBank(){bank.replaceChildren();(kind?banks.visualBanks:banks.banks).forEach((name,i)=>{
+    section.append(el('p',kind?'Hold a pad for a visual effect.':'Move pads send MIDI notes 21–108 to the master FX rack. Hold a pad for an effect; Shift+pad runs the selected ghost clip until release.'));
+    {
+      const ghost=el('section');ghost.className='ghost-clip-editor';
+      const title=el('h3',kind?'Visual ghost clips / effect steps + modulation':'Ghost clips / MIDI FX notes + modulation');
+      const help=el('p',kind?'Each step stages one visual effect and its macro values. Hold RUN to play the sequence; releasing stops it.':'Each step triggers one master FX MIDI note with its own eight macro values. Hold RUN to play the chain; releasing stops it.');
+      const clipRow=el('div');clipRow.className='mix-buttons ghost-clip-slots';
+      const ghostSteps=el('div');ghostSteps.className='ghost-clip-steps';
+      const options=el('div');options.className='mix-buttons ghost-clip-tools';
+      const lengthLabel=el('label','CLIP STEPS');const length=el('select');
+      for(let i=1;i<=16;i++){const option=el('option',String(i));option.value=String(i);length.append(option);}
+      lengthLabel.append(length);
+      const run=el('button','HOLD TO RUN'),clearClip=el('button','CLEAR GHOST CLIP');
+      options.append(lengthLabel,run,clearClip);ghost.append(title,help,clipRow,ghostSteps,options);section.append(ghost);
+      let ghostSlot=0,ghostLength=16,ghostActive=false,ghostPointer=null;const ghostLane=kind?1:0,ghostBase=kind?4:0;
+      function ghostMeta(){const a=String(values.ghost_meta||'0,16,0,0,0,16,0,0').split(',').map(Number);return a.length===8&&a.every(Number.isFinite)?a:[0,16,0,0,0,16,0,0];}
+      function ghostEvents(){const raw=kind?String(values.ghost_visual_data||''):String(values.ghost_data||'');if(!raw)return Array.from({length:16},()=>[-1]);return raw.split('|').map(row=>row.split(',').map((value,i)=>i===0&&value===''?-1:Number(value)));}
+      function selectGhost(slot){ghostSlot=slot;const meta=ghostMeta();meta[ghostBase]=slot;values.ghost_meta=meta.join(',');send('ghost_clip_select',[ghostLane,slot].join(','));renderGhost();}
+      function renderGhost(){
+        const meta=ghostMeta(),base=ghostBase;ghostSlot=meta[base]||0;ghostLength=Math.max(1,Math.min(16,meta[base+1]||16));ghostActive=!!meta[base+2];
+        clipRow.replaceChildren();for(let i=0;i<8;i++){const b=el('button','GHOST '+String(i+1).padStart(2,'0'));b.type='button';b.classList.toggle('active',ghostSlot===i);b.onclick=()=>selectGhost(i);clipRow.append(b);}
+        length.value=String(ghostLength);run.classList.toggle('active',ghostActive);run.textContent=ghostActive?'GHOST CLIP RUNNING':'HOLD TO RUN';
+        const events=ghostEvents();ghostSteps.replaceChildren();for(let i=0;i<16;i++){
+          const event=events[i]||[-1],id=Number(event[0]??-1),slot=kind?-1:banks.audioSlotForPreset(id),b=el('button',String(i+1).padStart(2,'0'));b.type='button';b.classList.toggle('active',id>=0);b.classList.toggle('playing',ghostActive&&meta[base+3]===i);b.title=id>=0?`${banks.displayName(kind,id,macros[id])} / MIDI ${kind?'visual':21+slot}`:'Empty trigger step';
+          b.onclick=e=>{if(e.shiftKey)send('ghost_clip_step',[kind?1:0,ghostSlot,i,-1].join(','));else send('ghost_clip_step',[kind?1:0,ghostSlot,i,selected,...macros[selected]].join(','));};ghostSteps.append(b);
+        }
+      }
+      ghostRender=renderGhost;
+      length.onchange=()=>send('ghost_clip_length',[kind?1:0,length.value].join(','));
+      clearClip.onclick=()=>send('ghost_clip_clear',[kind?1:0,ghostSlot].join(','));
+      const runDown=e=>{e.preventDefault();if(ghostPointer!==null)return;ghostPointer=e.pointerId??'key';send('ghost_clip_trigger',[kind?1:0,ghostSlot,1].join(','));};
+      const runUp=e=>{if(ghostPointer===null||((e.pointerId??'key')!==ghostPointer))return;send('ghost_clip_trigger',[kind?1:0,ghostSlot,0].join(','));ghostPointer=null;};
+      run.onpointerdown=e=>{run.setPointerCapture?.(e.pointerId);runDown(e);};run.onpointerup=run.onpointercancel=run.onlostpointercapture=runUp;
+      run.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();runDown(e);}};run.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();runUp(e);}};
+      window.addEventListener('blur',()=>{if(ghostPointer!==null){send('ghost_clip_trigger',[kind?1:0,ghostSlot,0].join(','));ghostPointer=null;}});
+      renderGhost();
+    }
+    function renderBank(){bank.replaceChildren();(kind?banks.visualBanks:['TIME / TRANSIENT','FILTER / TONE','STACK / CHAOS']).forEach((name,i)=>{
       const button=el('button',name);button.classList.toggle('active',i===b);
-      button.onclick=()=>{release();b=i;selected=b*32;renderBank();renderPads();renderMacros();};bank.append(button);
+      button.onclick=()=>{release();b=i;selected=kind?b*32:banks.audioPresetForSlot(b*32);renderBank();renderPads();renderMacros();};bank.append(button);
     });}
-    let prior='';
+    let prior='',ghostPrior='';
     function sync(){
       const state=[values.perf_grid,values.seq_running,values.seq_step,values.record_armed].join('|');
       if(state!==prior){prior=state;renderSteps();arm.classList.toggle('active',!!Number(values.record_armed));}
+      const g=[values.ghost_meta,kind?values.ghost_visual_data:values.ghost_data].join('|');if(g!==ghostPrior){ghostPrior=g;ghostRender();}
     }
-    renderBank();renderPads();renderMacros();renderSteps();return sync;
+    renderBank();renderPads();renderMacros();renderSteps();
+    instances[kind?1:0]={trigger:(pad,on,token,velocity=127)=>{
+      pad=Math.max(0,Math.floor(Number(pad)||0));
+      const id=kind?pad:banks.audioPresetForSlot(pad);
+      if(id<0||id>=128||(!kind&&pad>=88))return;
+      if(!on){up(token);return;}
+      b=Math.floor(pad/32);renderBank();down(id,token,21+pad,velocity);renderPads();
+    }};
+    return sync;
   }
   function draw(ctx,w,h,{frame,remote:raw}){
     remote=raw||'-1';
@@ -144,5 +192,9 @@
     }
     g.clearRect(0,0,w,h);g.drawImage(ctx.canvas,0,0);
   }
-  window.aftertimePerformance={mount,draw};
+  function midiTrigger(destination,pad,on,token,velocity=127){
+    const targets=destination==='both'?[0,1]:[destination==='visual'?1:0];
+    for(const i of targets)instances[i]?.trigger(pad,on,String(token),velocity);
+  }
+  window.aftertimePerformance={mount,draw,midiTrigger};
 })();

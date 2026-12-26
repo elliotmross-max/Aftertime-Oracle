@@ -28,7 +28,7 @@ int main(void){
   rack_set(r,"morph_xy","0,0");
   rack_set(r,"morph_weight_0",".25");rack_set(r,"morph_weight_7",".75");
   assert(r->morph_direct[0]&&fabsf(r->morph_mix[0][7]-.75f)<.001f);
-  project_capture(r);assert(r->project->version==20);
+  project_capture(r);assert(r->project->version==22);
   memset(r->morph_mix,0,sizeof(r->morph_mix));memset(r->morph_direct,0,sizeof(r->morph_direct));
   project_apply(r);assert(r->morph_direct[0]&&fabsf(r->morph_mix[0][7]-.75f)<.001f);
   r->project->version=10;r->project->size=offsetof(project_t,morph_mix);
@@ -45,6 +45,12 @@ int main(void){
   char status[100];rack_get(r,"morph_status",status,sizeof(status));assert(atoi(status)==131);
   project_capture(r);memset(r->morph,0,sizeof(r->morph));project_apply(r);
   assert(r->morph[0].slots[0].valid&&r->morph[0].slots[7].valid);
+  rack_set(r,"kit_preset","0");assert(r->kit_preset[0]==0);
+  s=r->track[0];int loaded_model=s->drum_model[1];
+  rack_set(r,"preview_key","1,1,1,0.8");
+  assert(r->preview_left>0&&r->preview->drums[1].active);
+  assert(r->kit_preset[0]==0&&s->drum_model[1]==loaded_model);
+  rack_set(r,"preview_stop","1");assert(r->kit_preset[0]==0);
   s=r->track[0];s->seq_mask[2]=1;s->drum_lock_mask[2]=1;
   rack_set(r,"clear_automation","0");assert(s->seq_on[2]&&s->seq_mask[2]==0&&s->drum_lock_mask[2]==1);
   rack_set(r,"clear_automation","1");assert(s->seq_on[2]&&s->drum_lock_mask[2]==0);

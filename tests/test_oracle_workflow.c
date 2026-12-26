@@ -71,11 +71,36 @@ int main(void){
   assert(memcmp(a,b,sizeof(a))!=0);
   rack_set(r,"perf_audio","104,0.5,0.8,0.3,0.4,0.5,0.4,0.5,0.8");
   rack_render_input(r,b,128,in,1);rack_set(r,"perf_audio","-1");
+  /* Master FX pads are MIDI notes 21–108. Note-off releases only its
+     matching held note, and ghost clips sequence note-trigger effects with
+     per-step macros while their momentary trigger is held. */
+  rack_set(r,"master_fx_note","24,127,3,0.2,0.8,0.3,0.4,0.5,0.6,0.7,0.8");
+  assert(r->perf_note_held[0]==24&&r->perf_manual[0].preset==3);
+  assert(fabsf(r->perf_manual[0].macro[1]-.8f)<.001f);
+  rack_set(r,"master_fx_note","23,0");assert(r->perf_note_held[0]==24);
+  rack_set(r,"master_fx_note","24,0");assert(r->perf_note_held[0]==-1&&r->perf_manual[0].preset==-1);
+  rack_set(r,"visual_fx_note","40,127,19,0.2,0.8,0.3,0.4,0.5,0.6,0.7,0.8");
+  assert(r->perf_note_held[1]==40&&r->perf_manual[1].preset==19);
+  rack_set(r,"visual_fx_note","40,0");assert(r->perf_note_held[1]==-1&&r->perf_manual[1].preset==-1);
+  rack_set(r,"ghost_clip_select","0,3");rack_set(r,"ghost_clip_length","0,2");
+  rack_set(r,"ghost_clip_step","0,3,0,0,.7,.8,.2,.3,.4,.5,.6,.7");
+  rack_set(r,"ghost_clip_step","0,3,1,64,.5,.7,.3,.2,.4,.6,.5,.8");
+  assert(r->ghost_selected[0]==3&&r->ghost_clips[3].length[0]==2);
+  assert(r->ghost_clips[3].step[0][0].preset==0&&r->ghost_clips[3].step[0][1].preset==64);
+  rack_set(r,"ghost_clip_trigger","0,3,1");assert(r->ghost_active[0]&&r->ghost_step[0]==0);
+  for(int j=0;j<300&&r->ghost_step[0]==0;j++)rack_render_input(r,out,128,in,1);
+  assert(r->ghost_step[0]==1);
+  rack_set(r,"ghost_clip_trigger","0,3,0");assert(!r->ghost_active[0]);
+  rack_set(r,"ghost_clip_select","1,5");rack_set(r,"ghost_clip_length","1,3");
+  rack_set(r,"ghost_clip_step","1,5,0,19,.2,.8,.3,.4,.5,.6,.7,.8");
+  rack_set(r,"ghost_clip_trigger","1,5,1");assert(r->ghost_active[1]&&r->ghost_step[1]==0);
   project_capture(r);project_apply(r);
   assert(r->track[0]->trig_ex[0][0][1]==120);
+  assert(r->ghost_clips[3].length[0]==2&&r->ghost_clips[3].step[0][1].preset==64);
+  assert(r->ghost_clips[5].length[1]==3&&r->ghost_clips[5].step[1][0].preset==19);
   assert(r->track[2]->arp_mode==2&&fabsf(r->track[0]->groove-.65f)<.001f);
   char *state=malloc(1024*1024);assert(state);
   assert(rack_get(r,"state",state,1024*1024)>0);
-  assert(strstr(state,"\"meter_detail\"")&&strstr(state,"\"trig_extra\"")&&strstr(state,"\"groove\""));
+  assert(strstr(state,"\"meter_detail\"")&&strstr(state,"\"trig_extra\"")&&strstr(state,"\"groove\"")&&strstr(state,"\"ghost_meta\"")&&strstr(state,"\"ghost_data\"")&&strstr(state,"\"ghost_visual_data\""));
   free(state);rack_destroy(r);puts("Precision meters, groove, arpeggiator, repeat and persistence passed");
 }

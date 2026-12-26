@@ -26,7 +26,7 @@ assert(nodes.some(n=>n.textContent==='LFO 1'));assert(nodes.some(n=>n.textConten
 assert(nodes.some(n=>n.textContent==='Video LFO 1'));assert.equal(root.querySelector('[data-patch-status]').textContent,'7 LIVE CABLES');
 assert(nodes.some(n=>n.textContent==='TRACK 3')&&nodes.some(n=>n.textContent==='RETURN B'));
 assert(nodes.some(n=>n.textContent.includes('INSERTS FX2 DELAY')&&n.textContent.includes('SEND A 20%')));
-assert(nodes.some(n=>n.textContent.includes('CHANNEL STRIP / CLEAN')));
+assert(nodes.some(n=>n.textContent.includes('STRIP / SOFT CLIP')));
 const audioBuilder=nodes.find(n=>n.className==='patch-builder'&&n.dataset.kind==='audio');
 const audioOutput=collect(audioBuilder).find(n=>n.dataset.patchSource==='0'),audioInput=collect(audioBuilder).find(n=>n.dataset.patchInput==='16');
 const audioDepth=collect(audioBuilder).find(n=>n.tagName==='input');audioDepth.value='.25';audioDepth.oninput();

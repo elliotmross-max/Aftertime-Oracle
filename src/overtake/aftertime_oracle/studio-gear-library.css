@@ -1,0 +1,50 @@
+.studio-vault{min-width:0;border:1px solid #415451;background:linear-gradient(145deg,#151d1e,#101516);color:#dce8e3}
+.studio-vault>summary{display:flex;min-height:42px;align-items:center;padding:9px 12px;color:#b9d6cb;font:11px var(--mono);letter-spacing:.12em;cursor:pointer;list-style:none}
+.studio-vault>summary::-webkit-details-marker{display:none}
+.studio-vault>summary::before{width:18px;content:'＋';color:#d3ab70}
+.studio-vault[open]>summary::before{content:'−'}
+.studio-vault-intro{margin:0;padding:0 12px 12px;color:#9aada8;font:11px/1.5 var(--mono)}
+.vault-toolbar{display:flex;gap:8px;padding:0 12px 10px}
+.vault-toolbar input,.vault-toolbar select,.vault-route-controls select,.vault-control select{min-height:34px;border:1px solid #475856;background:#0d1314;color:#dce8e3;font:11px var(--mono)}
+.vault-toolbar input{flex:1;min-width:120px;padding:6px 9px}.vault-toolbar select{width:min(230px,42%);padding:5px}
+.vault-layout{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,1.5fr);gap:10px;padding:0 12px 12px}
+.vault-cards{display:grid;max-height:560px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:6px;overflow:auto;padding:2px}
+.vault-card{display:flex;min-width:0;min-height:72px;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:8px;border:1px solid #354746;background:#1b2424;color:#cbd8d3;text-align:left;cursor:pointer}
+.vault-card small,.vault-card span{max-width:100%;overflow:hidden;color:#9db0aa;font:9px var(--mono);text-overflow:ellipsis;white-space:nowrap}
+.vault-card strong{max-width:100%;overflow:hidden;color:#e9eee7;font:600 11px var(--mono);text-overflow:ellipsis;white-space:nowrap}
+.vault-card.active{outline:1px solid #cb9c5b;border-color:#cb9c5b}
+.vault-faceplate{position:relative;min-width:0;overflow:hidden;padding:12px;border:1px solid #56605a;background:linear-gradient(145deg,#303637,#171c1d 65%,#222727);box-shadow:inset 0 0 0 4px rgba(0,0,0,.16)}
+.vault-faceplate::after{position:absolute;right:0;bottom:0;left:0;height:3px;background:linear-gradient(90deg,#a66e44,#d4b36f,#729b88,#668cac);content:'';opacity:.82}
+.vault-faceplate.skin-walnut{background:linear-gradient(120deg,#3a2b22,#241c18 70%,#34251e)}
+.vault-faceplate.skin-ceramic{background:linear-gradient(135deg,#d4d1c5,#9d9d8f 66%,#6c7773);color:#172121}
+.vault-faceplate.skin-glass{background:radial-gradient(ellipse at 80% 15%,rgba(71,161,175,.2),transparent 40%),linear-gradient(145deg,#15262b,#101719 72%,#1c3030)}
+.vault-faceplate.skin-modular{background:linear-gradient(145deg,#202927,#141819 75%,#263932)}
+.vault-faceplate.skin-pedal{background:linear-gradient(145deg,#283135,#171d20 62%,#3c292b)}
+.vault-faceplate.skin-amp{background:linear-gradient(145deg,#30271f,#171716 72%,#42362b)}
+.vault-device-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.vault-device-heading .eyebrow{margin:0 0 3px;color:#d4ad71;font:9px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.vault-device-heading h3{margin:0;color:#f0eee3;font:600 16px var(--mono);letter-spacing:.06em}
+.vault-device-note{max-width:760px;margin:6px 0 0;color:#bac7c0;font:10px/1.45 var(--mono)}
+.vault-device-hardware{display:flex;flex:none;gap:5px;padding:4px}
+.vault-lamp{width:7px;height:7px;border-radius:50%;background:#69b9a0;box-shadow:0 0 7px rgba(105,185,160,.7)}
+.vault-lamp:nth-child(3n){background:#c79a55;box-shadow:0 0 6px rgba(199,154,85,.48)}
+.vault-signal-path{margin:10px 0 8px;padding:7px 9px;border:1px solid rgba(165,185,171,.25);background:rgba(0,0,0,.2);color:#d0d7c8;font:9px var(--mono);letter-spacing:.04em}
+.vault-route-controls{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 9px}
+.vault-route-controls label{display:flex;align-items:center;gap:6px;color:#a8b9b1;font:9px var(--mono);letter-spacing:.08em}
+.vault-route-controls select{min-width:78px;padding:5px}
+.vault-pages{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.vault-pages button,.vault-load{min-height:32px;padding:6px 8px;border:1px solid #4b625c;background:#111819;color:#c9d4cf;font:9px var(--mono);cursor:pointer}
+.vault-pages button.active,.vault-load{border-color:#a47a44;background:#34291b;color:#f1d39b}
+.vault-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.vault-control{display:flex;min-width:0;min-height:60px;flex-direction:column;justify-content:space-between;gap:7px;padding:7px;border:1px solid rgba(176,191,179,.18);background:rgba(5,10,10,.35)}
+.vault-control strong{overflow:hidden;color:#aec1b6;font:9px var(--mono);letter-spacing:.05em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
+.vault-control select{width:100%;padding:4px}
+.vault-range{display:flex;align-items:center;gap:6px}.vault-range input{width:100%;min-width:30px;accent-color:#d3aa68}.vault-range output{min-width:32px;color:#e5d7b8;font:9px var(--mono);text-align:right}
+.vault-load{margin-top:9px;padding:8px 12px}.vault-faceplate>[data-load-status]{margin-left:9px;color:#a6c8b9;font:9px var(--mono)}
+.vault-stage-label,.vault-faceplate>small{display:block;margin:6px 0;color:#9fb0a7;font:9px/1.45 var(--mono)}
+.vault-pad-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:7px 0}
+.vault-pad{padding:6px 3px;border:1px solid #4a5a54;background:#1c2824;color:#bdd5c8;font:8px var(--mono);text-align:center}
+.vault-pad[data-row="0"]{border-color:#987b4d}.vault-pad[data-row="1"]{border-color:#9e6960}.vault-pad[data-row="2"]{border-color:#6f9c9a}.vault-pad[data-row="3"]{border-color:#9179a0}
+.skin-ceramic .vault-device-heading h3,.skin-ceramic .vault-device-note,.skin-ceramic .vault-signal-path,.skin-ceramic .vault-control strong{color:#172121}
+@media(max-width:860px){.vault-layout{grid-template-columns:1fr}.vault-cards{max-height:190px;grid-template-columns:repeat(3,minmax(0,1fr))}.vault-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.vault-toolbar{flex-direction:column}.vault-toolbar select{width:100%}.vault-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.vault-device-hardware{display:none}.vault-controls{grid-template-columns:1fr}}

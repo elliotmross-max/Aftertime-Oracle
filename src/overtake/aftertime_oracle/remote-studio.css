@@ -524,6 +524,7 @@ body.expanded-preview .studio .preview-dock .canvas-wrap{width:100%!important;he
 .eq-graph{width:100%;height:130px;display:block;border:1px solid #354246}
 .master-meter-line{padding:9px;color:#75d7cc;font:11px var(--mono)}.master-meter-line.clipping{color:#ff846c;background:#391e19}
 .performance-grid button{min-height:36px;touch-action:none;user-select:none}.mix-buttons button.playing{outline:2px solid #e9c581}
+.ghost-clip-editor{border-top:1px solid #344247;margin-top:16px;padding-top:12px}.ghost-clip-editor h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase}.ghost-clip-slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.ghost-clip-steps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:10px 0}.ghost-clip-steps button{min-height:38px;background:#172124;border:1px solid #405054;color:#c9d7d2;font:10px var(--mono);cursor:pointer}.ghost-clip-steps button.active{background:#b58b4f;color:#101313}.ghost-clip-steps button.playing{outline:2px solid #e9c581;box-shadow:0 0 12px #e9c58166}.ghost-clip-tools{align-items:end}.ghost-clip-tools label{display:grid;gap:5px;color:#aebcb7;font:10px var(--mono)}.ghost-clip-tools select{background:#172124;color:#c9d7d2;border:1px solid #405054;padding:7px;font:11px var(--mono)}
 @media(max-width:700px){.mix-strips{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.mix-strips{grid-template-columns:1fr}}
 

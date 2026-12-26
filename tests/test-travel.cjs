@@ -1,21 +1,41 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const dir=path.join(__dirname,'../src/overtake/aftertime_oracle');
 const window={},sandbox={window,Math};
-for(const f of ['preset-library.js','exploration-world.js','travel-creatures.js','travel-aquatic.js','vehicle-console.js'])
+for(const f of ['preset-library.js','studio-gear-library.js','exploration-world.js','travel-creatures.js','travel-aquatic.js','vehicle-console.js'])
   vm.runInNewContext(fs.readFileSync(path.join(dir,f),'utf8'),sandbox,{filename:f});
 const p=window.aftertimePresets;
-assert.equal(p.voices.length,404);
+assert.equal(p.voices.length,632);
 assert(new Set(p.voices.map((v,i)=>p.voiceCategory(i))).size>=55);
-assert.equal(new Set(p.voices.map(v=>v[0])).size,404);
-assert.equal(p.kits.length,160);
-assert.equal(new Set(p.kits.map(v=>v[0])).size,160);
-for(const family of ['KEY MACHINES','TAPE SYSTEMS','PATCHBAY SYNTHS','EARLY DIGITAL','VECTOR MEMORY','SAMPLER MEMORY','PHYSICAL OBJECTS','BROADCAST KEYS'])
+assert.equal(new Set(p.voices.map(v=>v[0])).size,632);
+const lineage=p.voices.filter(v=>v[0].startsWith('MOOG LINEAGE / '));
+assert.equal(lineage.length,58);
+assert.equal(new Set(lineage.map(v=>v[0])).size,58);
+for(const [family,count] of [['ARP',24],['Roland',32],['Buchla',18]])
+  assert.equal(p.voices.filter(v=>v[0].startsWith(family+' / ')).length,count,`${family} profile count`);
+for(const name of ['Minimoog Model D','Polymoog','Taurus I','Memorymoog','Subharmonicon','DFAM','Matriarch','Messenger'])
+  assert(lineage.some(v=>v[0].includes(name)),`missing Moog lineage profile ${name}`);
+assert.equal(p.voiceCategory(p.voices.indexOf(lineage[0])),'MOOG LINEAGE');
+assert.equal(p.kits.length,164);
+assert.equal(new Set(p.kits.map(v=>v[0])).size,164);
+for(const family of ['KEY MACHINES','MODULATED TEXTURES','PATCHBAY SYNTHS','EARLY DIGITAL','VECTOR MEMORY','SPECTRAL MEMORY','RESONANT TONES','BROADCAST KEYS'])
   assert(p.voices.some(v=>v[0].startsWith(family+' / ')),`missing historical synth family ${family}`);
-for(const family of ['Valve Cabinet','Patch Laboratory','Tape Memory','Operator Era','Vector Archive','Resonant Objects'])
+for(const family of ['Warm Cabinet','Patch Laboratory','Spectral Memory','Operator Era','Vector Archive','Resonant Objects'])
   assert(p.kits.some(v=>v[0].startsWith(family+' / ')),`missing historical kit family ${family}`);
-for(const family of ['ANALOG MONO','POLY VECTOR','FM / RATIO','FORMANT / VOICE','GRANULAR MEMORY','ADDITIVE ORGAN','MODULAR DRIFT','PHYSICAL PLUCK','TAPE ENSEMBLE','EARLY DIGITAL','RADIO / SIGNAL','CINEMATIC HYBRID'])
+for(const family of ['SUBTRACTIVE MONO','POLY VECTOR','FM / RATIO','FORMANT / VOICE','SPECTRAL TEXTURE','ADDITIVE ORGAN','MODULAR DRIFT','PLUCK SYNTH','MODULATED ENSEMBLE','EARLY DIGITAL','RADIO / SIGNAL','CINEMATIC HYBRID'])
   assert(p.voices.filter(v=>v[0].startsWith(family+' / ')).length>=8,`expanded archive family ${family}`);
-for(const family of ['EPROM RHYTHMS','DUSTY SAMPLER','HYBRID STAGE','MODAL OBJECTS','CIRCUIT BENT','ROOM OF METAL'])
+for(const family of ['ANALOG POLY','ELECTROMECHANICAL KEYS','TRANSISTOR ORGAN','VECTOR SYNTH','RADIO SIGNAL','SEMI-MODULAR','RATIO FM','SPECTRAL ENSEMBLE','TAPE ENSEMBLE','FORMANT PIPE','MONO LADDER','ADDITIVE ORGAN'])
+  assert(p.voices.some(v=>v[0].startsWith(family+' / ')),`missing Studio Vault voice family ${family}`);
+for(const [family,count] of [['ELECTRO-MALLET',8],['SYNTH WINDS',8],['PERCUSSION VOICES',8],['PLUCKED & TAPE KEYS',8],['KORG DESIGN ARCHIVE',12],['YAMAHA DESIGN ARCHIVE',12]])
+  assert.equal(p.voices.filter(v=>v[0].startsWith(family+' / ')).length,count,`${family} profile count`);
+assert.equal(p.voices.filter(v=>v[0].startsWith('ELECTROMECHANICAL KEYS / ')).length,13);
+for(const family of ['ELECTROMECHANICAL KEYS','ELECTRO-MALLET','SYNTH WINDS','PERCUSSION VOICES','PLUCKED & TAPE KEYS','KORG DESIGN ARCHIVE','YAMAHA DESIGN ARCHIVE']){
+  const rows=p.voices.filter(v=>v[0].startsWith(family+' / '));
+  for(const [,voice] of rows){
+    assert.equal(voice._profile.length,10,`${family} morph profile`);
+    assert(voice.noise<=.08,`${family} presets should retain a defined pitched source`);
+  }
+}
+for(const family of ['EARLY DIGITAL RHYTHMS','LO-FI SYNTH RACK','HYBRID STAGE','MODAL OBJECTS','CIRCUIT BENT','ROOM OF METAL'])
   assert.equal(p.kits.filter(v=>v[0].startsWith(family+' / ')).length,4,`expanded kit family ${family}`);
 for(const [,v] of p.voices.slice(-96)){
   assert.equal(v._profile.length,10);
@@ -33,4 +53,4 @@ for(const mode of ['diver','mermaid','shark','whale','squid','sea_dragon','mole'
   for(const pose of ['cockpit','chase'])window.aftertimeAquatic.draw(ctx,960,540,120,{mode,pose,perspective:'creature',view:'signal'});
 window.aftertimeVehicles.shatter();assert(window.aftertimeVehicles.state.shattered);
 window.aftertimeVehicles.reset();assert(!window.aftertimeVehicles.state.shattered);
-console.log('Travel renderers, 404 categorized synth voices and 160 factory kits passed');
+console.log('Travel renderers, 632 categorized synth voices, historical keyboard/wind/mallet/percussion families and 164 factory kits passed');

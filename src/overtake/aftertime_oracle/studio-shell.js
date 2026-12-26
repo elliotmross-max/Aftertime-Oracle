@@ -17,13 +17,13 @@
     const small=document.createElement('span');small.textContent=subtitle;
     const name=document.createElement('h2');name.textContent=title;text.append(small,name);h.append(text);return h;
   };
-  const ah=heading('audio-heading','Sound studio','01 / AUDIO');
-  const vh=heading('visual-heading','Aftertime Oracle','02 / VISUAL');
+  const ah=heading('audio-heading','AUDIO','RECORD · MONITOR · MIX');
+  const vh=heading('visual-heading','STARGATE FIELD','VISUAL INSTRUMENT');
   const quickMix=document.createElement('button');quickMix.type='button';quickMix.className='quick-mixer-button';
   quickMix.textContent='MIXER';quickMix.title='Open track levels, meters, routing and master processing';
   quickMix.onclick=()=>window.aftertimeModuleBridge?.openPage('master');ah.append(quickMix);
   const visualHeading=vh.querySelector('h2');
-  window.aftertimeSetVisualHeading=page=>{if(visualHeading)visualHeading.textContent=page==='video'?'Stargate Field':'Aftertime Oracle';};
+  window.aftertimeSetVisualHeading=page=>{if(visualHeading)visualHeading.textContent=page==='video'?'STARGATE FIELD':'VISUAL FIELD';};
   const viewTools=make('div','visual-view-controls');
   const previewLayout=document.getElementById('preview-layout');
   if(previewLayout){
@@ -45,7 +45,7 @@
   const nav=bar.querySelector('.studio-pages');
   const videoButton=nav?.querySelector('[data-page="video"]');
   videoButton?.remove();
-  if(nav)nav.setAttribute('aria-label','Sound studio sections');
+  if(nav)nav.setAttribute('aria-label','Audio workstation sections');
   const options=bar.querySelector('.rack-options');
   if(options&&nav){
     const settings=make('details','track-settings'),summary=document.createElement('summary');

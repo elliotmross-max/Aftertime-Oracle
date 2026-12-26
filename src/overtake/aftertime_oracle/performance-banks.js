@@ -9,6 +9,10 @@
   const banks=['Time A','Time B','Filters','Stacks / Synth'];
   const audioLabels=['DIVISION','WET','RATE','FEEDBACK','TONE','DRIVE / GATE','DELAY / BITS','OUTPUT'];
   const visualLabels=['AMOUNT','MIX','RATE','SCALE','FEEDBACK','COLOR','BLEND','DETAIL'];
+  /* The master MIDI rack has 88 keys: 64 time effects, 16 filter variants,
+     and eight original stacked-effect recipes. */
+  const audioPresetForSlot=slot=>slot<64?slot:slot<80?64+slot-64:slot<88?96+slot-80:-1;
+  const audioSlotForPreset=id=>id<64?id:id<80?64+id-64:id>=96&&id<104?80+id-96:-1;
   function preset(kind,id){
     const bank=Math.floor(id/32),slot=id%32,variant=Math.floor(slot/8),mode=id%8;
     let name,macro;
@@ -46,5 +50,5 @@
     const mask=(id-96)|(Math.floor(Math.max(0,Math.min(1,macro[2]))*15.999)<<4);
     return stages.filter((_,i)=>mask&(1<<i)).join(' + ')||'Empty stack';
   }
-  globalThis.aftertimePerformanceBanks={displayName,banks,visualBanks:['Tight','Wide','Broken','Slow'],audioLabels,visualLabels,preset,families,familyKeys};
+  globalThis.aftertimePerformanceBanks={displayName,banks,visualBanks:['Tight','Wide','Broken','Slow'],audioLabels,visualLabels,preset,families,familyKeys,audioPresetForSlot,audioSlotForPreset};
 })();
