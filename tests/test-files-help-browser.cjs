@@ -93,6 +93,17 @@ const server=http.createServer((req,res)=>{
  await click('.studio-mode-nav [data-workspace-mode=visual]');
  const visualScrollState=await evalJS("(()=>({narrow:matchMedia('(max-width:820px)').matches,root:getComputedStyle(document.documentElement).overflowY,body:getComputedStyle(document.body).overflowY,params:getComputedStyle(document.querySelector('.visual-parameter-scroll')).overflowY,workspace:getComputedStyle(document.querySelector('.studio-dual-workspace')).overflow,display:getComputedStyle(document.querySelector('.studio-visual-pane')).display}))()");
  assert.equal(await evalJS("matchMedia('(max-width:820px)').matches ? (getComputedStyle(document.documentElement).overflowY==='auto' && getComputedStyle(document.querySelector('.visual-parameter-scroll')).overflowY==='visible') : (getComputedStyle(document.querySelector('.studio-visual-pane')).display==='grid' && getComputedStyle(document.querySelector('.visual-parameter-scroll')).overflowY==='auto')"),true,'Visual controls remain reachable by page scrolling on touch screens and use a dedicated pane on desktop: '+JSON.stringify(visualScrollState));
+ if(await evalJS("matchMedia('(max-width:620px)').matches")){
+   const before=await evalJS("({y:scrollY,max:document.documentElement.scrollHeight-innerHeight})");
+   assert.ok(before.max>100,'Mobile visual studio must have a real page scroll range: '+JSON.stringify(before));
+   const x=await evalJS('Math.round(innerWidth/2)'),start=await evalJS('Math.round(innerHeight*.82)'),end=await evalJS('Math.round(innerHeight*.26)');
+   await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:start,id:1,radiusX:3,radiusY:3,force:1}]});
+   await call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:end,id:1,radiusX:3,radiusY:3,force:1}]});
+   await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await new Promise(r=>setTimeout(r,180));
+   const after=await evalJS("({y:scrollY,focused:document.querySelector('.visual-parameter-scroll')?.getBoundingClientRect().top})");
+   assert.ok(after.y>before.y,'A finger swipe must move the actual mobile page so lower visual controls can be reached: '+JSON.stringify({before,after}));
+ }
  mark('Stargate controls, randomizer, search, skin and full visual layout');
  if(await evalJS("matchMedia('(max-width:620px)').matches"))await click('.studio-mode-nav [data-workspace-mode=split]');
  assert.equal(await evalJS("document.body.dataset.studioPage==='video' && document.querySelector('.studio-visual-pane h2').textContent==='VISUAL'"),true,'visual section keeps the concise VISUAL name');
