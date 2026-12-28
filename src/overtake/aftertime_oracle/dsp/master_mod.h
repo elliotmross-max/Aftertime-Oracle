@@ -9,7 +9,8 @@ typedef struct {
     master_route_t route[MOD_ROUTES];
 } master_mod_config_t;
 typedef struct {
-    float external[4],external_age,phase[4],env[2],route_value[MOD_ROUTES],signals[21],ic1[2],ic2[2],smooth[4];
+    float external[4],external_age,phase[4],env[2],route_value[MOD_ROUTES],signals[21],smooth[4];
+    oracle_filter8_state_t filter[2];
     int stage[2],gate[2],ready;
 } master_mod_runtime_t;
 static const char *filter_names[FILTER_KEYS]={"master_filter_cut","master_filter_res","master_filter_mode","master_filter_mix"};
@@ -61,21 +62,14 @@ static void master_mod_tick(master_mod_config_t *c,master_mod_runtime_t *v,float
 }
 static void master_filter_process(master_mod_runtime_t *v,float *mix,int frames,const float *m){
     if(m[19]<=.001f){
-        v->ic1[0]=v->ic1[1]=v->ic2[0]=v->ic2[1]=0;
+        memset(v->filter,0,sizeof(v->filter));
         return;
     }
     float cutoff=25.0f*powf(800.0f,m[16]);
-    float g=tanf(3.141592653589793f*fminf(cutoff,20000)/SAMPLE_RATE);
-    float k=2.0f-1.92f*m[17],a1=1/(1+g*(g+k)),a2=g*a1,a3=g*a2;
-    float mode=m[18]*3,wet=m[19];
+    float normalized=logf(fmaxf(20.0f,fminf(20000.0f,cutoff))/20.0f)/logf(1000.0f);
+    float resonance=m[17],mode=m[18]*7.0f,wet=m[19];
     for(int n=0;n<frames;n++)for(int ch=0;ch<2;ch++){
-        float x=mix[2*n+ch],v3=x-v->ic2[ch];
-        float bp=a1*v->ic1[ch]+a2*v3,lp=v->ic2[ch]+a2*v->ic1[ch]+a3*v3;
-        v->ic1[ch]=2*bp-v->ic1[ch];v->ic2[ch]=2*lp-v->ic2[ch];
-        float hp=x-k*bp-lp,notch=hp+lp,y;
-        if(mode<1)y=lp+(hp-lp)*mode;
-        else if(mode<2)y=hp+(bp-hp)*(mode-1);
-        else y=bp+(notch-bp)*(mode-2);
+        float x=mix[2*n+ch],y=oracle_filter8_run(&v->filter[ch],x,normalized,resonance,(int)lrintf(mode),0.0f);
         mix[2*n+ch]=x+(y-x)*wet;
     }
 }

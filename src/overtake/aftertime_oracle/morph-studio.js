@@ -27,50 +27,36 @@
   }
   function mountAudio(root,api){
     if(!root)return;
-    let last=0,tail=null;
-    function send(x,y,force=false){const now=performance.now();tail=[x,y];if(force||now-last>=32){api.send('morph_xy',x.toFixed(4)+','+y.toFixed(4));last=now;tail=null;}}
-    const pad=surface(root,'INSTRUMENT MORPH','Eight snapshots of the selected track. Drag to blend; tap a corner to recall. Notes and sequences stay intact.',(x,y)=>send(x,y));
-    pad.box.querySelector('.morph-pad').addEventListener('pointerup',()=>{if(tail)send(...tail,true);});
-    const rows=el('div',null,'morph-slots'),status=el('p','Select a track to edit its bank.','source-note');root.append(rows,status);
-    const mix=el('section',null,'morph-panel');mix.append(el('h3','EIGHT SNAPSHOT MIX'),
-      el('p','Adjust each loaded snapshot independently. Moving the XY pad returns to spatial blending.'));
-    const faders=el('div',null,'morph-tools'),levels=[];
+    const box=el('section',null,'morph-panel morph-audio'),status=el('p','Select a track, then generate eight variations from its current sound.','source-note');
+    box.append(el('h3','INSTRUMENT MORPH'),el('p','Generate eight playable variations from the current sound. Each encoder blends toward its own variation; pitch, notes and sequence stay fixed.'));
+    const toolbar=el('div',null,'morph-tools'),randomize=button('RANDOMIZE 8 VARIATIONS',()=>{
+      api.send('morph_randomize','1');levels.forEach(input=>{input.value='0';});
+    });randomize.className='morph-randomize';toolbar.append(randomize);box.append(toolbar);
+    const spectrum=el('div',null,'morph-orbit-spectrum');spectrum.setAttribute('role','img');
+    spectrum.setAttribute('aria-label','Eight variation spectrum orbit. The eight controls blend from the current sound toward each variation.');
+    for(let i=0;i<40;i++){const bar=el('i');bar.className='morph-spectrum-bar';bar.style.setProperty?.('--i',String(i));bar.style.height=(20+Math.abs(Math.sin(i*.73))*38)+'%';spectrum.append(bar);}
+    const orbit=el('div',null,'morph-orbit');orbit.append(el('b','CURRENT SOUND','morph-orbit-core'));
+    const anchors=[];for(let i=0;i<8;i++){const anchor=el('span','V'+(i+1),'morph-orbit-anchor');anchor.style.setProperty?.('--angle',String(i*45));orbit.append(anchor);anchors.push(anchor);}
+    spectrum.append(orbit);box.append(spectrum);
+    const mix=el('section',null,'morph-panel');mix.append(el('h3','EIGHT VARIATION AMOUNTS'),el('p','Zero keeps the current tone. Turn one encoder toward a variation, or combine several.'));
+    const faders=el('div',null,'morph-tools morph-variation-grid'),levels=[];
     for(let i=0;i<8;i++){
-      const label=el('label','SLOT '+(i+1)),input=el('input');input.type='range';input.min=0;input.max=1;input.step=.01;
-      input.setAttribute('aria-label','Morph snapshot '+(i+1)+' weight');
-      input.oninput=()=>api.send('morph_weight_'+i,input.value);
-      label.append(input);faders.append(label);levels.push(input);
+      const label=el('label','VARIATION '+(i+1)),input=el('input'),readout=el('output','0%');input.type='range';input.min=0;input.max=1;input.step=.01;
+      input.setAttribute('aria-label','Variation '+(i+1)+' amount');input.oninput=()=>{api.send('morph_weight_'+i,input.value);readout.textContent=Math.round(Number(input.value)*100)+'%';anchors[i].classList.toggle('active',Number(input.value)>0);};
+      label.append(input,readout);faders.append(label);levels.push(input);
     }
-    mix.append(faders);root.append(mix);
+    mix.append(faders);root.replaceChildren(box,mix,status);
     let current=-1,kind=-1;
-    function rebuild(){
-      current=api.track();kind=api.mode();rows.replaceChildren();
-      const presets=kind?api.presets?.kits:api.presets?.voices;
-      const choices=kind?globalThis.aftertimeTonalMorph.kits:globalThis.aftertimeTonalMorph.voices;
-      const select=el('select');select.setAttribute('aria-label','Factory preset for morph slot');
-      choices.forEach(i=>{const o=el('option',presets[i][0]);o.value=i;select.append(o);});
-      const tools=el('div',null,'morph-tools');
-      tools.append(select,button('FILL 8 FROM FACTORY',()=>{if(!presets?.length)return;
-        for(let i=0;i<8;i++)api.send('morph_factory',i+','+kind+','+choices[Math.floor(i*(choices.length-1)/7)]);}));
-      rows.append(tools);
-      for(let i=0;i<8;i++){
-        const row=el('div',null,'morph-slot');row.append(el('span','SLOT '+(i+1),'morph-slot-label'));
-        row.append(button('CAPTURE CURRENT',()=>api.send('morph_capture',i)),
-          button('LOAD SELECTED',()=>api.send('morph_factory',i+','+kind+','+select.value)));
-        rows.append(row);
-      }
-    }
-    rebuild();let lastStatus='';
+    let lastStatus='';
     setInterval(()=>{
-      if(current!==api.track()||kind!==api.mode()){rebuild();lastStatus='';}
+      if(current!==api.track()||kind!==api.mode()){current=api.track();kind=api.mode();lastStatus='';}
       const s=api.status(),weightStatus=String(api.weights?.()||'');if(!s||s+'|'+weightStatus===lastStatus)return;lastStatus=s+'|'+weightStatus;
       const [mask,x,y]=s.split(',').map(Number);
       const weights=weightStatus.split(',').map(Number);
       levels.forEach((input,i)=>{input.disabled=!(mask&(1<<i));
-        if(weights.length===9&&document.activeElement!==input)input.value=String(weights[i+1]);});
-      rows.querySelectorAll('.morph-slot').forEach((r,i)=>r.classList.toggle('filled',!!(mask&(1<<i))));
-      status.textContent='Track '+(current+1)+' · '+(kind?'Drum kit':'Synth')+' · '+Array.from({length:8},(_,i)=>!!(mask&(1<<i))).filter(Boolean).length+'/8 snapshots';
-      if(Number.isFinite(x)&&Number.isFinite(y))pad.position(x,y);
+        if(weights.length===9&&document.activeElement!==input){input.value=String(weights[i+1]);input.parentNode.children[1].textContent=Math.round(weights[i+1]*100)+'%';}
+        anchors[i].classList.toggle('loaded',!!(mask&(1<<i)));});
+      status.textContent='TRACK '+(current+1)+' · '+(kind?'DRUM KIT':'SYNTH')+' · '+Array.from({length:8},(_,i)=>!!(mask&(1<<i))).filter(Boolean).length+'/8 VARIATIONS';
     },400);
   }
   let visual=null,transition=null;

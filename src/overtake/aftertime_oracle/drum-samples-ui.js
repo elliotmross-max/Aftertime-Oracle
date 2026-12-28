@@ -1,5 +1,30 @@
 // Local break analysis and explicit transfer to the Move sample cache.
 (function(root){
+  const kitKinds=['KICK','SNARE','CLAP','CLOSED HAT','OPEN HAT','CYMBAL','TOM','PERCUSSION','BASS','MELODY','OTHER'];
+  function sampleKind(file){
+    const name=String(file?.webkitRelativePath||file?.name||'').toLowerCase().replace(/[_-]+/g,' ');
+    if(/\b(kick|bd|bass drum|kickdrum)\b/.test(name))return 'KICK';
+    if(/\b(snare|snr|side stick|sidestick)\b/.test(name))return 'SNARE';
+    if(/\b(clap|handclap)\b/.test(name))return 'CLAP';
+    if(/\b(open hat|openhat|ohat|ride hat)\b/.test(name))return 'OPEN HAT';
+    if(/\b(closed hat|closedhat|ch|hihat|hi hat|hat|hh)\b/.test(name))return 'CLOSED HAT';
+    if(/\b(cymbal|crash|ride|china|splash)\b/.test(name))return 'CYMBAL';
+    if(/\b(tom|timbale|conga|bongo)\b/.test(name))return 'TOM';
+    if(/\b(shaker|tambourine|perc|percussion|woodblock|rim|cowbell|clave)\b/.test(name))return 'PERCUSSION';
+    if(/\b(sub|bass|808)\b/.test(name))return 'BASS';
+    if(/\b(piano|keys|synth|lead|chord|melody|note|organ)\b/.test(name))return 'MELODY';
+    return 'OTHER';
+  }
+  function orderedSampleFiles(files){
+    const supported=/\.(wav|wave|aif|aiff|flac|mp3|m4a|ogg|opus)$/i;
+    const order=new Map(kitKinds.map((kind,index)=>[kind,index]));
+    return Array.from(files||[]).filter(file=>file&&supported.test(file.name||'')&&file.size>0)
+      .map(file=>({file,kind:sampleKind(file)}))
+      .sort((a,b)=>(order.get(a.kind)-order.get(b.kind))||String(a.file.webkitRelativePath||a.file.name).localeCompare(String(b.file.webkitRelativePath||b.file.name),undefined,{numeric:true,sensitivity:'base'}));
+  }
+  function kitFiles(files,limit=88){
+    return orderedSampleFiles(files).slice(0,Math.max(1,Math.min(88,Number(limit)||88)));
+  }
   function transients(samples,rate,sensitivity=0.5,max=88){
     const hop=Math.max(1,Math.round(rate*.005)), energy=[], flux=[];
     let previous=0;
@@ -56,7 +81,7 @@
   }
   function mount(parent,bridge){
     if(!parent)return;
-    parent.innerHTML='<details class="sample-rack"><summary>SAMPLER</summary><p class="source-note">Load a sample or copy a recording from Audio In into a pad. Break Slicer is a foldable tool inside Sampler for transient detection, manual markers and mapping up to 88 slices. Audio is converted to mono for Move.</p><div class="seq-toolbar"><label>FILE <input type="file" accept="audio/*,.wav,.aif,.aiff,.flac"></label><label>PAD <select data-pad></select></label><label>BANK <select data-bank></select></label></div><canvas width="800" height="140" aria-label="Sample waveform and slice markers"></canvas><div class="seq-toolbar"><label>SLICE MODE <select data-mode><option value="transient">TRANSIENTS</option><option value="grid">EVEN GRID</option></select></label><label>SENSITIVITY <input data-sensitivity type="range" min="0" max="1" step=".01" value=".5"></label><label>MAX SLICES <select data-count><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option><option>88</option></select></label><button data-detect>RESET MARKERS</button></div><p class="source-note">Click the waveform to add a marker. Click near a marker to remove it. The first marker stays at the start.</p><div class="seq-toolbar"><button data-preview>PREVIEW SLICE</button><button data-import>IMPORT TO PAD</button><button data-slice>MAP SLICES TO RACK</button></div><div class="seq-toolbar"><label>LOADED SAMPLE <select data-library></select></label><button data-assign>ASSIGN TO PAD</button><button data-synth>USE SYNTH VOICE</button><label>CAPTURE SOURCE <select data-resample-source><option value="0">MASTER / POST FX</option><option value="1">TRACK 1 / POST INSERTS</option><option value="2">TRACK 2 / POST INSERTS</option><option value="3">TRACK 3 / POST INSERTS</option><option value="4">TRACK 4 / POST INSERTS</option><option value="5">RETURN A / POST FX</option><option value="6">RETURN B / POST FX</option><option value="7">MOVE AUDIO IN / MIC · LINE · USB-C</option><option value="8">LOOP BUFFER / TRACK 1</option><option value="9">LOOP BUFFER / TRACK 2</option><option value="10">LOOP BUFFER / TRACK 3</option><option value="11">LOOP BUFFER / TRACK 4</option></select></label><button data-resample>COPY TO PAD</button></div><p data-status role="status" class="source-note">Choose an audio source and pad, then copy the capture into the sampler. Move input is pre-fader; track and master sources include their listed processing. Captures last up to 8 seconds.</p></details>';
+    parent.innerHTML='<details class="sample-rack"><summary>SAMPLER</summary><p class="source-note">Load one sample, slice a break across the kit, or choose a folder to build a kit from named samples. The browser sorts recognized kick, snare, hat and percussion names into stable pad banks. Audio is converted to mono for Move.</p><div class="seq-toolbar"><label>FILE <input type="file" accept="audio/*,.wav,.aif,.aiff,.flac"></label><label>PAD <select data-pad></select></label><label>BANK <select data-bank></select></label></div><div class="seq-toolbar sample-folder-tools"><label>SELECT KIT FOLDER <input data-folder type="file" webkitdirectory directory multiple accept="audio/*,.wav,.aif,.aiff,.flac"></label><label>KIT SIZE <select data-kit-size><option>16</option><option>32</option><option>48</option><option>64</option><option selected>88</option></select></label><button type="button" data-random-sample>RANDOM SAMPLE / AUTO SLICE</button><button type="button" data-folder-kit>LOAD FOLDER AS KIT</button><output data-folder-status role="status">No sample folder selected.</output></div><canvas width="800" height="140" aria-label="Sample waveform and slice markers"></canvas><div class="seq-toolbar"><label>SLICE MODE <select data-mode><option value="transient">TRANSIENTS</option><option value="grid">EVEN GRID</option></select></label><label>SENSITIVITY <input data-sensitivity type="range" min="0" max="1" step=".01" value=".5"></label><label>MAX SLICES <select data-count><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option><option>88</option></select></label><button data-detect>RESET MARKERS</button></div><p class="source-note">Click the waveform to add a marker. Click near a marker to remove it. The first marker stays at the start. MAP SLICES TO RACK uploads the source and transfers every detected slice together.</p><div class="seq-toolbar"><button data-preview>PREVIEW SLICE</button><button data-import>IMPORT TO PAD</button><button data-slice>MAP SLICES TO RACK</button></div><div class="seq-toolbar"><label>LOADED SAMPLE <select data-library></select></label><button data-assign>ASSIGN TO PAD</button><button data-synth>USE SYNTH VOICE</button><label>CAPTURE SOURCE <select data-resample-source><option value="0">MASTER / POST FX</option><option value="1">TRACK 1 / POST INSERTS</option><option value="2">TRACK 2 / POST INSERTS</option><option value="3">TRACK 3 / POST INSERTS</option><option value="4">TRACK 4 / POST INSERTS</option><option value="5">RETURN A / POST FX</option><option value="6">RETURN B / POST FX</option><option value="7">MOVE AUDIO IN / MIC · LINE · USB-C</option><option value="8">LOOP BUFFER / TRACK 1</option><option value="9">LOOP BUFFER / TRACK 2</option><option value="10">LOOP BUFFER / TRACK 3</option><option value="11">LOOP BUFFER / TRACK 4</option></select></label><button data-resample>COPY TO PAD</button></div><p data-status role="status" class="source-note">Choose an audio source and pad, then copy the capture into the sampler. Move input is pre-fader; track and master sources include their listed processing. Captures last up to 8 seconds.</p></details>';
     const samplerRoot=parent.querySelector('details');samplerRoot.open=true;
     samplerRoot.querySelector(':scope > summary').textContent='SAMPLER';
     const sliceToolbar=parent.querySelector('[data-mode]').closest('.seq-toolbar');
@@ -66,7 +91,7 @@
       const breakSummary=document.createElement('summary');breakSummary.textContent='BREAK SLICER';
       breakSlicer.append(breakSummary);sliceToolbar.before(breakSlicer);breakSlicer.append(sliceToolbar,sliceHelp,sliceActions);
     }
-    const q=s=>parent.querySelector(s),file=q('input[type=file]'),pad=q('[data-pad]'),bank=q('[data-bank]'),canvas=q('canvas'),ctx=canvas.getContext('2d'),status=q('[data-status]');
+    const q=s=>parent.querySelector(s),file=q('input:not([data-folder])'),folder=q('[data-folder]'),pad=q('[data-pad]'),bank=q('[data-bank]'),canvas=q('canvas'),ctx=canvas.getContext('2d'),status=q('[data-status]'),folderStatus=q('[data-folder-status]');
     file.accept='audio/*,video/*,.wav,.aif,.aiff,.flac';
     const trim=document.createElement('div');trim.className='seq-toolbar';
     trim.innerHTML='<label>START (SEC) <input data-start type="number" min="0" step=".01" value="0"></label><label>LENGTH (SEC) <input data-duration type="number" min=".06" max="30" step=".01" value="8"></label><button data-trim>APPLY REGION</button>';
@@ -95,7 +120,7 @@
     anchors.forEach((v,i)=>slider(lab.querySelector('[data-anchors]'),'POSITION '+(i+1),v,1,n=>anchors[i]=n));
     for(let i=0;i<16;i++){const o=document.createElement('option');o.value=i;o.textContent='Pad '+(i+1);pad.append(o);}
     for(let i=0;i<6;i++){const o=document.createElement('option');o.value=i;o.textContent='Bank '+(i+1);bank.append(o);}
-    let samples=null,rate=44100,points=[],audio=null,source=null,uploaded='',loading=0,decoded=null,original=null,breakB=null,labSeed=1;
+    let samples=null,rate=44100,points=[],audio=null,source=null,uploaded='',loading=0,decoded=null,original=null,breakB=null,labSeed=1,folderFiles=[],sampleWaiter=null;
     const lq=s=>lab.querySelector(s);
     lq('[data-b]').onchange=async()=>{
       const f=lq('[data-b]').files[0];if(!f)return;
@@ -188,6 +213,18 @@
       }catch(e){status.textContent=e.message||'Could not decode audio. The video codec may be unsupported.';throw e;}
     }
     file.onchange=()=>{if(file.files[0])loadFile(file.files[0]).catch(()=>{});};
+    folder.onchange=()=>{
+      folderFiles=orderedSampleFiles(folder.files).map(row=>row.file);
+      if(!folderFiles.length){folderStatus.textContent='No supported audio samples found in that folder.';return;}
+      const counts=new Map();for(const f of folderFiles){const kind=sampleKind(f);counts.set(kind,(counts.get(kind)||0)+1);}
+      folderStatus.textContent=`${folderFiles.length} samples · `+[...counts].map(([kind,count])=>`${kind} ${count}`).join(' · ');
+    };
+    q('[data-random-sample]').onclick=async()=>{
+      if(!folderFiles.length){folderStatus.textContent='Choose a sample folder first.';return;}
+      const file=folderFiles[Math.floor(Math.random()*folderFiles.length)];
+      try{await loadFile(file);status.textContent=`RANDOM SAMPLE / ${file.name} · ${points.length} slices detected. Choose MAP SLICES TO RACK to load them together.`;}
+      catch(e){status.textContent=e.message||'Could not load the random sample.';}
+    };
     q('[data-trim]').onclick=()=>{try{applyRegion();}catch(e){status.textContent=e.message;}};
     for(const key of ['sensitivity','count'])q('[data-'+key+']').oninput=()=>{if(q('[data-mode]').value!=='manual')detect();};
     q('[data-mode]').onchange=()=>{if(q('[data-mode]').value!=='manual')detect();else status.textContent='Manual mode. Add, remove or drag markers.';};
@@ -249,18 +286,50 @@
       if(!res.ok)throw Error(await res.text()||'Transfer failed.');
       uploaded=(await res.json()).name;return uploaded;
     }
+    function waitForSampleLoad(timeout=25000){
+      return new Promise((resolve,reject)=>{
+        if(sampleWaiter){clearTimeout(sampleWaiter.timer);sampleWaiter.reject(Error('Another sample transfer is already active.'));}
+        const waiter={seenBusy:false,resolve,reject,timer:null};
+        waiter.timer=setTimeout(()=>{if(sampleWaiter===waiter)sampleWaiter=null;reject(Error('Move did not confirm the sample load. Check the sample status before continuing.'));},timeout);
+        sampleWaiter=waiter;
+      });
+    }
+    q('[data-folder-kit]').onclick=async event=>{
+      const button=event.currentTarget;
+      if(!folderFiles.length){folderStatus.textContent='Choose a sample folder first.';return;}
+      const size=Number(q('[data-kit-size]').value)||88;
+      const rows=kitFiles(folderFiles,size);
+      if(!rows.length){folderStatus.textContent='No supported audio samples found.';return;}
+      const track=Number(bridge.track());button.disabled=true;
+      try{
+        bridge.send('track_mode',1);
+        for(let i=0;i<rows.length;i++){
+          const {file:sample,kind}=rows[i];
+          folderStatus.textContent=`Loading ${i+1}/${rows.length} · PAD ${i+1} · ${kind} / ${sample.name}`;
+          await loadFile(sample);
+          const name=await transfer();
+          const completed=waitForSampleLoad();
+          bridge.send('sample_load',[track,i,name].join(','));
+          await completed;
+        }
+        folderStatus.textContent=`KIT READY · ${rows.length} samples on Track ${track+1}. Order: kick, snare, clap, hats, cymbals, percussion, tonal, then other.`;
+      }catch(error){folderStatus.textContent=error.message||'Kit import stopped.';}
+      finally{button.disabled=false;}
+    };
     async function assign(slice){
       try{
         const track=bridge.track(),dest=Number(bank.value)*16+Number(pad.value);
         if(dest>=88)throw Error('Choose a pad within the final bank.');
         status.textContent='Transferring audio…';const name=await transfer();
         bridge.send('track_mode',1);
+        const completed=waitForSampleLoad();
         if(slice){
           const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
           const markers=points.slice(0,88).map(x=>{const n=Math.min(4095,Math.round(x/samples.length*4095));return alphabet[n>>6]+alphabet[n&63];}).join('');
           bridge.send('sample_slice_load',[track,name,0,'~'+markers].join(','));
         }else bridge.send('sample_load',[track,dest,name].join(','));
-        status.textContent='Sent to Move. Check the sample status and play the pads.';
+        await completed;
+        status.textContent=slice?`Loaded ${Math.min(88,points.length)} slices across the drum rack on Track ${track+1}.`:`Loaded ${name} on pad ${dest+1} of Track ${track+1}.`;
       }catch(e){status.textContent=e.message;}
     }
     q('[data-import]').onclick=()=>assign(false);q('[data-slice]').onclick=()=>assign(true);
@@ -275,6 +344,7 @@
     };
     q('[data-synth]').onclick=()=>{bridge.send('sample_assign_'+bridge.track()+'_'+(Number(bank.value)*16+Number(pad.value)),-1);status.textContent='Synth voice selected.';};
     return {loadFile,sync(catalog,job){const select=q('[data-library]'),old=select.value,names=String(catalog||'').split('|');
+      if(sampleWaiter){if(job===1)sampleWaiter.seenBusy=true;else if(sampleWaiter.seenBusy&&(job===2||job===-1)){const waiter=sampleWaiter;sampleWaiter=null;clearTimeout(waiter.timer);job===2?waiter.resolve():waiter.reject(Error('Move rejected a sample while loading the kit. Check available sample memory.'));}}
       const signature=names.join('|');if(select.dataset.signature!==signature){select.dataset.signature=signature;select.replaceChildren();
         names.forEach((name,i)=>{if(!name)return;const o=document.createElement('option');o.value=i;o.textContent=name;select.append(o);});if(old&&select.querySelector('option[value="'+old+'"]'))select.value=old;}
       if(job===3){recording=true;q('[data-resample]').textContent='STOP AND ASSIGN';}
@@ -283,5 +353,5 @@
       else if(job!==lastJob&&job===2)status.textContent='Sample loaded on Move.';lastJob=job;
     }};
   }
-  root.aftertimeDrumSamples={mount,transients,wav,estimateBpm,beatGrid};
+  root.aftertimeDrumSamples={mount,transients,wav,estimateBpm,beatGrid,sampleKind,orderedSampleFiles,kitFiles,kitKinds};
 })(typeof window==='undefined'?globalThis:window);

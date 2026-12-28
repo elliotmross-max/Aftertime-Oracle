@@ -5,6 +5,48 @@
 int main(void){
  printf("project v6 offset %zu, alignment %zu\n",offsetof(project_t,pad_pitches),_Alignof(project_t));
  rack_t *r=rack_create("/tmp","");assert(r);
+ /* Schwung's snapshot worker requires stable state storage for the lifetime
+    of the instance; the rack serializer reads fixed fields/arrays only. */
+ char snapshot_cap[8];
+ assert(core_get_param(r->track[0],"remote_snapshot_rt_safe",snapshot_cap,sizeof(snapshot_cap))==1);
+ assert(!strcmp(snapshot_cap,"1"));
+ assert(rack_get(r,"remote_snapshot_rt_safe",snapshot_cap,sizeof(snapshot_cap))==1);
+ assert(!strcmp(snapshot_cap,"1"));
+ char snapshot_state[65536];
+ int snapshot_len=rack_get(r,"state",snapshot_state,sizeof(snapshot_state));
+ assert(snapshot_len>0&&snapshot_len<(int)sizeof(snapshot_state));
+ assert(snapshot_state[snapshot_len-1]=='}');
+ rack_set(r,"ui_page","49");rack_set(r,"ui_focus","6");
+ char ui_focus_text[16];
+ assert(rack_get(r,"ui_page",ui_focus_text,sizeof(ui_focus_text))==2&&!strcmp(ui_focus_text,"49"));
+ assert(rack_get(r,"ui_focus",ui_focus_text,sizeof(ui_focus_text))==1&&!strcmp(ui_focus_text,"6"));
+ snapshot_len=rack_get(r,"state",snapshot_state,sizeof(snapshot_state));
+ assert(snapshot_len>0&&strstr(snapshot_state,"\"ui_page\":\"49\",\"ui_focus\":\"6\""));
+ rack_set(r,"ui_focus","99");
+ assert(rack_get(r,"ui_focus",ui_focus_text,sizeof(ui_focus_text))==1&&!strcmp(ui_focus_text,"7"));
+ rack_set(r,"ui_page","0");rack_set(r,"ui_focus","0");
+ /* Sequencer LED telemetry must report actual fired notes and drum pads,
+    rather than guessing from the moving step pointer. */
+ rack_set(r,"track_select","0");rack_set(r,"track_mode","0");
+ aftertime_state_t *led_synth=r->track[0];int16_t led_audio[128];char led_state[32768];
+ core_set_param(led_synth,"seq_notes_0_0","60");core_set_param(led_synth,"seq_count_0","1");core_set_param(led_synth,"seq_on_0","1");
+ core_set_param(led_synth,"seq_running","1");core_render_block(led_synth,led_audio,64);
+ assert(core_get_param(led_synth,"state",led_state,sizeof(led_state))>0);
+ char *note_hits=strstr(led_state,"\"seq_note_hits\":\"");assert(note_hits&&strlen(note_hits)>32);
+ note_hits+=strlen("\"seq_note_hits\":\"");assert(note_hits[15]=='1'); /* MIDI 60 -> packed note LED bit */
+ char led_poll[160];assert(rack_get(r,"rui_poll",led_poll,sizeof(led_poll))>0);
+ assert(strstr(led_poll,":00000000000000010000000000000000:0000000000000000000000"));
+ rack_set(r,"track_select","2");rack_set(r,"track_mode","1");
+ aftertime_state_t *led_drums=r->track[2];core_set_param(led_drums,"drum_focus","5");core_set_param(led_drums,"padstep_0_5","1");core_set_param(led_drums,"padnote_0_5","7");
+ core_set_param(led_drums,"seq_running","1");core_render_block(led_drums,led_audio,64);
+ assert(core_get_param(led_drums,"state",led_state,sizeof(led_state))>0);
+ char *pad_hits=strstr(led_state,"\"seq_pad_hits\":\"");assert(pad_hits&&strlen(pad_hits)>22);
+ pad_hits+=strlen("\"seq_pad_hits\":\"");assert(pad_hits[1]=='2'); /* pad 5 -> packed drum LED bit */
+ char *pitch_hits=strstr(led_state,"\"seq_pitch_hits\":\"");assert(pitch_hits&&strlen(pitch_hits)>19);
+ pitch_hits+=strlen("\"seq_pitch_hits\":\"");assert(pitch_hits[10]=='8'); /* pitch +7 -> packed 16 Pitches LED bit */
+ assert(rack_get(r,"rui_poll",led_poll,sizeof(led_poll))>0);
+ assert(strstr(led_poll,":00000000000000000000000000000000:0200000000000000000000:00000000008"));
+ core_set_param(led_drums,"seq_running","0");
  rack_set(r,"track_select","0");rack_set(r,"track_mode","0");
  rack_set(r,"synth_preset","404");
  aftertime_state_t *organ=r->track[0];
@@ -26,9 +68,9 @@ int main(void){
  rack_set(r,"synth_preset","411");
  assert(r->synth_preset[0]==FACTORY_UNDERWATER_PIPE_INDEX);
  assert(r->inserts[0][0].type==23&&r->inserts[0][0].mix>.5f);
- char model_index[16];snprintf(model_index,sizeof(model_index),"%u",(unsigned)FACTORY_MOOG_GRANDMOTHER_INDEX);
+ char model_index[16];snprintf(model_index,sizeof(model_index),"%u",(unsigned)FACTORY_HISTORIC_SPRING_INDEX);
  rack_set(r,"synth_preset",model_index);assert(r->inserts[0][0].type==5);
- snprintf(model_index,sizeof(model_index),"%u",(unsigned)FACTORY_MOOG_MATRIARCH_INDEX);
+ snprintf(model_index,sizeof(model_index),"%u",(unsigned)FACTORY_HISTORIC_STEREO_DELAY_INDEX);
  rack_set(r,"synth_preset",model_index);assert(r->inserts[0][0].type==4&&r->inserts[0][1].type==4);
  rack_set(r,"track_select","2");rack_set(r,"track_mode","1");
  double energies[12], hashes[12];
@@ -56,10 +98,19 @@ int main(void){
  for(int pad=0;pad<16;pad++)assert(s->drum_model[pad]==pad);
  assert(FACTORY_KIT_COUNT==164);
  core_set_param(r->track[0],"orbit_sync","1");
- project_capture(r);assert(r->project->version==22&&r->project->pad_pitches[2][3][0]==12);
+ s=r->track[2];s->engine_mode=1;s->drum_model[0]=0;s->drum_pitch[0]=.08f;
+ rack_set(r,"drum_root_c","0");
+ float rooted=drum_fundamental_at_pitch(s,0,s->drum_pitch[0])*s->drum_root_scale[0];
+ assert(fabsf(12.0f*log2f(rooted/ drum_c_target_hz(rooted)))<.01f);
+ memset(s->drums,0,sizeof(s->drums));trigger_drum(s,0,.8f);assert(fabsf(s->drums[0].transpose-s->drum_root_scale[0])<.001f);
+ trigger_pitched_drum(s,0,.8f,12);assert(fabsf(s->drums[0].transpose-s->drum_root_scale[0]*2.0f)<.001f);
+ float saved_root=s->drum_root_scale[0];s->sample_data[1]=(float*)1;rack_set(r,"drum_root_c","1");assert(s->drum_root_scale[1]==1.0f);s->sample_data[1]=NULL;
+ project_capture(r);assert(r->project->version==29&&r->project->pad_pitches[2][3][0]==12);
+ assert(fabsf(r->project->drum_root_scale[2][0]-saved_root)<.001f);
  project_t legacy21=*r->project;legacy21.version=21;legacy21.size=offsetof(project_t,orbit_sync);legacy21.checksum=project_checksum(&legacy21);
  assert(legacy21.size==offsetof(project_t,orbit_sync)&&legacy21.checksum==project_checksum(&legacy21));
- core_set_param(r->track[0],"orbit_sync","0");project_apply(r);assert(r->track[0]->orbit_sync==1);
+ core_set_param(r->track[0],"orbit_sync","0");r->track[2]->drum_root_scale[0]=1;project_apply(r);assert(r->track[0]->orbit_sync==1);
+ assert(fabsf(r->track[2]->drum_root_scale[0]-saved_root)<.001f);
  project_t legacy=*r->project;legacy.version=20;legacy.size=offsetof(project_t,ghost_clips);legacy.checksum=project_checksum(&legacy);
  assert(legacy.size==offsetof(project_t,ghost_clips)&&legacy.checksum==project_checksum(&legacy));
  assert(r->project->checksum==project_checksum(r->project));

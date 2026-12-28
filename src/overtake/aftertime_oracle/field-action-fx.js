@@ -354,17 +354,17 @@
       s.oninput=()=>{settings[key]=Number(s.value);refresh();};refresh();l.append(s,o);root.append(l);
     }
     const morphTitle=document.createElement('h4');morphTitle.textContent='Automatic shape morph';root.append(morphTitle);
-    const toggle=document.createElement('input');toggle.type='checkbox';toggle.checked=morph.enabled;
+    const toggle=document.createElement('input');toggle.type='checkbox';toggle.dataset.actionMorph='enabled';toggle.checked=morph.enabled;
     const toggleLabel=document.createElement('label');toggleLabel.append(toggle,document.createTextNode(' CYCLE SHAPES'));root.append(toggleLabel);
     toggle.onchange=()=>{morph.enabled=toggle.checked;morphKey='';};
-    const family=document.createElement('select'),familyLabel=document.createElement('label');familyLabel.textContent='SHAPE FAMILY ';
+    const family=document.createElement('select'),familyLabel=document.createElement('label');family.dataset.actionMorph='family';familyLabel.textContent='SHAPE FAMILY ';
     for(const name of ['All families',...Object.keys(shapeGroups)]){const o=document.createElement('option');o.value=name;o.textContent=name;family.append(o);}
     family.value=morph.family;family.onchange=()=>{morph.family=family.value;morphKey='';};familyLabel.append(family);root.append(familyLabel);
-    const shuffle=document.createElement('input');shuffle.type='checkbox';shuffle.checked=morph.random;
+    const shuffle=document.createElement('input');shuffle.type='checkbox';shuffle.dataset.actionMorph='random';shuffle.checked=morph.random;
     const sl=document.createElement('label');sl.append(shuffle,document.createTextNode(' SHUFFLE ORDER'));root.append(sl);
     shuffle.onchange=()=>{morph.random=shuffle.checked;morphKey='';};
     for(const [key,name,min,max,step] of [['seconds','CYCLE SECONDS',1,20,.5],['fade','MORPH BLEND',.05,1,.01]]){
-      const l=document.createElement('label'),i=document.createElement('input'),o=document.createElement('output');
+      const l=document.createElement('label'),i=document.createElement('input'),o=document.createElement('output');i.dataset.actionMorph=key;
       l.textContent=name+' ';i.type='range';i.min=min;i.max=max;i.step=step;i.value=morph[key];
       const update=()=>o.textContent=key==='seconds'?morph[key].toFixed(1)+' s':Math.round(morph[key]*100)+'%';
       i.oninput=()=>{morph[key]=Number(i.value);morphKey='';update();};update();l.append(i,o);root.append(l);
@@ -386,5 +386,22 @@
       i.dispatchEvent(new Event(i.tagName==='SELECT'?'change':'input'));
     });
   }
-  window.aftertimeActions={modes,input,release,wheel,draw,mount,settings,configure,morph,choices:{shapes,motions,blends,shapeGroups}};
+  function randomize(){
+    settings.shape=shapes[1+Math.floor(Math.random()*(shapes.length-1))];
+    settings.motion=motions[1+Math.floor(Math.random()*(motions.length-1))];
+    settings.blend=blends[Math.floor(Math.random()*blends.length)];
+    settings.colors=['ELEMENT','STARGATE PALETTE','THERMAL','ICE SIGNAL','PULP INK','UV','CUSTOM'][Math.floor(Math.random()*7)];
+    settings.bleed=['NONE','TRAIL','SMEAR','INK','CHROMATIC'][Math.floor(Math.random()*5)];
+    settings.tint='#'+Array.from({length:3},()=>Math.floor(Math.random()*256).toString(16).padStart(2,'0')).join('');
+    settings.size=.2+Math.random()*.75;settings.power=.25+Math.random()*.7;settings.decay=.15+Math.random()*.8;
+    morph.enabled=Math.random()<.7;morph.seconds=1+Math.random()*19;morph.fade=.05+Math.random()*.95;
+    const families=['All families',...Object.keys(shapeGroups)];morph.family=families[Math.floor(Math.random()*families.length)];morph.random=Math.random()<.5;morphKey='';
+    configure(settings);
+    document.querySelectorAll('[data-action-morph]').forEach(el=>{
+      const key=el.dataset.actionMorph;el.value=morph[key];
+      if(el.type==='checkbox')el.checked=morph[key];
+      el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input'));
+    });
+  }
+  window.aftertimeActions={modes,input,release,wheel,draw,mount,settings,configure,randomize,morph,choices:{shapes,motions,blends,shapeGroups}};
 })();

@@ -4,7 +4,8 @@
     Geometry:['Circle','Concentric rings','Arc','Ellipse','Triangle','Square','Hexagon','Star','Diamond','Cross','Grid','Spiral'],
     Volume:['Cube','Wire sphere','Torus','Pyramid','Octahedron','Helix','Lattice'],
     Motion:['Arrow','Chevron','Dash','Speed lines','Swish','Ribbon','Wave','Orbit','Impact','Firework','Spark','Splash'],
-    Symbols:['Map marker','Target','Speech bubble','Bracket','Signal bars','Sunburst','Glyph','Music note','Bubble','Circuit']
+    Symbols:['Map marker','Target','Speech bubble','Bracket','Signal bars','Sunburst','Glyph','Music note','Bubble','Circuit'],
+    Archive:['Human skeleton','Hourglass','Astrolabe','Camera obscura','Instrument bench','Tesla coil','Alien tablet','Fossil fern']
   };
   const names=Object.values(families).flat();
   const state={layers:[{shape:'Concentric rings',enabled:false},{shape:'Cube',enabled:false},{shape:'Spark',enabled:false}],
@@ -53,6 +54,51 @@
       case 'Glyph':poly(6);line(-.65,.5,0,-.65);line(0,-.65,.65,.5);line(-.4,.05,.4,.05);break;
       case 'Music note':ellipse(-.35,.55,.4,.23);path([[.04,.5],[.04,-.9],[.8,-.6],[.8,-.2],[.04,-.45]]);break;
       case 'Circuit':path([[-1,.6],[-.4,.6],[-.4,-.3],[.4,-.3],[.4,-.8],[.9,-.8]]);ellipse(-.85,.6,.13,.13);ellipse(.9,-.8,.13,.13);break;
+      case 'Human skeleton':{
+        ellipse(0,-.78,.22,.19);path([[-.18,-.68],[-.16,-.49],[.16,-.49],[.18,-.68]]);
+        line(0,-.49,0,.45);for(let i=0;i<6;i++){const y=-.38+i*.13,wide=.25+i*.045;
+          curve(q=>[-wide*q,y-.18*Math.sin(q*Math.PI)],24);curve(q=>[wide*q,y-.18*Math.sin(q*Math.PI)],24);}
+        for(let i=0;i<7;i++)ellipse(0,-.42+i*.13,.045,.04);
+        path([[-.38,.52],[-.22,.36],[0,.41],[.22,.36],[.38,.52],[.2,.68],[0,.63],[-.2,.68]],true);
+        line(-.29,-.26,-.68,.11);line(.29,-.26,.68,.11);line(-.68,.11,-.8,.54);line(.68,.11,.8,.54);
+        line(-.15,.63,-.31,.91);line(.15,.63,.31,.91);line(-.31,.91,-.43,1);line(.31,.91,.43,1);break;
+      }
+      case 'Hourglass':
+        path([[-.65,-.92],[.65,-.92],[.65,-.75],[.12,-.08],[.65,.75],[.65,.92],[-.65,.92],[-.65,.75],[-.12,-.08],[-.65,-.75]],true);
+        line(-.55,-.75,.55,-.75);line(-.55,.75,.55,.75);path([[-.36,-.55],[.36,-.55],[.1,-.13],[-.1,-.13]],true);
+        path([[-.1,.02],[.1,.02],[.39,.55],[-.39,.55]],true);line(-.09,-.04,.09,-.04);break;
+      case 'Astrolabe':
+        ellipse(0,0,.88,.88);ellipse(0,0,.69,.69);ellipse(0,0,.32,.32);ellipse(0,0,.08,.08);
+        for(let i=0;i<12;i++){const a=i*tau/12;line(Math.cos(a)*.34,Math.sin(a)*.34,Math.cos(a)*.82,Math.sin(a)*.82);}
+        ellipse(0,0,.52,.52,-.7,2.2);line(0,0,.58,-.58);line(-.75,0,.75,0);break;
+      case 'Camera obscura':
+        path([[-.9,-.58],[.48,-.58],[.48,.58],[-.9,.58]],true);path([[.48,-.42],[.75,-.42],[.75,.42],[.48,.42]],true);
+        ellipse(.57,0,.12,.25);ellipse(.75,0,.18,.34);line(-.7,-.38,-.34,-.1);line(-.7,.38,-.34,.1);
+        path([[-.34,-.1],[.15,-.28],[.15,.28],[-.34,.1]],true);line(-.34,0,.15,0);break;
+      case 'Instrument bench':
+        path([[-.9,.45],[-.75,.45],[-.75,-.58],[.75,-.58],[.75,.45],[.9,.45]],true);
+        line(-.75,-.1,.75,-.1);for(let i=0;i<7;i++){const x=-.6+i*.2;ellipse(x,-.34,.055,.055);line(x,.02,x,.25);}
+        curve(q=>[-.52+q*1.05,.72-Math.sin(q*Math.PI)*.25]);
+        path([[-.65,.82],[-.55,.61],[-.36,.48],[-.23,.51],[-.2,.65],[-.31,.72],[-.49,.69]]);
+        path([[.65,.82],[.55,.61],[.36,.48],[.23,.51],[.2,.65],[.31,.72],[.49,.69]]);break;
+      case 'Tesla coil':
+        path([[-.68,.82],[.68,.82],[.56,.57],[-.56,.57]],true);ellipse(0,.47,.5,.1);ellipse(0,.32,.4,.09);
+        for(let i=0;i<6;i++){const y=.22-i*.14,rx=.38-i*.045;ellipse(0,y,rx,.09);}
+        line(0,-.68,0,-.04);line(-.2,-.7,.2,-.7);
+        curve(q=>[-.05+q*.5,-.22-Math.sin(q*Math.PI*4+t)*.13],32);
+        curve(q=>[.05-q*.4,-.12-Math.sin(q*Math.PI*3-t)*.16],32);
+        line(.05,-.12,.6,-.55);line(.05,-.12,-.56,-.49);line(0,-.1,.28,-.88);break;
+      case 'Alien tablet':
+        path([[-.72,-.92],[.56,-.92],[.82,-.64],[.82,.74],[.58,.92],[-.72,.92]],true);
+        ellipse(0,-.2,.42,.42);ellipse(0,-.2,.19,.19);path([[-.3,-.2],[0,-.52],[.3,-.2],[0,.12]],true);
+        line(-.48,.48,.48,.48);line(-.38,.63,.38,.63);line(-.28,.77,.28,.77);
+        line(-.54,-.7,-.35,-.7);line(.34,-.7,.55,-.7);break;
+      case 'Fossil fern':
+        curve(q=>[0,q*1.75-.85]);
+        for(let i=0;i<8;i++){const q=i/8,y=q*1.45-.7,wide=.18+q*.36;
+          curve(u=>[-u*wide,y+Math.sin(u*Math.PI)*.2],18);curve(u=>[u*wide,y+Math.sin(u*Math.PI)*.2],18);
+          line(-wide,y+.2,0,y);line(wide,y+.2,0,y);
+        }break;
     }
   }
   function draw(c,w,h,{frame=0,hue=180,energy=0}={}){
@@ -79,16 +125,26 @@
       s.value=value;s.onchange=()=>change(s.value);l.append(s);root.append(l);return s;}
     const groups=Object.entries(families);
     state.layers.forEach((layer,i)=>{const row=document.createElement('div');row.className='shape-row';root.append(row);
-      const check=document.createElement('input');check.type='checkbox';check.checked=layer.enabled;check.setAttribute('aria-label','Enable shape layer '+(i+1));check.onchange=()=>layer.enabled=check.checked;row.append(check);
+      const check=document.createElement('input');check.type='checkbox';check.checked=layer.enabled;check.dataset.shapeEnabled=String(i);check.setAttribute('aria-label','Enable shape layer '+(i+1));check.onchange=()=>layer.enabled=check.checked;row.append(check);
       const holder=document.createElement('div');row.append(holder);
       const old=root;const label=document.createElement('label');label.textContent='LAYER '+(i+1);holder.append(label);
-      const s=document.createElement('select');for(const [g,items] of groups){const opt=document.createElement('optgroup');opt.label=g;for(const n of items){const o=document.createElement('option');o.value=n;o.textContent=n;opt.append(o);}s.append(opt);}s.value=layer.shape;s.onchange=()=>layer.shape=s.value;label.append(s);
+      const s=document.createElement('select');s.dataset.shapeLayer=String(i);for(const [g,items] of groups){const opt=document.createElement('optgroup');opt.label=g;for(const n of items){const o=document.createElement('option');o.value=n;o.textContent=n;opt.append(o);}s.append(opt);}s.value=layer.shape;s.onchange=()=>layer.shape=s.value;label.append(s);
     });
     for(const key of ['count','scale','speed','rotation','opacity','hue']){
-      const l=document.createElement('label');l.textContent=key.toUpperCase();const i=document.createElement('input');i.type='range';i.min=0;i.max=1;i.step=.01;i.value=state[key];i.oninput=()=>state[key]=Number(i.value);l.append(i);root.append(l);
+      const l=document.createElement('label');l.textContent=key.toUpperCase();const i=document.createElement('input');i.dataset.shapeSetting=key;i.type='range';i.min=0;i.max=1;i.step=.01;i.value=state[key];i.oninput=()=>state[key]=Number(i.value);l.append(i);root.append(l);
     }
     select('BLEND',[['Blend',['screen','source-over','lighter','difference','multiply']]],state.blend,v=>state.blend=v);
     const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=state.react;i.onchange=()=>state.react=i.checked;l.append(i,document.createTextNode('AUDIO REACT'));root.append(l);
   }
-  window.aftertimeShapes={draw,mount,names};
+  function randomize(){
+    const selected=Math.floor(Math.random()*state.layers.length);
+    state.layers.forEach((layer,i)=>{layer.shape=names[Math.floor(Math.random()*names.length)];layer.enabled=i===selected||Math.random()<.38;});
+    state.count=.08+Math.random()*.4;state.scale=.24+Math.random()*.52;state.speed=.16+Math.random()*.58;
+    state.rotation=.28+Math.random()*.44;state.opacity=.24+Math.random()*.4;state.hue=Math.random();
+    state.blend=['screen','source-over','lighter'][Math.floor(Math.random()*3)];state.react=true;
+    document.querySelectorAll('[data-shape-enabled]').forEach(el=>el.checked=state.layers[Number(el.dataset.shapeEnabled)]?.enabled||false);
+    document.querySelectorAll('[data-shape-layer]').forEach(el=>el.value=state.layers[Number(el.dataset.shapeLayer)]?.shape||'Glyph');
+    document.querySelectorAll('[data-shape-setting]').forEach(el=>el.value=state[el.dataset.shapeSetting]);
+  }
+  window.aftertimeShapes={draw,mount,names,families,state,randomize};
 })();

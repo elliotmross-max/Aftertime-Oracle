@@ -45,9 +45,9 @@
 
   const insertTypes={off:0,drive:1,lowpass:2,crush:3,delay:4,multihead:5,chorus:6,ring:7,filterLow:8,filterHigh:9,filterBand:10,filterNotch:11,
     slice:12,reverse:13,spin:14,tapeDrift:15,comb:16,duck:17,phase:18,grain:19,soft:20,warm:21,edge:22,
-    openWater:23,steelHull:24,glassTank:25,intakePipe:26,cavernPool:27};
+    openWater:23,steelHull:24,glassTank:25,intakePipe:26,cavernPool:27,beatRepeat:28};
   const cfg=(type,mix=.55,amount=.35,tone=.55,rate=.25,feedback=.22)=>[type,mix,amount,tone,rate,feedback];
-  const insertNames=['OFF','DRIVE','LOW PASS','BIT CRUSH','DELAY','MULTIHEAD DELAY','CHORUS','RING MOD','FILTER / LOW PASS','FILTER / HIGH PASS','FILTER / BAND PASS','FILTER / NOTCH','ORACLE / SLICE GRID','ORACLE / REVERSE TAPE','ORACLE / SPIN DOWN','ORACLE / TAPE DRIFT','ORACLE / METAL COMB','ORACLE / PULSE DUCK','ORACLE / PHASE SWEEP','ORACLE / GRAIN CLOUD','STRIP / SOFT CLIP','STRIP / WARM DRIVE','STRIP / EDGE DRIVE','ABYSSAL PRESSURE / OPEN WATER','ABYSSAL PRESSURE / STEEL HULL','ABYSSAL PRESSURE / GLASS TANK','ABYSSAL PRESSURE / INTAKE PIPE','ABYSSAL PRESSURE / CAVERN POOL'];
+  const insertNames=['OFF','DRIVE','LOW PASS','BIT CRUSH','DELAY','MULTIHEAD DELAY','CHORUS','RING MOD','FILTER / LOW PASS','FILTER / HIGH PASS','FILTER / BAND PASS','FILTER / NOTCH','ORACLE / SLICE GRID','ORACLE / REVERSE TAPE','ORACLE / SPIN DOWN','ORACLE / TAPE DRIFT','ORACLE / METAL COMB','ORACLE / PULSE DUCK','ORACLE / PHASE SWEEP','ORACLE / GRAIN CLOUD','STRIP / SOFT CLIP','STRIP / WARM DRIVE','STRIP / EDGE DRIVE','ABYSSAL PRESSURE / OPEN WATER','ABYSSAL PRESSURE / STEEL HULL','ABYSSAL PRESSURE / GLASS TANK','ABYSSAL PRESSURE / INTAKE PIPE','ABYSSAL PRESSURE / CAVERN POOL','ORACLE / BEAT REPEAT'];
   const insertFields={
     default:['MIX','AMOUNT / RESONANCE','TONE / CUTOFF','RATE / DRIVE','FEEDBACK'],
     1:['WET','INPUT DRIVE','TONE','PREAMP RESPONSE','OUTPUT FEEDBACK'],
@@ -65,7 +65,8 @@
     24:['WET','WATER DEPTH','PRESSURE / EQ','BUBBLE RATE','BUOYANCY'],
     25:['WET','WATER DEPTH','PRESSURE / EQ','BUBBLE RATE','BUOYANCY'],
     26:['WET','WATER DEPTH','PRESSURE / EQ','BUBBLE RATE','BUOYANCY'],
-    27:['WET','WATER DEPTH','PRESSURE / EQ','BUBBLE RATE','BUOYANCY']
+    27:['WET','WATER DEPTH','PRESSURE / EQ','BUBBLE RATE','BUOYANCY'],
+    28:['WET','GRID','INTERVAL','CHANCE','GATE']
   };
   const unit=(id,name,family,skin,description,config)=>({id,name,family,kind:'insert',skin,description,signal:'Selected track → four serial insert slots → master',chain:[config]});
   devices.push(
@@ -140,16 +141,27 @@
   ];
   masterProfiles.forEach(item=>devices.push({...item,kind:'master-eq',signal:'Master EQ → Glue Compressor → Saturation → Limiter'}));
 
+  devices.push(
+    {id:'sample-rack',name:'Sample Rack',family:'Sampler / one-shots and break slices',kind:'sampler',skin:'rack',
+      description:'Load a local audio file or record Move audio, detect or edit slice points, then map the result across the 88-pad rack. The sample instrument is separate from the synthesized drum engine.',
+      signal:'Audio file or Move input → trim / transient or grid slices → selected track pad rack'},
+    {id:'note-tools',name:'Note Tools',family:'MIDI FX / arp, scale and groove',kind:'midi-fx',skin:'modular',
+      description:'Open note-processing controls for the selected track. Arpeggiator, scale, velocity, swing and quantization operate on MIDI before the instrument.',
+      signal:'Pads / sequencer → MIDI note processing → selected instrument'}
+  );
+
   const params={
     waveform:{label:'Oscillator A',options:['Sine','Saw','Pulse','Triangle']},osc2_shape:{label:'Oscillator B shape'},osc2_interval:{label:'Oscillator B interval'},osc2_mix:{label:'Oscillator B blend'},osc2_width:{label:'Oscillator B width'},sub:{label:'Sub level'},fm_depth:{label:'FM depth'},fm_ratio:{label:'FM ratio'},
     cutoff:{label:'Filter cutoff'},resonance:{label:'Resonance'},filter_env:{label:'Filter envelope'},filter_decay:{label:'Filter decay'},attack:{label:'Attack'},decay:{label:'Decay'},sustain:{label:'Sustain'},release:{label:'Release'},
     table_mix:{label:'Wavetable blend'},table_x:{label:'Table position X'},table_y:{label:'Table position Y'},orbit_depth:{label:'Orbit depth'},orbit_rate:{label:'Orbit rate'},orbit_shape:{label:'Orbit shape'},spectral_mix:{label:'Spectrum blend'},spectral_motion:{label:'Spectrum motion'},
     level:{label:'Voice level'},velocity:{label:'Velocity response'},spread:{label:'Stereo width'},drive:{label:'Drive'},noise:{label:'Noise level'},fifth:{label:'Fifth balance'},vibrato:{label:'Vibrato'},spectral_rate:{label:'Spectrum rate'}
   };
-  const categories=['ALL','INSTRUMENTS','DRUM MACHINES','AMP / FRONT END','CHANNEL STRIPS','INSERT FX','RETURNS / MASTER'];
+  const categories=['ALL','SYNTH INSTRUMENTS','DRUM KITS','SAMPLER / BREAKS','MIDI FX','AMP / FRONT END','CHANNEL STRIPS','INSERT FX','RETURNS / MASTER'];
   const categoryFor=d=>{
-    if(d.kind==='synth')return 'INSTRUMENTS';
-    if(d.kind==='kit')return 'DRUM MACHINES';
+    if(d.kind==='synth')return 'SYNTH INSTRUMENTS';
+    if(d.kind==='kit')return 'DRUM KITS';
+    if(d.kind==='sampler')return 'SAMPLER / BREAKS';
+    if(d.kind==='midi-fx')return 'MIDI FX';
     if(d.kind==='rig')return /\bfx\b|effect|echo|modulation/i.test(d.family)?'INSERT FX':/console|strip|channel|sound-system/i.test(d.family)?'CHANNEL STRIPS':'AMP / FRONT END';
     if(d.kind==='insert')return /channel strip/i.test(d.family)?'CHANNEL STRIPS':'INSERT FX';
     return d.kind==='return'||d.kind==='master-effect'||d.kind==='master-eq'?'RETURNS / MASTER':'INSERT FX';
@@ -158,8 +170,8 @@
 
   function mount(bridge){
     const shell=el('details');shell.className='studio-vault';shell.open=false;
-    const summary=el('summary','STUDIO VAULT / ORIGINAL GEAR PROFILES');shell.append(summary);
-    const intro=el('p','Browse original instrument voices, drum machines, amp-color chains, channel strips and effects. Each profile uses Oracle DSP; historical gear is a design reference, not copied code or a circuit-perfect claim.');intro.className='studio-vault-intro';shell.append(intro);
+    const summary=el('summary','INSTRUMENT & FX BROWSER');shell.append(summary);
+    const intro=el('p','Choose a synth, drum kit, sample instrument, MIDI processor or audio effect. Categories keep instruments, sampler tools and effects separate. Sound profiles are original recipes shaped by broad historical instrument and studio evolution.');intro.className='studio-vault-intro';shell.append(intro);
     const bar=el('div');bar.className='vault-toolbar';
     const search=el('input');search.type='search';search.placeholder='Search instruments, effects, eras…';search.setAttribute('aria-label','Search Studio Vault');
     const cat=el('select');categories.forEach((c,i)=>{const o=el('option',c);o.value=c;if(!i)o.selected=true;cat.append(o);});cat.value='ALL';bar.append(search,cat);shell.append(bar);
@@ -199,6 +211,12 @@
         if(at<0){face.querySelector('[data-load-status]').textContent='Kit unavailable in this build.';return;}
         bridge.send('track_mode',1);bridge.send('kit_preset',at);
         face.querySelector('[data-load-status]').textContent='KIT LOADED / 88 PADS';
+      }else if(d.kind==='sampler'){
+        bridge.openPage?.('sampler');
+        face.querySelector('[data-load-status]').textContent='SAMPLER OPEN / SELECT A PAD OR AUDIO FILE';
+      }else if(d.kind==='midi-fx'){
+        bridge.openPage?.('midifx');
+        face.querySelector('[data-load-status]').textContent='MIDI FX OPEN / ARP · SCALE · GROOVE';
       }else if(d.kind==='insert'){
         const track=Number(bridge.values.track_select)||0;bridge.send('insert_'+track+'_'+insertSlot,d.chain[0].join(','));
         face.querySelector('[data-load-status]').textContent='LOADED TO TRACK '+(track+1)+' / INSERT '+(insertSlot+1);
@@ -256,7 +274,7 @@
       }
       face.append(routing);face._trackSelect=track;
       const pages=el('nav');pages.className='vault-pages';const controls=el('div');controls.className='vault-controls';
-      const status=el('small','READY');status.dataset.loadStatus='';const loadButton=el('button','LOAD PROFILE');loadButton.type='button';loadButton.className='vault-load';loadButton.onclick=load;
+      const status=el('small','READY');status.dataset.loadStatus='';const loadButton=el('button',selected.kind==='sampler'?'OPEN SAMPLER':selected.kind==='midi-fx'?'OPEN MIDI FX':'LOAD PROFILE');loadButton.type='button';loadButton.className='vault-load';loadButton.onclick=load;
       face.append(pages,controls,loadButton,status);face._pages=pages;face._controls=controls;face._status=status;
       updateControls();
     }
@@ -275,6 +293,11 @@
         const roles=['KICK','KICK','KICK','KICK','SNARE','SNARE','CLAP','RIM','CLOSED HAT','OPEN HAT','RIDE','SHAKER','WOOD','BELL','TOM','GLITCH'];
         roles.forEach((role,i)=>{const pad=el('span',role);pad.className='vault-pad';pad.dataset.row=String(Math.floor(i/4));grid.append(pad);});body.append(grid);
         body.append(el('small','A purposeful 16-role kit repeats in five octave banks. The active bank and each selected sound remain editable on Move.'));
+      }else if(d.kind==='sampler'){
+        body.append(el('small','The sampler is a sample instrument on the selected pad track. Import or record audio, trim it, detect transients or place slices manually, then map slices to pads.'));
+        body.append(el('small','Choose OPEN SAMPLER for the waveform, slice controls and pad map. Audio In remains a separate source that can record into this instrument or the track looper.'));
+      }else if(d.kind==='midi-fx'){
+        body.append(el('small','These controls process MIDI before the selected synth, sampler or drum track. Audio FX stay in track inserts, returns and master.'));
       }else if(d.kind==='return'){
         const modes=['Clock / Grain','Reverse Cloud','Harmonic Comb','Stereo Orbit'];
         const algorithm=el('label');algorithm.className='vault-control';algorithm.append(el('strong','RETURN ALGORITHM'));const s=el('select');modes.forEach((name,i)=>{const o=el('option',name);o.value=String(i);s.append(o);});s.value=String(d.cfg[0]);s.onchange=()=>{d.cfg[0]=Number(s.value);bridge.send('oracle_return_'+returnBus,d.cfg.join(','));};algorithm.append(s);body.append(algorithm);
@@ -307,14 +330,53 @@
     'phase-archive':'RATIO FM','bismuth-halo':'SPECTRAL ENSEMBLE','tape-era-poly':'TAPE ENSEMBLE',
     'glass-pipe':'FORMANT PIPE','moonlight-mono':'MONO LADDER','phase-organ':'ADDITIVE ORGAN'
   };
+  const vaultVoiceDefaults={waveform:0,level:.72,attack:.02,decay:.48,sustain:.78,release:.35,cutoff:.78,resonance:.12,
+    synth_filter_mode:4/7,vibrato:.15,fifth:.22,sub:.08,drive:.12,fm_depth:0,fm_ratio:.34,pulse_width:.5,noise:0,
+    osc2_shape:0,osc2_interval:.25,osc2_mix:0,osc2_width:.5,filter_env:0,filter_decay:.35,velocity:1,spread:1,
+    table_mix:0,table_x:.35,table_y:.5,orbit_depth:0,orbit_rate:.3,orbit_shape:0,orbit_sync:0,
+    spectral_mix:0,spectral_x:.5,spectral_y:.5,spectral_motion:0,spectral_rate:.25};
   if(Array.isArray(presetBank?.voices))for(const item of devices.filter(d=>d.kind==='synth')){
     const presetName=`${vaultGroups[item.id]||'ORIGINAL VAULT'} / ${item.name}`;
     let index=presetBank.voices.findIndex(voice=>voice[0]===presetName);
     if(index<0){
-      const p={...item.params,_profile:[item.params.spectral_mix,item.params.spectral_x,item.params.spectral_y,item.params.spectral_motion,item.params.spectral_rate,item.params.orbit_rate,0,0,Math.round(item.params.orbit_shape*3),0]};
+      const p={...item.params,synth_filter_mode:item.params.synth_filter_mode??4/7};
+      for(const key of presetBank.voiceKeys||[])if(!Number.isFinite(p[key]))p[key]=vaultVoiceDefaults[key]??0;
+      p._profile=[p.spectral_mix,p.spectral_x,p.spectral_y,p.spectral_motion,p.spectral_rate,p.orbit_rate,0,0,Math.round(p.orbit_shape*3),0];
       index=presetBank.voices.push([presetName,p])-1;
     }
     item.presetName=presetName;item.voicePresetIndex=index;
   }
-  window.aftertimeStudioGearLibrary={devices,insertTypes,insertNames,mount};
+  // Original drone recipes come after the established factory and vault
+  // indices so adding this family never reassigns an existing preset number.
+  const fourfoldDrones=[
+    ['Low Meridian',0,.10,.22,.16,.05,.82,.92,.94,.16,.11,.04,.10,.12,.22,.78,.18,.04,.10,.12,.20,.92],
+    ['Glass Tides',1,.38,.64,.28,.30,.88,.91,.98,.31,.18,.02,.08,.05,.24,.82,.22,.50,.18,.12,.50,.95],
+    ['Rust Halo',2,.56,.48,.22,.14,.76,.88,.92,.22,.23,.10,.08,.44,.31,.58,.54,.05,.10,.22,.32,.79],
+    ['Choral Relay',1,.42,.71,.43,.37,.94,.81,.99,.51,.20,.01,.06,.10,.28,.78,.34,.62,.22,.08,.67,.92],
+    ['Phase Orchard',3,.62,.36,.63,.48,.84,.88,.91,.44,.28,.06,.08,.72,.22,.73,.31,.33,.20,.12,.61,.88],
+    ['Subterrane',0,.14,.18,.08,.02,.96,.96,.99,.08,.09,.00,.00,.22,.18,.72,.17,.00,.05,.20,.26,.98],
+    ['Turning Alloy',2,.73,.82,.57,.66,.82,.86,.96,.35,.19,.04,.08,.58,.35,.67,.59,.20,.17,.18,.72,.90],
+    ['Orbit Choir',1,.48,.55,.75,.32,.91,.93,.98,.61,.16,.02,.10,.27,.24,.87,.42,.78,.25,.09,.76,.96],
+    ['Bent Horizon',3,.68,.92,.31,.55,.79,.79,.89,.47,.26,.03,.08,.84,.41,.63,.61,.42,.26,.14,.49,.82],
+    ['Quiet Furnace',0,.24,.29,.13,.08,.90,.88,.94,.27,.12,.00,.00,.06,.19,.76,.26,.02,.07,.16,.35,.86],
+    ['Violet Pressure',2,.54,.73,.39,.51,.86,.90,.97,.53,.21,.06,.08,.63,.32,.81,.38,.91,.16,.12,.83,.94],
+    ['Distant Engines',1,.32,.87,.46,.42,.98,.92,.99,.68,.17,.02,.08,.36,.28,.90,.46,.70,.31,.06,.58,.99]
+  ];
+  if(Array.isArray(presetBank?.voices))for(const [i,recipe] of fourfoldDrones.entries()){
+    const [name,w,cut,res,sub,fifth,attack,sustain,release,interval,osc2mix,fm,noise,spread,drive,osc2shape,pulsewidth,table,tablex,tabley,orbit,orbitrate,profile=orbitrate]=recipe;
+    const data={waveform:w,level:.62,attack,decay:.75,sustain,release,cutoff:cut,resonance:res,
+      synth_filter_mode:i%8/7,vibrato:.05+i*.012,sub,fifth,drive,fm_depth:fm,fm_ratio:.28+interval*.54,pulse_width:pulsewidth,noise,
+      osc2_shape:osc2shape,osc2_interval:interval,osc2_mix:osc2mix,osc2_width:.42+spread*.35,
+      filter_env:.12,filter_decay:.72,velocity:.8,spread,table_mix:table,table_x:tablex,table_y:tabley,
+      orbit_depth:orbit,orbit_rate:orbitrate,orbit_shape:(i%4)/3,orbit_sync:0,
+      spectral_mix:profile*.18,spectral_x:tablex,spectral_y:tabley,spectral_motion:orbit*.55,spectral_rate:orbitrate*.3};
+    // These presets are appended after preset-library's normalization pass.
+    // Fill every serialized sound and FX key here so browsing a drone never
+    // sends undefined values to DSP or the Remote Studio controls.
+    for(const key of presetBank.voiceKeys||[])if(!Number.isFinite(data[key]))data[key]=vaultVoiceDefaults[key]??0;
+    data._profile=[data.spectral_mix,data.spectral_x,data.spectral_y,data.spectral_motion,data.spectral_rate,
+      data.orbit_depth,data.orbit_rate,15,data.orbit_shape,0];
+    presetBank.voices.push(['Fourfold Drones / '+name,data]);
+  }
+  window.aftertimeStudioGearLibrary={devices,insertTypes,insertNames,categories,categoryFor,mount};
 })();

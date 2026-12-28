@@ -172,6 +172,27 @@
         vec3 spectral=.5+.5*cos(vec3(0.,2.094,4.188)+lum(warped)*5.2+t*.48+radius*5.);
         vec3 echo=ready>.5?past(q)*feedback*.62:vec3(0.);
         col=mix(warped,warped*(.38+spectral*1.55)+glow*1.7+echo,.88*a);
+      }else if(mode==43){
+        // A View-Master-inspired stereo reel: paired rounded optical windows,
+        // small parallax separation, dark molded mask and a tactile center bridge.
+        vec2 left=(p-vec2(.25,.5))/vec2(.235,.37),right=(p-vec2(.75,.5))/vec2(.235,.37);
+        float dl=length(left),dr=length(right);
+        float ml=1.-smoothstep(.965,1.015,dl),mr=1.-smoothstep(.965,1.015,dr);
+        float disparity=(.001+scale*.018)*a;
+        vec2 lu=.5+left*vec2(.47,.47)-vec2(disparity,0.);
+        vec2 ru=.5+right*vec2(.47,.47)+vec2(disparity,0.);
+        vec3 l=src(lu)*vec3(1.025,1.0,.985),rr=src(ru)*vec3(.985,1.0,1.025);
+        vec3 viewer=vec3(.018,.024,.031);
+        viewer=mix(viewer,l,ml);viewer=mix(viewer,rr,mr);
+        float outer=min(dl,dr);
+        float bevel=(1.-smoothstep(.98,1.05,outer))*(1.-max(ml,mr));
+        viewer+=vec3(.13,.16,.17)*bevel;
+        float centerBridge=1.-smoothstep(.006,.015,abs(p.x-.5));
+        viewer=mix(viewer,vec3(.22,.25,.25),centerBridge*.72);
+        float topRail=1.-smoothstep(.008,.02,abs(p.y-.075));
+        float bottomRail=1.-smoothstep(.008,.02,abs(p.y-.925));
+        viewer=mix(viewer,vec3(.11,.14,.15),max(topRail,bottomRail)*.72);
+        col=mix(original,viewer,a);
       }
       gl_FragColor=vec4(clamp(col,0.,1.),1.);
     }

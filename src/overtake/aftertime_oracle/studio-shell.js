@@ -17,13 +17,13 @@
     const small=document.createElement('span');small.textContent=subtitle;
     const name=document.createElement('h2');name.textContent=title;text.append(small,name);h.append(text);return h;
   };
-  const ah=heading('audio-heading','AUDIO','RECORD · MONITOR · MIX');
-  const vh=heading('visual-heading','STARGATE FIELD','VISUAL INSTRUMENT');
+  const ah=heading('audio-heading','AUDIO','');
+  const vh=heading('visual-heading','VISUAL','');
   const quickMix=document.createElement('button');quickMix.type='button';quickMix.className='quick-mixer-button';
   quickMix.textContent='MIXER';quickMix.title='Open track levels, meters, routing and master processing';
   quickMix.onclick=()=>window.aftertimeModuleBridge?.openPage('master');ah.append(quickMix);
   const visualHeading=vh.querySelector('h2');
-  window.aftertimeSetVisualHeading=page=>{if(visualHeading)visualHeading.textContent=page==='video'?'STARGATE FIELD':'VISUAL FIELD';};
+  window.aftertimeSetVisualHeading=()=>{if(visualHeading)visualHeading.textContent='VISUAL';};
   const viewTools=make('div','visual-view-controls');
   const previewLayout=document.getElementById('preview-layout');
   if(previewLayout){
@@ -73,17 +73,23 @@
   divider.tabIndex=0;divider.setAttribute('role','separator');divider.setAttribute('aria-label','Resize audio and visual workspaces');
   divider.setAttribute('aria-orientation','vertical');divider.setAttribute('aria-valuemin','32');divider.setAttribute('aria-valuemax','68');
   workspace.append(audio,divider,visual);old.replaceWith(workspace);
-  const mobileNav=make('nav','studio-mobile-nav');mobileNav.setAttribute('aria-label','Workspace');
+  const mobileNav=make('nav','studio-mobile-nav studio-mode-nav');mobileNav.setAttribute('aria-label','Workspace view');
   const mobileButtons=[];
-  for(const [id,label] of [['audio','Sound controls'],['visual','Stargate controls']]){
-    const b=document.createElement('button');b.type='button';b.textContent=label;
+  for(const [id,label] of [['audio','AUDIO'],['split','SPLIT'],['visual','FULL VISUAL']]){
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.workspaceMode=id;
     b.onclick=()=>selectMobile(id);mobileNav.append(b);mobileButtons.push([id,b]);
   }
-  function selectMobile(id){
-    workspace.dataset.mobilePanel=id;
+  function selectMobile(id,save=true){
+    if(!['audio','split','visual'].includes(id))id='split';
+    workspace.dataset.workspaceMode=id;
+    workspace.dataset.mobilePanel=id==='split'?'split':id;
+    workspace.classList.toggle('visual-only-workspace',id==='visual');
     for(const [key,b] of mobileButtons){b.classList.toggle('active',key===id);b.setAttribute('aria-pressed',String(key===id));}
+    if(save)try{localStorage.setItem('aftertime-workspace-mode-v1',id);}catch(_){}
   }
-  selectMobile('audio');studio.insertBefore(mobileNav,workspace);
+  let initialMode=document.body.classList.contains('visual-only')?'visual':(window.matchMedia?.('(max-width: 820px)').matches?'audio':'split');
+  try{const saved=localStorage.getItem('aftertime-workspace-mode-v1');if(['audio','split','visual'].includes(saved))initialMode=saved;}catch(_){}
+  studio.insertBefore(mobileNav,workspace);selectMobile(initialMode,false);
   window.aftertimeSelectWorkspace=selectMobile;
   studio.querySelector('.layout-menu')?.remove();
   studio.querySelector('.mini-aperture')?.remove();studio.querySelector('.mini-quick')?.remove();

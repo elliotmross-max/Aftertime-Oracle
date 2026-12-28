@@ -131,7 +131,21 @@
   }
   const colors=presets.map(p=>expand(p[1]).map(rgbColor));
   let morphColors=null,morphRevision=0,uploadedMorph=-1;
-  function setMorphPalette(value){morphColors=value;morphRevision++;}
+  let paletteTransitionFrom=0,paletteTransitionStart=null,paletteTransitionDuration=18;
+  function setMorphPalette(value){morphColors=value;morphRevision++;paletteTransitionStart=null;}
+  function transitionState(now=performance.now()){
+    if(paletteTransitionStart===null||morphColors)return {from:state.preset,amount:1};
+    const progress=Math.max(0,Math.min(1,(now-paletteTransitionStart)/(paletteTransitionDuration*1000)));
+    const amount=window.aftertimeFade.ease(progress);
+    if(progress>=1){paletteTransitionFrom=state.preset;paletteTransitionStart=null;return {from:state.preset,amount:1};}
+    return {from:paletteTransitionFrom,amount};
+  }
+  function selectPreset(index,seconds=18){
+    index=Math.max(0,Math.min(presets.length-1,Math.round(Number(index)||0)));
+    if(index!==state.preset&&!morphColors){paletteTransitionFrom=state.preset;paletteTransitionStart=performance.now();paletteTransitionDuration=Math.max(4,Math.min(90,Number(seconds)||18));}
+    else paletteTransitionStart=null;
+    state.preset=index;fadeClock.reset();notify();
+  }
 
   function rgbColor(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);}
   function fadeState(now){
@@ -157,7 +171,7 @@
       gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 p; varying vec2 uv; void main(){uv=(p+1.0)*0.5;gl_Position=vec4(p,0.,1.);}'));
       gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
         precision mediump float; varying vec2 uv; uniform sampler2D img;
-        uniform float baseIndex, bIndex, cIndex;
+        uniform float baseIndex, bIndex, cIndex, transitionFrom, transitionAmount;
         uniform float amount,phase,spread,count,strength,automatic,dissolveType,dissolveStrength,dissolveWidth,colorSpread,palWidth;
         uniform sampler2D paletteTex;
         vec3 pal(float i,float k){return texture2D(paletteTex,vec2((i+.5)/palWidth,(k+.5)/8.)).rgb;}
@@ -185,6 +199,7 @@
           float t=clamp(lum+spatial,0.,.9999)*7.;
           vec3 base=ramp(baseIndex,t), from=ramp(ia,t), to=ramp(ib,t);
           vec3 col=mix(base,mix(from,to,f),amount);
+          col=mix(ramp(transitionFrom,t),col,transitionAmount);
           col=mix(col,vec3(1.,.48,.12),burnEdge*.65*amount);
           gl_FragColor=vec4(mix(src,col,strength),1.);
         }`));
@@ -204,7 +219,7 @@
   let fallback,fc;
   function grade(ctx,w,h){
     if((!state.lock&&!morphColors)||!state.strength)return;
-    const fade=fadeState(performance.now());init();
+    const now=performance.now(),fade=fadeState(now),transition=transitionState(now);init();
     if(gl&&morphColors&&uploadedMorph!==morphRevision){
       const data=new Uint8Array(8*4);
       morphColors.forEach((c,i)=>{for(let j=0;j<3;j++)data[i*4+j]=Math.round(c[j]*255);data[i*4+3]=255;});
@@ -219,7 +234,7 @@
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,paletteTexture);gl.uniform1i(gl.getUniformLocation(program,'paletteTex'),1);
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ctx.canvas);
-      for(const [name,value] of [['baseIndex',morphColors?colors.length:state.preset],['bIndex',state.fadeB],['cIndex',state.fadeC]])
+      for(const [name,value] of [['baseIndex',morphColors?colors.length:state.preset],['bIndex',state.fadeB],['cIndex',state.fadeC],['transitionFrom',transition.from],['transitionAmount',transition.amount]])
         gl.uniform1f(gl.getUniformLocation(program,name),value);
       for(const [name,value] of [['amount',fade.amount],['phase',fade.phase],['spread',fade.spread],['count',fade.count],['strength',state.strength],['automatic',fade.auto?1:0],['dissolveType',state.dissolveType],['dissolveStrength',state.dissolveStrength],['dissolveWidth',state.dissolveWidth],['colorSpread',state.colorSpread],['palWidth',paletteWidth]])
         gl.uniform1f(gl.getUniformLocation(program,name),value);
@@ -245,6 +260,8 @@
           const edge=(1-Math.min(1,Math.abs(pos-Math.floor(pos)-threshold)/(.015+state.dissolveWidth*.19)))*state.dissolveStrength*.65*fade.amount;
           col=col*(1-edge)+[1,.48,.12][k]*edge;
         }
+        const old=colors[transition.from],oldBase=old[j][k]*(1-f)+old[j+1][k]*f;
+        col=oldBase+(col-oldBase)*transition.amount;
         a[i+k]=a[i+k]*(1-state.strength)+255*col*state.strength;
       }
     }
@@ -255,7 +272,7 @@
     const row=document.createElement('div');row.className='rack-options';const sw=document.createElement('div');sw.className='palette-swatches';
     function refresh(){sel.value=String(state.preset);for(const el of row.querySelectorAll('[data-palette-key]'))el.checked=state[el.dataset.paletteKey];const cs=expand(presets[state.preset][1]);sw.replaceChildren();for(const color of cs){const s=document.createElement('span');s.style.background=color;sw.append(s);}if(state.skin){document.body.style.setProperty('--cyan',cs[3]);document.body.style.setProperty('--amber',cs[4]);document.body.style.setProperty('--line',cs[1]);}else for(const k of ['--cyan','--amber','--line'])document.body.style.removeProperty(k);}
     const l=document.createElement('label');l.textContent='PALETTE ';const sel=document.createElement('select');
-    paletteOptions(sel);sel.value=state.preset;sel.onchange=()=>{state.preset=Number(sel.value);fadeClock.reset();notify();};l.append(sel);row.append(l);
+    paletteOptions(sel);sel.value=state.preset;sel.onchange=()=>selectPreset(sel.value);l.append(sel);row.append(l);
     for(const [key,name] of [['lock','LOCK FIELD TO PALETTE'],['skin','THEME INTERFACE']]){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=state[key];i.dataset.paletteKey=key;i.onchange=()=>{state[key]=i.checked;notify();};l.append(i,document.createTextNode(name));row.append(l);}
     const fadePanel=document.createElement('div');fadePanel.className='palette-fade-panel';root.append(fadePanel);
     const enable=document.createElement('button');enable.type='button';enable.textContent='FADE';enable.onclick=()=>toggleFade(!state.fade);fadePanel.append(enable);
@@ -304,12 +321,12 @@
     const settings=document.createElement('button');settings.type='button';settings.textContent='FADE SETTINGS';
     settings.onclick=()=>{const tab=document.querySelector('[data-page="video"]');if(tab)tab.click();window.aftertimeStargatePages?.open('COLOR');};
     function refresh(){select.value=String(state.preset);sw.replaceChildren();for(const color of expand(presets[state.preset][1])){const el=document.createElement('span');el.style.background=color;sw.append(el);}lock.textContent=state.lock?'GRADE ON':'GRADE OFF';lock.setAttribute('aria-pressed',String(state.lock));fade.textContent=state.fade?'FADE ON':'FADE OFF';fade.setAttribute('aria-pressed',String(state.fade));}
-    select.onchange=()=>{state.preset=Number(select.value);fadeClock.reset();notify();};
+    select.onchange=()=>selectPreset(select.value);
     lock.onclick=()=>{state.lock=!state.lock;notify();};
     label.append(select);root.append(label,sw,lock,fade,settings);listeners.push(refresh);refresh();
   }
   function selectName(name){const i=presets.findIndex(p=>p[0]===name);if(i<0)return false;
-    state.preset=i;fadeClock.reset();notify();return true;}
+    selectPreset(i);return true;}
   function restore(data){
     if(!data||typeof data!=='object')return;
     for(const k of Object.keys(state)){
@@ -320,7 +337,7 @@
         if(['preset','fadeB','fadeC','fadeCount','dissolveType'].includes(k))state[k]=Math.round(state[k]);
       }
     }
-    fadeClock.reset();notify();
+    paletteTransitionFrom=state.preset;paletteTransitionStart=null;fadeClock.reset();notify();
   }
-  window.aftertimePalettes={state,presets,colors,setMorphPalette,draw,grade,mount,mountQuick,selectName,snapshot:()=>({...state}),restore};
+  window.aftertimePalettes={state,presets,colors,setMorphPalette,draw,grade,mount,mountQuick,selectName,transitionState,snapshot:()=>({...state}),restore};
 })();

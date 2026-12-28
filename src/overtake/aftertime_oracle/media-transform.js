@@ -50,7 +50,7 @@
     const grid=document.createElement('div');grid.className='media-transform-grid';const inputs={};
     for(const [key,label,min,max,step] of controls){
       const l=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');
-      l.textContent=label+' ';input.type='range';Object.assign(input,{min,max,step,value:state[key]});
+      l.textContent=label+' ';input.dataset.transformSetting=key;input.type='range';Object.assign(input,{min,max,step,value:state[key]});
       out.textContent=state[key];input.oninput=()=>{state[key]=Number(input.value);out.textContent=input.value;};
       inputs[key]=[input,out];l.append(out,input);grid.append(l);
     }
@@ -74,5 +74,11 @@
     const reset=document.createElement('button');reset.textContent='RESET TRANSFORM';reset.onclick=()=>{Object.assign(state,defaults);for(const [k,[i,o]] of Object.entries(inputs)){i.value=state[k];o.textContent=state[k];}};
     box.append(grid,move,reset);root.append(box);
   }
-  window.aftertimeMediaTransform={state,render,mount};
+  function randomize(){
+    state.x=.15+Math.random()*.7;state.y=.15+Math.random()*.7;state.width=.45+Math.random()*1.15;state.height=.45+Math.random()*1.15;
+    state.rotation=Math.round(Math.random()*360-180);state.left=Math.random()*.35;state.right=Math.random()*.35;state.top=Math.random()*.35;state.bottom=Math.random()*.35;
+    state.feather=Math.random()*.45;state.opacity=.35+Math.random()*.65;state.hue=Math.round(Math.random()*360-180);state.saturation=.35+Math.random()*1.55;state.brightness=.4+Math.random()*1.4;
+    document.querySelectorAll('[data-transform-setting]').forEach(el=>{const k=el.dataset.transformSetting;el.value=state[k];});
+  }
+  window.aftertimeMediaTransform={state,render,mount,randomize};
 })();

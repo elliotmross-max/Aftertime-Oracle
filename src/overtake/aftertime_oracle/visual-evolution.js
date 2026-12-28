@@ -47,6 +47,14 @@
     if(t>=1){transition=null;return;}
     ctx.save();ctx.globalAlpha=1-t*t*(3-2*t);ctx.drawImage(transition,0,0,w,h);ctx.restore();
   }
+  function randomize(){
+    state.rate=3+Math.random()*177;state.depth=Math.random();state.complexity=Math.random();
+    state.audio=Math.random();state.fade=Math.random()*20;state.seed=(Math.random()*2147483647)|0;
+    phase=0;next=0;
+    try{localStorage.setItem('aftertime-visual-evolution',JSON.stringify(state));}catch(_){}
+    const root=document.getElementById('global-video-fx');
+    if(root){const ranges=root.querySelectorAll('input[type="range"]');const keys=['rate','depth','complexity','audio','fade'];ranges.forEach((el,i)=>{el.value=state[keys[i]];el.dispatchEvent(new Event('input'));});}
+  }
   function mount(root,callback){
     if(!root)return;changeScene=callback;
     const box=document.createElement('section');box.className='mix-console';
@@ -66,5 +74,5 @@
     const b=document.createElement('button');b.type='button';b.textContent='NEW EVOLUTION SEED';b.onclick=()=>{state.seed=(Math.random()*2147483647)|0;phase=0;next=0;save();};box.append(b);
     const note=document.createElement('small');note.textContent='Smooth movement runs continuously. Scene changes are crossfaded. Keep Current Media preserves your loaded source.';box.append(note);root.prepend(box);
   }
-  window.aftertimeEvolution={state,value,renderValues,tick,finish,mount};
+  window.aftertimeEvolution={state,value,renderValues,tick,finish,mount,randomize};
 })();

@@ -1,21 +1,25 @@
-# Drum library study
+# Drum and sample library workflow study
 
-## Method and limits
+This page describes the local-library audit method and the product-facing design implications. User-owned audio is not included in this repository, and sample filenames or private folder paths are not published here.
 
-A local inventory of the user's T7 Music folder covered 471,861 files. A stratified selection of 703 candidate drum files was submitted to a waveform analyzer. 546 decoded and 157 did not. Some Ableton AIFF-C files use an unsupported encoding. The selection used path and filename labels, which can be inaccurate. No source audio or private filenames are included here. Native Instruments and Ableton labels were inferred from paths, including third-party content. A separate SoundIron collection could not be identified reliably.
+## Organizing a mixed sample collection
 
-A structural scan examined 3,999 candidate Ableton .adg files. It found 761 drum racks with branch presets, including 503 with 16 branches and 22 with 32. These are branch counts, not proof of the number of populated MIDI notes in each rack. Thirteen files could not be read. The scan also counted 7,308 AudioEffectGroupDevice tags and 901 SFZ files with 23,327 region tags. Tags can include nested devices and layers.
+A large sample library can contain one-shots, complete loops, pitched multisamples, instrument recordings, alternate takes and files whose names are incomplete or misleading. Import should therefore combine filename hints with audio analysis and let the user correct the result.
 
-The Samples From Mars labeled subset had 24 decodable hits per category. Median time to peak was about 3.2 ms for kicks, 2.4 ms for snares and 1.8 ms for hats. Cymbals had a median measured duration near the 600 ms analysis cap. These measurements describe this selection and cannot establish a machine's complete behavior.
+A useful workflow is:
 
-## Design implications
+1. Select a folder or a folder of kit folders.
+2. Scan durations, channel count, sample rate, peak, RMS, onset pattern and pitch stability.
+3. Suggest roles such as kick, snare, hat, percussion, loop, pitched note or unknown; keep a manual correction control.
+4. Detect whether a folder is a multisample set by checking note names, pitch progression and repeated timbre across files.
+5. Offer one-shot pad mapping for drums, note-based mapping for pitched samples, and transient or beat-grid slicing for breaks.
+6. Preview only on explicit audition or pad press. Scrolling the list must stay silent.
+7. Save the resulting rack with pad order, sample references, trims, envelopes, filters and pad effects.
 
-Build complementary kits around a shared character. Give each role its own excitation, attack, decay and spectral balance. Reserve most of the first 16 pads for different jobs and use later banks for useful articulations. Keep pitch movement in percussion envelopes where it helps the hit, and avoid tuning every pad as a melodic oscillator. Listen to the kit in a beat and check peak levels.
+Path labels are clues, not truth. A good importer should show the waveform and proposed mapping before loading a whole folder.
 
-Samples From Mars describes both clean and processed recordings and the character added by sampling one machine through another. See [SP 1200 From Mars](https://samplesfrommars.com/collections/drum-samplers/products/sp-1200-from-mars), [SP 909 From Mars](https://samplesfrommars.com/collections/fl-studio/products/sp-909-from-mars), and [Lo-Fi Drum Machines](https://samplesfrommars.com/collections/recent-releases-1/products/lo-fi-drum-machines-from-mars). These are references for organizing and shaping sounds. Oracle's voices use its own synthesis code.
+## Current module limits
 
-## Current implementation
+The current Sample Rack supports a user-selected audio file, region trimming, transient or grid slices and mapping slices to pads. Audio In can record into the Sample Rack or the track looper. It is not a first-class sustained multisample instrument yet. The Move sample transfer requires the local relay and configured SSH access. The application does not bundle the user’s private sample collection.
 
-Factory kits share a consistent first-bank role layout and use additional banks for alternate articulations. Thirty-two role recipes feed the 88-pad rack. The current factory-kit function assigns every one of its eight profile groups to the same `MACHINE RACK` engine mode. Kits differ through profile settings, four anchor voices, role parameters, variations, optional tables/folding, and effects; they do not switch between different engine modes. See [DRUM_ENGINE_RESEARCH.md](DRUM_ENGINE_RESEARCH.md) for the code audit and offline level profile.
-
-The automated drum sweep checks signal energy and differentiation across engine modes and compares first-bank waveforms for one loaded kit. It does not test every factory kit, verify that sounds fit their labels, or establish musical quality. It cannot substitute for listening on Move. Load a kit, play each first-bank voice, compare alternate banks, and audition the full kit at matched listening levels.
+Automated tests check file decoding, sample transfer messages, slice generation and pad mapping logic. They do not verify the quality of the user’s library classification or a full multisample key map. Those are open usability and acceptance tasks.

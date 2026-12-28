@@ -9,6 +9,11 @@ assert.match(stargate,/class="shell-panel environment-panel"/,'World Generator b
 assert.match(stargate,/id="field-world"/,'biome/style/element controls stay with the World page');
 assert.doesNotMatch(html.slice(0,start),/class="shell-panel environment-panel"/,'World Generator is not left in the startup hero');
 const pages=fs.readFileSync(path.join(root,'stargate-pages.js'),'utf8');
-assert.match(pages,/const worldPanel=take\('\.environment-panel'\)\|\|document\.querySelector\('\.environment-panel'\)/,'World section has a safe panel lookup');
-assert.match(pages,/panels\.forEach\(panel=>panel\.hidden=true\)/,'inactive Stargate pages are hidden before the initial page is shown');
-console.log('Stargate WORLD page contains and opens the World Generator panel');
+assert.match(pages,/\['WORLD',\s*\[take\('\.environment-panel'\)\]\]/,'World page has a stable group lookup');
+assert.match(pages,/panels\.forEach\(panel => panel\.hidden = true\)/,'inactive Stargate pages are hidden before the initial page is shown');
+assert.match(pages,/nav\.className = 'gate-page-nav'/,'Stargate uses its own persistent navigation rack');
+assert.match(pages,/actions\.className = 'gate-action-bar'/,'performance actions have a dedicated visible strip');
+assert.match(pages,/document\.querySelector\('\.startup-random-actions'\)/,'the live randomizer is moved into the Stargate navigation rack');
+assert.match(pages,/ALL CONTROLS/,'users can show all visual controls together');
+assert.match(pages,/Search all visual controls/,'all visual pages are searchable');
+console.log('Stargate WORLD and persistent visual control navigation passed');

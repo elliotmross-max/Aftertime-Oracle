@@ -69,6 +69,10 @@
     out.save();out.globalCompositeOperation='source-over';out.drawImage(canvas,0,0,w,h);out.restore();
   }
   function configure(data){if(!data)return;for(const k of Object.keys(settings))if(Number.isFinite(data[k]))settings[k]=clamp(data[k]);}
+  function randomize(){
+    for(const k of Object.keys(settings))settings[k]=Math.random();
+    document.querySelectorAll('[data-dissolve-setting]').forEach(el=>{const key=el.dataset.dissolveSetting;el.value=settings[key];el.dispatchEvent(new Event('input'));});
+  }
   function mount(root){
     const title=document.createElement('h4');title.textContent='Dissolve brush';root.append(title);
     for(const [k,name] of [['spread','SPREAD'],['edge','EDGE WIDTH'],['smoke','SMOKE'],['returnTime','RETURN TIME']]){
@@ -78,5 +82,5 @@
       r.oninput=()=>{settings[k]=+r.value;refresh();};refresh();l.append(r,o);root.append(l);
     }
   }
-  window.aftertimeDissolve={modes,settings,stroke,draw,configure,mount};
+  window.aftertimeDissolve={modes,settings,stroke,draw,configure,mount,randomize};
 })();

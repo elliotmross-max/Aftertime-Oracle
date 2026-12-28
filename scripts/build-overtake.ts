@@ -13,7 +13,6 @@ const compilerArgs = [
   '-pthread', '-march=armv8-a', '-mtune=cortex-a72', '-fPIC', '-shared',
   '-Ivendor', `${source}/dsp/aftertime_oracle_dsp.c`, `${source}/dsp/gematria_reverb.c`, `${source}/dsp/moonivibe.c`, '-lm', '-o', `${buildDir}/dsp.so`
 ];
-
 async function compile(args: string[]): Promise<void> {
   if (await commandExists(compiler)) {
     await run(compiler, args, { cwd: root });
@@ -38,6 +37,7 @@ async function main(): Promise<void> {
   await run('node', ['scripts/build-factory-voices.cjs'], { cwd: root });
   await mkdir(buildDir, { recursive: true });
   await compile(compilerArgs);
+  await compile(['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-pthread', `${source}/tools/aftertime-server.c`, '-o', `${buildDir}/aftertime-server`]);
   await compile(['-DORACLE_VISUAL_ONLY', ...compilerArgs.map(arg =>
     arg === `${source}/dsp/aftertime_oracle_dsp.c` ? `${source}/dsp/oracle_mix_host.c` :
     arg === `${buildDir}/dsp.so` ? `${buildDir}/visual-only.so` : arg)]);
@@ -48,7 +48,7 @@ async function main(): Promise<void> {
       if (error.code !== 'ENOENT') throw error;
     });
   }
-  for (const file of ['module.json', 'ui.js', 'web_ui.html', 'remote-studio.css', 'remote-studio.js', 'manual.html', 'manual.pdf', 'environment-library.js', 'video-modes.js', 'field-textures.js', 'field-presence.js', 'field-playlist.js', 'field-palettes.js', 'palette-fade.js', 'film-finish.js', 'video-midi-map.js', 'global-video-fx.js', 'video-fx-shader.js', 'cinematic-world.js', 'field-world.js', 'field-anomalies.js', 'earth-coastlines.js', 'scale-catalog.js', 'performance-banks.js', 'performance-fx.js', 'browser-performance-audio.js', 'mastering-ui.js', 'scope-visual.js', 'capture-zip.js', 'flight-console.js', 'move-mirror.js', 'field-shapes.js', 'signal-lab.js', 'film-lab.js', 'master-fx.js', 'master-mod.js', 'field-atlas.js', 'field-weather.js', 'field-synthesis.js', 'preset-library.js', 'modulation.js', 'capture.js', 'file-deck.js', 'text-overlay.js', 'signage.js', 'field-touch.js', 'touch-presets.js', 'field-action-fx.js', 'web-video.js', 'spectral-visuals.js', 'key-layouts.js', 'synth-editor.js', 'spectral-editor.js', 'visual-automation.js', 'clip-follow.js', 'field-transition.js', 'visual-clips.js', 'post-fx.js', 'world-locations.js', 'time-travel.js', 'startup-library.js', 'workspace-layout.js', 'workspace-layout.css', 'boot-effects.js', 'visual-evolution.js', 'audio-motion.js', 'video-mod-matrix.js', 'parameter-pages.js', 'live-locks.js', 'akwf-names.js', 'boot-identity.js', 'moongriffin-mark.png', 'stargate-pages.js', 'info-view.js', 'instrument-popouts.js', 'instrument-popouts.css', 'sidechain.js', 'track-inserts.js', 'drum-browser.js', 'drum-samples-ui.js', 'projection-lab.js', 'oracle-returns-ui.js', 'morph-studio.js', 'morph-tonal.js']) {
+  for (const file of ['module.json', 'ui.js', 'web_ui.html', 'remote-studio.css', 'remote-studio.js', 'manual.html', 'manual.pdf', 'environment-library.js', 'video-modes.js', 'field-textures.js', 'field-presence.js', 'field-playlist.js', 'field-palettes.js', 'palette-fade.js', 'film-finish.js', 'video-midi-map.js', 'global-video-fx.js', 'video-fx-shader.js', 'cinematic-world.js', 'field-world.js', 'field-anomalies.js', 'earth-coastlines.js', 'scale-catalog.js', 'performance-banks.js', 'performance-fx.js', 'browser-performance-audio.js', 'mastering-ui.js', 'scope-visual.js', 'capture-zip.js', 'flight-console.js', 'move-mirror.js', 'field-shapes.js', 'signal-lab.js', 'film-lab.js', 'master-fx.js', 'master-mod.js', 'field-atlas.js', 'field-weather.js', 'field-synthesis.js', 'preset-library.js', 'modulation.js', 'capture.js', 'file-deck.js', 'text-overlay.js', 'signage.js', 'field-touch.js', 'touch-brushes.js', 'touch-presets.js', 'field-action-fx.js', 'web-video.js', 'spectral-visuals.js', 'key-layouts.js', 'synth-editor.js', 'spectral-editor.js', 'visual-automation.js', 'clip-follow.js', 'field-transition.js', 'visual-clips.js', 'post-fx.js', 'world-locations.js', 'time-travel.js', 'startup-library.js', 'workspace-layout.js', 'workspace-layout.css', 'boot-effects.js', 'visual-evolution.js', 'audio-motion.js', 'video-mod-matrix.js', 'parameter-pages.js', 'live-locks.js', 'akwf-names.js', 'boot-identity.js', 'moongriffin-mark.png', 'stargate-pages.js', 'info-view.js', 'instrument-popouts.js', 'instrument-popouts.css', 'sidechain.js', 'track-inserts.js', 'drum-browser.js', 'drum-samples-ui.js', 'projection-lab.js', 'oracle-returns-ui.js', 'morph-studio.js', 'morph-tonal.js']) {
     await copyFile(`${source}/${file}`, `${distDir}/${file}`);
   }
   // Include browser assets added by the module, including their local imports.
@@ -62,6 +62,7 @@ async function main(): Promise<void> {
   }
   await writeFile(`${distDir}/ui.js`, ui.replace("const BUILD_VERSION='__ORACLE_BUILD_VERSION__';", `const BUILD_VERSION=${JSON.stringify(manifest.version)};`));
   await copyFile(`${source}/tools/aftertime-relay.mjs`, `${distDir}/aftertime-relay.mjs`);
+  await copyFile(`${buildDir}/aftertime-server`, `${distDir}/aftertime-server`);
   await copyFile(`${buildDir}/dsp.so`, `${distDir}/dsp.so`);
   await copyFile(`${source}/dsp/AKWF-NOTICE.txt`, `${distDir}/AKWF-NOTICE.txt`);
   await copyFile(`${source}/dsp/GEMATRIA-LICENSE.txt`, `${distDir}/GEMATRIA-LICENSE.txt`);

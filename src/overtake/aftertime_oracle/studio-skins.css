@@ -1,0 +1,89 @@
+.studio-skin-control{position:relative;z-index:40;color:var(--ink);font:9px var(--mono)}
+.studio-skin-control select{font:10px var(--mono)}
+.studio-skin-menu>summary{list-style:none;cursor:pointer;white-space:nowrap;padding:6px 8px;border:1px solid var(--line);color:var(--cyan);background:var(--panel)}
+.studio-skin-menu>summary::-webkit-details-marker{display:none}
+.studio-skin-menu[open]{min-width:205px}
+.studio-skin-menu[open]>summary{margin-bottom:5px}
+.studio-skin-menu label{display:grid;gap:5px;padding:8px;background:var(--panel);border:1px solid var(--line);font:9px var(--mono);color:var(--muted)}
+.studio-skin-menu select{width:100%;min-height:31px;padding:5px 7px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font:10px var(--mono)}
+.studio-skin-menu small{display:block;max-width:230px;padding:5px 8px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:9px/1.4 var(--mono)}
+
+body[data-oracle-skin="amber-crt"]{--bg:#090b08;--panel:#171b10;--line:#65613b;--ink:#f1edcf;--muted:#b2ae7d;--cyan:#c8ea6b;--amber:#ffa843;background:repeating-linear-gradient(0deg,#0a0d09 0,#0a0d09 2px,#0d100b 3px),var(--bg)}
+body[data-oracle-skin="amber-crt"] .studio-audio-pane,body[data-oracle-skin="amber-crt"] .studio-visual-pane{background:linear-gradient(145deg,#171c11,#0d100b);border-color:#65613b}
+body[data-oracle-skin="amber-crt"] .instrument-heading{background:#1b2012;border-color:#65613b}
+body[data-oracle-skin="amber-crt"] .studio-skin-control{border-color:#65613b;box-shadow:inset 0 -2px 0 #c8ea6b}
+
+body[data-oracle-skin="tape-deck"]{--bg:#17130e;--panel:#28231b;--line:#796b4f;--ink:#f1e8d4;--muted:#b4a88d;--cyan:#9bcab8;--amber:#eab36b;background:radial-gradient(ellipse at 70% 0%,#473828 0,transparent 45%),var(--bg)}
+body[data-oracle-skin="tape-deck"] .studio-audio-pane,body[data-oracle-skin="tape-deck"] .studio-visual-pane{background:linear-gradient(155deg,#30291f,#1d1913);border-color:#796b4f;border-radius:3px}
+body[data-oracle-skin="tape-deck"] .instrument-heading{background:#393022;border-color:#796b4f}
+body[data-oracle-skin="tape-deck"] .control-banks button.active,body[data-oracle-skin="tape-deck"] .studio-pages button.active{background:#9bcab8;color:#10201a}
+
+body[data-oracle-skin="bismuth"]{--bg:#080b12;--panel:#101623;--line:#38435c;--ink:#e6efff;--muted:#98a9c3;--cyan:#63e3d4;--amber:#e89b77;background:radial-gradient(ellipse at 80% 0%,#392244 0,transparent 42%),radial-gradient(ellipse at 10% 100%,#143448 0,transparent 40%),var(--bg)}
+body[data-oracle-skin="bismuth"] .studio-audio-pane,body[data-oracle-skin="bismuth"] .studio-visual-pane{background:linear-gradient(135deg,#171a2a,#0c121c 55%,#21152b);border-color:#53627c;border-radius:2px}
+body[data-oracle-skin="bismuth"] .instrument-heading{background:linear-gradient(90deg,#172438,#27182b);border-color:#53627c}
+body[data-oracle-skin="bismuth"] .studio-skin-control{border-color:#63e3d4;box-shadow:2px 2px 0 #e89b77}
+
+body[data-oracle-skin="liquid-light"]{--bg:#09070e;--panel:#17101d;--line:#5b365d;--ink:#f5eafa;--muted:#bc9fc4;--cyan:#50e5d1;--amber:#f1c348;background:radial-gradient(ellipse at 25% 0%,#4d1749 0,transparent 43%),radial-gradient(ellipse at 90% 100%,#153a36 0,transparent 38%),var(--bg)}
+body[data-oracle-skin="liquid-light"] .studio-audio-pane,body[data-oracle-skin="liquid-light"] .studio-visual-pane{background:linear-gradient(150deg,#1d1424,#0d1016 55%,#18211d);border-color:#754278;border-radius:10px}
+body[data-oracle-skin="liquid-light"] .instrument-heading{background:linear-gradient(90deg,#2a1530,#122421);border-color:#754278;border-radius:9px 9px 0 0}
+body[data-oracle-skin="liquid-light"] .studio-skin-control{border-radius:10px 2px 10px 2px}
+
+body[data-oracle-skin="deep-space"]{--bg:#050a15;--panel:#0d1726;--line:#294767;--ink:#e1f2ff;--muted:#86a7c2;--cyan:#59d8ff;--amber:#ca8cff;background:radial-gradient(ellipse at 45% 0%,#123653 0,transparent 46%),radial-gradient(ellipse at 100% 100%,#321d58 0,transparent 38%),var(--bg)}
+body[data-oracle-skin="deep-space"] .studio-audio-pane,body[data-oracle-skin="deep-space"] .studio-visual-pane{background:linear-gradient(145deg,#102034,#09111d 62%,#17152c);border-color:#315578;border-radius:12px 3px}
+body[data-oracle-skin="deep-space"] .instrument-heading{background:linear-gradient(90deg,#102940,#17172d);border-color:#315578}
+body[data-oracle-skin="deep-space"] .studio-skin-control{border-radius:12px 3px;color:#59d8ff}
+
+/* Three new facades follow the control grammar learned from the author's
+   modular synth and effects UIs: clear eight-control banks, hard section
+   borders, analog meter colors, and a distinct faceplate for each function. */
+body[data-oracle-skin="dub-console"]{--bg:#08090d;--panel:#13121b;--line:#59405c;--ink:#f2eaf5;--muted:#b39fb6;--cyan:#93dfc7;--amber:#ee9bc4;background:radial-gradient(ellipse at 20% 0%,#402337 0,transparent 48%),linear-gradient(180deg,#090b11,#101017)}
+body[data-oracle-skin="dub-console"] .studio-audio-pane,body[data-oracle-skin="dub-console"] .studio-visual-pane{background:linear-gradient(160deg,#17151f,#0e1018 60%,#17121c);border-color:#71516f;border-radius:2px;box-shadow:inset 0 0 0 2px #08090d,inset 0 1px #b98eaa}
+body[data-oracle-skin="dub-console"] .instrument-heading{background:linear-gradient(90deg,#281b2c,#141b20 72%);border-color:#71516f;box-shadow:inset 0 2px #a6799f}
+body[data-oracle-skin="dub-console"] .operator-bar{background:#111119!important;border-bottom-color:#71516f!important}
+body[data-oracle-skin="dub-console"] .studio-pages button,body[data-oracle-skin="dub-console"] .control-banks button{border-radius:2px;border-color:#57435a}
+body[data-oracle-skin="dub-console"] .drum-control,body[data-oracle-skin="dub-console"] .synth-control{background:linear-gradient(145deg,#1b1721,#100f16);border-color:#57435a;box-shadow:inset 0 1px #ffffff0d}
+body[data-oracle-skin="dub-console"] input[type="range"]{accent-color:#93dfc7}
+
+body[data-oracle-skin="vector-blueprint"]{--bg:#060b12;--panel:#101a27;--line:#31516b;--ink:#e8f4ff;--muted:#91aac2;--cyan:#61d5ee;--amber:#ffbd62;background:radial-gradient(ellipse at 50% -15%,#224b6b 0,transparent 52%),linear-gradient(155deg,#07101a,#0a0c16 70%,#171629)}
+body[data-oracle-skin="vector-blueprint"] .studio-audio-pane,body[data-oracle-skin="vector-blueprint"] .studio-visual-pane{background:linear-gradient(135deg,#132235,#0b121d 56%,#17162a);border-color:#3e7191;border-radius:4px;box-shadow:inset 0 0 0 1px #08101b,inset 0 1px #9ac7df}
+body[data-oracle-skin="vector-blueprint"] .instrument-heading{background:linear-gradient(90deg,#102c42,#1a1a32);border-color:#3e7191}
+body[data-oracle-skin="vector-blueprint"] .operator-bar{background:#0e1723!important;border-bottom-color:#3e7191!important}
+body[data-oracle-skin="vector-blueprint"] .studio-pages button,body[data-oracle-skin="vector-blueprint"] .control-banks button{border-radius:4px;border-color:#31516b}
+body[data-oracle-skin="vector-blueprint"] .drum-control,body[data-oracle-skin="vector-blueprint"] .synth-control{background:linear-gradient(180deg,#15253a,#0c1420);border-color:#31516b;box-shadow:inset 0 1px #7fb9d91c}
+body[data-oracle-skin="vector-blueprint"] input[type="range"]{accent-color:#61d5ee}
+
+body[data-oracle-skin="clockwork-matrix"]{--bg:#0d0b08;--panel:#1a1710;--line:#705934;--ink:#f4ebd5;--muted:#b8a783;--cyan:#9fdbc3;--amber:#e9b75f;background:radial-gradient(ellipse at 50% 0%,#4a351d 0,transparent 52%),linear-gradient(180deg,#11100c,#090b0c)}
+body[data-oracle-skin="clockwork-matrix"] .studio-audio-pane,body[data-oracle-skin="clockwork-matrix"] .studio-visual-pane{background:linear-gradient(150deg,#211b13,#121313 58%,#1b1710);border-color:#80643a;border-radius:3px;box-shadow:inset 0 0 0 2px #0c0a08,inset 0 1px #d5b67755}
+body[data-oracle-skin="clockwork-matrix"] .instrument-heading{background:linear-gradient(90deg,#302311,#18191a 65%,#222018);border-color:#80643a}
+body[data-oracle-skin="clockwork-matrix"] .operator-bar{background:#14120d!important;border-bottom-color:#80643a!important}
+body[data-oracle-skin="clockwork-matrix"] .studio-pages button,body[data-oracle-skin="clockwork-matrix"] .control-banks button{border-radius:3px;border-color:#705934}
+body[data-oracle-skin="clockwork-matrix"] .drum-control,body[data-oracle-skin="clockwork-matrix"] .synth-control{background:linear-gradient(145deg,#252014,#111313);border-color:#705934;box-shadow:inset 0 1px #f3d2951a}
+body[data-oracle-skin="clockwork-matrix"] input[type="range"]{accent-color:#e9b75f}
+
+/* Culture-led faceplates add real panel geometry and typography changes. */
+body[data-oracle-skin="archive-folio"]{--bg:#171511;--panel:#28251c;--line:#8b7650;--ink:#f0e7cf;--muted:#c5b990;--cyan:#90c9b5;--amber:#d99553;background:radial-gradient(ellipse at 50% 0%,#51432b 0,transparent 46%),repeating-linear-gradient(0deg,#191711 0,#191711 2px,#1c1913 3px)}
+body[data-oracle-skin="archive-folio"] .studio-audio-pane,body[data-oracle-skin="archive-folio"] .studio-visual-pane{background:linear-gradient(145deg,#302b20,#1c1b17 62%,#28231a);border-color:#8b7650;border-radius:2px;box-shadow:inset 0 0 0 3px #15130f,inset 0 1px #e3c68a66}
+body[data-oracle-skin="archive-folio"] .instrument-heading{background:repeating-linear-gradient(90deg,#38301f 0,#38301f 18px,#30291d 19px,#30291d 20px);border-color:#8b7650;letter-spacing:.12em}
+body[data-oracle-skin="archive-folio"] .studio-pages button,body[data-oracle-skin="archive-folio"] .control-banks button{border-radius:1px;border-color:#766345}
+body[data-oracle-skin="archive-folio"] input[type="range"]{accent-color:#d99553}
+
+body[data-oracle-skin="subway-yard"]{--bg:#101217;--panel:#1b2026;--line:#56616a;--ink:#e5e0d6;--muted:#a9b0b2;--cyan:#63d5ca;--amber:#f39456;background:linear-gradient(180deg,#13161a 0 18%,#1b1717 18% 20%,#0e1115 20% 100%)}
+body[data-oracle-skin="subway-yard"] .studio-audio-pane,body[data-oracle-skin="subway-yard"] .studio-visual-pane{background:linear-gradient(135deg,#202329,#12161a 60%,#251a1b);border-color:#58626a;border-radius:1px;box-shadow:inset 0 0 0 2px #0d1012,inset 0 3px #e6874c55}
+body[data-oracle-skin="subway-yard"] .instrument-heading{background:linear-gradient(90deg,#27242a,#152026 58%,#30201d);border-color:#56616a;box-shadow:inset 0 2px #e9945b66}
+body[data-oracle-skin="subway-yard"] .studio-pages button,body[data-oracle-skin="subway-yard"] .control-banks button{border-radius:1px;border-color:#56616a;text-transform:uppercase;letter-spacing:.08em}
+body[data-oracle-skin="subway-yard"] input[type="range"]{accent-color:#63d5ca}
+
+body[data-oracle-skin="dance-floor"]{--bg:#0b0b16;--panel:#171625;--line:#514365;--ink:#f0ebf3;--muted:#b7adc8;--cyan:#6ee8d2;--amber:#f7a353;background:radial-gradient(ellipse at 14% 0%,#4b2142 0,transparent 38%),radial-gradient(ellipse at 90% 50%,#1b4860 0,transparent 35%),#090b13}
+body[data-oracle-skin="dance-floor"] .studio-audio-pane,body[data-oracle-skin="dance-floor"] .studio-visual-pane{background:linear-gradient(140deg,#21182a,#11131d 54%,#15212a);border-color:#624968;border-radius:8px 2px;box-shadow:inset 0 0 0 1px #090a11,0 0 22px #4ce0cb12}
+body[data-oracle-skin="dance-floor"] .instrument-heading{background:linear-gradient(90deg,#3a203a,#152830);border-color:#624968;border-radius:7px 2px 0 0}
+body[data-oracle-skin="dance-floor"] .studio-pages button,body[data-oracle-skin="dance-floor"] .control-banks button{border-radius:6px 2px;border-color:#514365}
+body[data-oracle-skin="dance-floor"] input[type="range"]{accent-color:#6ee8d2}
+
+body[data-oracle-skin="ink-stone"]{--bg:#101314;--panel:#1b2020;--line:#53615c;--ink:#e7e4d7;--muted:#abb7aa;--cyan:#8bd8c5;--amber:#d5b46d;background:radial-gradient(ellipse at 48% 0%,#354138 0,transparent 45%),linear-gradient(145deg,#111714,#101314 70%,#1c1c17)}
+body[data-oracle-skin="ink-stone"] .studio-audio-pane,body[data-oracle-skin="ink-stone"] .studio-visual-pane{background:linear-gradient(150deg,#222822,#131816 58%,#20211b);border-color:#53615c;border-radius:2px 12px 2px 2px;box-shadow:inset 0 0 0 1px #0e1311,inset 0 1px #d5e2d155}
+body[data-oracle-skin="ink-stone"] .instrument-heading{background:linear-gradient(90deg,#28342d,#1b211d 65%,#303024);border-color:#53615c;border-radius:2px 12px 0 0}
+body[data-oracle-skin="ink-stone"] .studio-pages button,body[data-oracle-skin="ink-stone"] .control-banks button{border-radius:2px 8px 2px 2px;border-color:#53615c}
+body[data-oracle-skin="ink-stone"] input[type="range"]{accent-color:#8bd8c5}
+
+@media(max-width:760px){.studio-skin-control{max-width:100%}.studio-skin-control label{min-width:0}}
+@media(prefers-reduced-motion:reduce){body[data-oracle-skin] *{scroll-behavior:auto!important}}

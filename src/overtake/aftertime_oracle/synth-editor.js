@@ -6,17 +6,19 @@
     waveform:['Sine','Triangle','Saw','Pulse'],
     osc2_shape:['Sine','Triangle','Saw','Pulse'],
     osc2_interval:['Unison','Fifth','Octave','Oct + fifth','Two octaves'],
+    synth_filter_mode:['GEN LP','GEN BP','GEN HP','GEN NOTCH','2045 LP24','BP+','NOTCH+','BANDSTOP+'],
+    voice_mode:['Poly','Mono','Dual','Paraphonic'],
     orbit_shape:['Circle','Figure 8','Diagonal','Lissajous'],
     orbit_sync:['Free rate','Tempo sync'],
     lfo1_shape:['Sine','Triangle','Saw','Pulse'],lfo2_shape:['Sine','Triangle','Saw','Pulse'],
     lfo1_target:['Off','Filter cutoff','FM depth','Pulse / shape width','Drive','Drum tune','Color','Warp','Motion','FX return','Field intensity','Image echo','Color + cutoff','Warp + FM','Motion + FX','Global video FX','Table X','Table Y','Table mix','Orbit depth','Osc 2 mix','Spread','Table XY','Color + motion','Waveform scan'],
     lfo2_target:['Off','Filter cutoff','FM depth','Pulse / shape width','Drive','Drum tune','Color','Warp','Motion','FX return','Field intensity','Image echo','Color + cutoff','Warp + FM','Motion + FX','Global video FX','Table X','Table Y','Table mix','Orbit depth','Osc 2 mix','Spread','Table XY','Color + motion','Waveform scan']
   };
-  const labels={semitone_mode:'Enable chromatic tuning',osc2_semitones:'Osc 2 semitones',lfo1_rate:'LFO 1 rate',lfo1_depth:'LFO 1 depth',lfo1_target:'LFO 1 target',lfo1_shape:'LFO 1 shape',lfo2_rate:'LFO 2 rate',lfo2_depth:'LFO 2 depth',lfo2_target:'LFO 2 target',lfo2_shape:'LFO 2 shape',waveform:'Oscillator 1',osc2_shape:'Oscillator 2',osc2_interval:'Osc 2 interval',
+  const labels={voice_mode:'Voice mode',osc2_semitones:'Pitch',lfo1_rate:'LFO 1 rate',lfo1_depth:'LFO 1 depth',lfo1_target:'LFO 1 target',lfo1_shape:'LFO 1 shape',lfo2_rate:'LFO 2 rate',lfo2_depth:'LFO 2 depth',lfo2_target:'LFO 2 target',lfo2_shape:'LFO 2 shape',waveform:'Oscillator 1',osc2_shape:'Oscillator 2',osc2_interval:'Osc 2 interval',
     osc2_mix:'Osc 2 mix',osc2_width:'Osc 2 pulse width',pulse_width:'Osc 1 pulse width',
     spectral_mix:'Spectral mix',spectral_x:'Scan position',spectral_y:'Harmonic tilt',spectral_motion:'Scan motion',spectral_rate:'Scan rate',
     table_mix:'Wavetable mix',table_x:'Table X',table_y:'Table Y',orbit_depth:'Orbit depth',
-    orbit_rate:'Orbit rate',orbit_shape:'Orbit path',orbit_sync:'Orbit clock',cutoff:'Ladder cutoff',resonance:'Ladder resonance',
+    orbit_rate:'Orbit rate',orbit_shape:'Orbit path',orbit_sync:'Orbit clock',cutoff:'Filter cutoff',resonance:'Filter resonance',synth_filter_mode:'Filter circuit',
     filter_env:'Filter envelope',filter_decay:'Filter decay',fm_depth:'FM depth',fm_ratio:'FM ratio',
     sub:'Sub oscillator',fifth:'Fifth layer',noise:'Noise',drive:'Drive',vibrato:'Vibrato',
     attack:'Attack',decay:'Decay',sustain:'Sustain',release:'Release',velocity:'Velocity response',
@@ -24,11 +26,26 @@
     fx_space:'Room',fx_mix:'FX return',fx_crush:'Crush',synth_send:'Synth send',drum_send:'Drum send',
     intensity:'Field gain',warp:'Image warp',blend:'Image blend',trail:'Persistence',motion:'Motion',
     echo:'Image echo',hue:'Spectral offset',brightness:'Trace brightness'};
-  const integerEnum=key=>key==='waveform'||key==='orbit_sync'||/^lfo[12]_(target|shape)$/.test(key);
+  const integerEnum=key=>key==='waveform'||key==='voice_mode'||key==='orbit_sync'||/^lfo[12]_(target|shape)$/.test(key);
   const clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
   function index(key,v){return integerEnum(key)?Math.max(0,Math.min(enums[key].length-1,Math.round(Number(v)||0))):Math.round(clamp(v)*(enums[key].length-1));}
+  function randomizePatch(send,values,kind='spectrum'){
+    const r=(lo=0,hi=1)=>lo+Math.random()*(hi-lo),pick=n=>Math.floor(Math.random()*n);
+    const patch={waveform:pick(4),level:r(.55,.86),attack:r(.002,.42),decay:r(.12,.86),sustain:r(.08,.84),release:r(.08,.72),
+      cutoff:r(.22,.88),resonance:r(.05,.52),synth_filter_mode:pick(8)/7,vibrato:r(.02,.36),fifth:r(.02,.38),sub:r(.02,.48),drive:r(.02,.34),
+      fm_depth:r(.02,.62),fm_ratio:r(.12,.86),pulse_width:r(.12,.88),noise:r(.0,.18),osc2_shape:pick(4),osc2_interval:pick(5)/4,
+      osc2_mix:r(.08,.58),osc2_width:r(.12,.88),filter_env:r(.08,.72),filter_decay:r(.12,.8),velocity:r(.42,.9),spread:r(.25,.86),
+      table_mix:kind==='wavetable'?r(.7,1):r(.04,.32),table_x:r(),table_y:r(),orbit_depth:r(.18,.86),orbit_rate:r(.08,.74),orbit_shape:pick(4)/3,orbit_sync:pick(2),
+      spectral_mix:kind==='spectrum'?r(.82,1):r(.12,.5),spectral_x:r(.12,.88),spectral_y:r(.15,.85),spectral_motion:r(.18,.92),spectral_rate:r(.1,.84),
+      fx_delay:r(.04,.62),fx_feedback:r(.03,.5),fx_space:r(.04,.68),fx_mix:r(.05,.44),fx_crush:r(0,.22),synth_send:r(.22,.78),drum_send:r(.04,.38),
+      lfo1_rate:r(.08,.85),lfo1_depth:r(.08,.58),lfo1_target:pick(25),lfo1_shape:pick(4),lfo1_sync:pick(2),
+      lfo2_rate:r(.08,.85),lfo2_depth:r(.08,.58),lfo2_target:pick(25),lfo2_shape:pick(4),lfo2_sync:pick(2)};
+    // Oscillator pitch is deliberately not randomized. The interval selector
+    // above only chooses the engine's unison/fifth/octave compound options.
+    for(const [key,value] of Object.entries(patch))send(key,value);
+    return patch;
+  }
   function format(key,v){
-    if(key==='semitone_mode')return Number(v)?'ON':'OFF';
     if(key==='osc2_semitones')return (v>0?'+':'')+Math.round(v)+' st';
     if(enums[key])return enums[key][index(key,v)];
     if(key==='fm_ratio')return (0.25+clamp(v)*7.75).toFixed(2)+'×';
@@ -99,7 +116,6 @@
         row.out.textContent=format(row.key,v)+(locked?' · LOCK':'');
         if(row.input&&document.activeElement!==row.input)row.input.value=String(v);
         if(row.checkbox)row.checkbox.checked=Boolean(v);
-        if(row.key==='osc2_semitones'&&row.input)row.input.disabled=!get('semitone_mode');
         if(row.select)row.select.value=String(index(row.key,v));
         if(row.buttons)row.buttons.forEach((b,i)=>{b.classList.toggle('active',i===index(row.key,v));b.setAttribute('aria-pressed',String(i===index(row.key,v)));});
       }
@@ -129,6 +145,14 @@
       if(bank==='FILTER'){const c=canvas('FILTER / static response · 20 Hz–20 kHz');c.dataset.kind='filter';}
       if(visuals.childElementCount)target.append(visuals);
       if(bank==='WAVE TABLE'){
+        const randomRow=element('div','synth-randomize-row');
+        const random=element('button','button secondary','RANDOMIZE WAVETABLE PATCH');random.type='button';random.onclick=()=>{
+          randomizePatch(send,values,'wavetable');update();
+          const status=controls.querySelector('[data-wavetable-random-status]');if(status)status.textContent='New wavetable patch · pitch preserved';
+        };
+        const randomSave=element('button','button secondary','RANDOMIZE + SAVE');randomSave.type='button';randomSave.onclick=()=>{randomizePatch(send,values,'wavetable');update();window.aftertimeSaveCurrentVoice?.();};
+        const status=element('small','');status.dataset.wavetableRandomStatus='';status.textContent='Creates a new table position, oscillator, filter, envelope, modulation and effect combination.';
+        randomRow.append(random,randomSave,status);target.append(randomRow);
         const chooser=element('label','akwf-picker','ADVENTURE KID / WAVEFORM ');
         const selectWave=element('select');selectWave.setAttribute('aria-label','Adventure Kid waveform');
         const waves=window.aftertimeAkwfNames||[];
@@ -153,10 +177,7 @@
         const card=element('div','synth-control');card.dataset.param=key;const head=element('div','synth-control-head');
         const label=element('span','',String(banks[bank].indexOf(key)+1).padStart(2,'0')+' / '+(labels[key]||key)),out=element('output');head.append(label,out);card.append(head);
         const row={key,out};
-        if(key==='semitone_mode'){
-          const input=element('input');input.type='checkbox';input.setAttribute('aria-label',labels[key]);
-          input.onchange=()=>change(key,input.checked?1:0);row.checkbox=input;card.append(input);
-        }else if(key==='osc2_semitones'){
+        if(key==='osc2_semitones'){
           const input=element('input');input.type='range';input.min='-24';input.max='24';input.step='1';
           input.setAttribute('aria-label',labels[key]);input.oninput=()=>change(key,Number(input.value));row.input=input;card.append(input);
         }else if(enums[key]&&enums[key].length>8){
@@ -201,5 +222,5 @@
     activeTrack=document.getElementById('synth-instrument-status');render();sync();
     return {update,select,bankFor:key=>Object.keys(banks).find(b=>banks[b].includes(key))};
   }
-  window.aftertimeSynthEditor={mount,banks,labels};
+  window.aftertimeSynthEditor={mount,banks,labels,enums,randomizePatch};
 })();

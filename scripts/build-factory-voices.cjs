@@ -10,28 +10,28 @@ const start=h.indexOf('static const float factory_synth[]'),end=h.indexOf('stati
 if(start<0||end<0)throw Error('Unexpected factory header format');
 const original=h.slice(h.indexOf('{\n',start)+2,h.indexOf('\n};',start)).split('\n').slice(0,116);
 if(original.length!==116||voices.length<116)throw Error('Unexpected factory bank size '+voices.length);
-const defaults={waveform:0,level:.72,attack:.02,decay:.48,sustain:.78,release:.35,cutoff:.78,resonance:.12,vibrato:.15,fifth:.22,sub:.08,drive:.12,fm_depth:0,fm_ratio:.34,pulse_width:.5,noise:0,osc2_shape:0,osc2_interval:.25,osc2_mix:0,osc2_width:.5,filter_env:0,filter_decay:.35,velocity:1,spread:1,table_mix:0,table_x:.35,table_y:.5,orbit_depth:0,orbit_rate:.3,orbit_shape:0};
+const defaults={waveform:0,level:.72,attack:.02,decay:.48,sustain:.78,release:.35,cutoff:.78,resonance:.12,synth_filter_mode:4/7,vibrato:.15,fifth:.22,sub:.08,drive:.12,fm_depth:0,fm_ratio:.34,pulse_width:.5,noise:0,osc2_shape:0,osc2_interval:.25,osc2_mix:0,osc2_width:.5,filter_env:0,filter_decay:.35,velocity:1,spread:1,table_mix:0,table_x:.35,table_y:.5,orbit_depth:0,orbit_rate:.3,orbit_shape:0};
 const f=n=>Number(n).toFixed(6)+'f';
 const rows=voices.slice(116).map(([,v])=>'{'+keys.map(k=>f(v[k]??defaults[k]??0)).join(',')+'},');
 const profiles=voices.slice(116).map(([,v])=>'{'+v._profile.map(f).join(',')+'},');
-const arpPresetIndexes=voices.map(([name],index)=>name.startsWith('Arp Tones / ')?index:-1).filter(index=>index>=0);
-const arpStart=arpPresetIndexes.length?arpPresetIndexes[0]:-1,arpEnd=arpPresetIndexes.length?arpPresetIndexes.at(-1)+1:-1;
+const arpeggiatedPresetIndexes=voices.map(([name],index)=>name.startsWith('Arpeggiated Tones / ')?index:-1).filter(index=>index>=0);
+const arpStart=arpeggiatedPresetIndexes.length?arpeggiatedPresetIndexes[0]:-1,arpEnd=arpeggiatedPresetIndexes.length?arpeggiatedPresetIndexes.at(-1)+1:-1;
 const pipeStart=voices.findIndex(([name])=>name.startsWith('PIPE ORGAN / '));
 const pipeEnd=pipeStart<0?-1:voices.findIndex(([name],index)=>index>=pipeStart&&!name.startsWith('PIPE ORGAN / '));
 const underwaterPipe=voices.findIndex(([name])=>name==='PIPE ORGAN / Underwater Stereo');
-const moogGrandmother=voices.findIndex(([name])=>name.startsWith('MOOG LINEAGE / Grandmother ·'));
-const moogMatriarch=voices.findIndex(([name])=>name.startsWith('MOOG LINEAGE / Matriarch ·'));
+const historicSpring=voices.findIndex(([name])=>name==='HISTORICAL ANALOG / Warm Spring Contour');
+const historicStereoDelay=voices.findIndex(([name])=>name==='HISTORICAL ANALOG / Stereo Delay Loom');
 const pipeStop=pipeStart<0?-1:(pipeEnd<0?voices.length:pipeEnd);
 let prefix=h.slice(0,start).replace(/#define FACTORY_SYNTH_COUNT \d+/, '#define FACTORY_SYNTH_COUNT '+voices.length)
   .replace(/#define FACTORY_KIT_COUNT \d+/, '#define FACTORY_KIT_COUNT '+kits.length)
-  .replace(/^#define FACTORY_ARP_PRESET_START -?\d+\n/m,'')
-  .replace(/^#define FACTORY_ARP_PRESET_END -?\d+\n/m,'')
+  .replace(/^#define FACTORY_ARPEGGIATED_PRESET_START -?\d+\n/m,'')
+  .replace(/^#define FACTORY_ARPEGGIATED_PRESET_END -?\d+\n/m,'')
   .replace(/^#define FACTORY_PIPE_ORGAN_START -?\d+\n/m,'')
   .replace(/^#define FACTORY_PIPE_ORGAN_END -?\d+\n/m,'')
   .replace(/^#define FACTORY_UNDERWATER_PIPE_INDEX -?\d+\n/m,'')
-  .replace(/^#define FACTORY_MOOG_GRANDMOTHER_INDEX -?\d+\n/m,'')
-  .replace(/^#define FACTORY_MOOG_MATRIARCH_INDEX -?\d+\n/m,'')
-  .replace(/(#define FACTORY_KIT_COUNT \d+\n)/,`$1#define FACTORY_ARP_PRESET_START ${arpStart}\n#define FACTORY_ARP_PRESET_END ${arpEnd}\n#define FACTORY_PIPE_ORGAN_START ${pipeStart}\n#define FACTORY_PIPE_ORGAN_END ${pipeStop}\n#define FACTORY_UNDERWATER_PIPE_INDEX ${underwaterPipe}\n#define FACTORY_MOOG_GRANDMOTHER_INDEX ${moogGrandmother}\n#define FACTORY_MOOG_MATRIARCH_INDEX ${moogMatriarch}\n`);
+  .replace(/^#define FACTORY_HISTORIC_SPRING_INDEX -?\d+\n/m,'')
+  .replace(/^#define FACTORY_HISTORIC_STEREO_DELAY_INDEX -?\d+\n/m,'')
+  .replace(/(#define FACTORY_KIT_COUNT \d+\n)/,`$1#define FACTORY_ARPEGGIATED_PRESET_START ${arpStart}\n#define FACTORY_ARPEGGIATED_PRESET_END ${arpEnd}\n#define FACTORY_PIPE_ORGAN_START ${pipeStart}\n#define FACTORY_PIPE_ORGAN_END ${pipeStop}\n#define FACTORY_UNDERWATER_PIPE_INDEX ${underwaterPipe}\n#define FACTORY_HISTORIC_SPRING_INDEX ${historicSpring}\n#define FACTORY_HISTORIC_STEREO_DELAY_INDEX ${historicStereoDelay}\n`);
 h=prefix+'static const float factory_synth[][sizeof(factory_synth_keys)/sizeof(factory_synth_keys[0])] = {\n'+
   [...original,...rows].join('\n')+'\n};\nstatic const float factory_profile[][10] = {\n'+profiles.join('\n')+'\n};\n'+h.slice(end);
 const kitStart=h.indexOf('static const struct {float controls[7];float voices[4][4];} factory_kits[] = {');

@@ -51,14 +51,23 @@
   function mount(root){
     const d=document.createElement('details'),s=document.createElement('summary');s.textContent='GESTURE MATRIX';d.append(s);root.append(d);
     const note=document.createElement('small');note.textContent='Drag, hold, roll the wheel, or use two fingers to pinch and twist. Negative amounts invert a route.';d.append(note);
-    for(const r of routes){
-      const row=document.createElement('div');row.className='mix-buttons';
+    routes.forEach((r,index)=>{
+      const row=document.createElement('div');row.className='mix-buttons';row.dataset.gestureIndex=String(index);
       const on=document.createElement('input');on.type='checkbox';on.checked=r.on;on.setAttribute('aria-label','Enable gesture route');on.onchange=()=>r.on=on.checked;
       const select=(items,key)=>{const el=document.createElement('select');el.setAttribute('aria-label',key);
         for(const n of items){const o=document.createElement('option');o.textContent=n;el.append(o);}el.value=r[key];el.onchange=()=>r[key]=el.value;return el;};
       const amount=document.createElement('input');amount.type='range';amount.min=-1;amount.max=1;amount.step=.01;amount.value=r.amount;amount.setAttribute('aria-label','Route amount');amount.oninput=()=>r.amount=+amount.value;
       row.append(on,select(sources,'source'),select(targets,'target'),amount);d.append(row);
-    }
+    });
   }
-  window.aftertimeGestures={pointer,release,wheel,value,sample,configure,mount,snapshot:()=>routes.map(r=>({...r}))};
+  function randomize(){
+    for(const r of routes){r.on=Math.random()<.72;r.source=sources[Math.floor(Math.random()*sources.length)];
+      r.target=targets[Math.floor(Math.random()*targets.length)];r.amount=Math.random()*1.8-.9;}
+    document.querySelectorAll('[data-gesture-index]').forEach(row=>{
+      const r=routes[Number(row.dataset.gestureIndex)];if(!r)return;
+      const [on,source,target,amount]=row.querySelectorAll('input,select');
+      if(on){on.checked=r.on;source.value=r.source;target.value=r.target;amount.value=r.amount;}
+    });
+  }
+  window.aftertimeGestures={pointer,release,wheel,value,sample,configure,randomize,mount,snapshot:()=>routes.map(r=>({...r}))};
 })();

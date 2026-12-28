@@ -4,19 +4,25 @@ An audiovisual performance instrument for Ableton Move and Schwung, by Moongriff
 
 Four independent synth or drum tracks meet Stargate’s visual clips, modulation and browser-based capture.
 
-The current source generates **632 synth voices and 164 kits**. Its historical instrument profiles include MOOG LINEAGE, ARP, Roland and Buchla studies, plus pipe organ, orchestral strings, electromechanical keys, electric mallets, synth winds, percussion voices, plucked/tape keys, and Korg/Yamaha design archives. These are original parameter recipes built from the existing Oracle engine, not copied factory patches or circuit-perfect hardware emulations. Move kit browsing supports staged selection, pad audition, jog-click loading and cancel. DSP and source-level workflow checks pass; listening and control acceptance on physical Move remain necessary.
+Source candidate **0.20.43** adds a supervised Move-local Remote Studio route at **http://move.local:7731/**, alongside Schwung Manager's port-7700 route. The server proxies the Manager Remote API and WebSocket; it does not run on the audio callback. Physical Move timing, live visualizer/browser behavior and listening sign-off remain open. Historical instrument profiles are original parameter recipes built from the Oracle engine, not copied factory patches or circuit-perfect hardware emulations. Move kit browsing supports staged selection, pad audition, jog-click loading and cancel.
 
-## Test build 0.20.36
+## Candidate archive 0.20.43
 
-[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.36.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.36.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
+[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.43.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.43.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
 
-[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.32.tar.gz) remains the separate compatible build; this release changes the full Oracle Remote Studio.
+[The archive is a review candidate, not a Move-verified release.](docs/WORK_QUEUE.md)
+
+[Remote Studio Manager route](docs/REMOTE_UI_LOCAL_SERVER.md) documents the full-page entry point and connection-status meanings.
+
+[Audio Bench and validation order](docs/AUDIO_AUDIT_TOOL.md) documents WAV rendering, calibrated spectra, sound checks, and the remaining Move timing/soak gates.
+
+[Visual-only Stargate](docs/oracle-site/aftertime-stargate-v0.20.32.tar.gz) remains a separate archive.
 
 [Historical sound family research](docs/HISTORICAL_SOUND_FAMILIES.md) documents the design references and the original preset approach.
 
 [Request audit and remaining work](docs/REQUEST_AUDIT.md) separates implemented source behavior from items that still need Move verification or further development.
 
-[Studio gear taxonomy](docs/STUDIO_GEAR_TAXONOMY.md) documents the implemented Vault profiles, accurate equipment families and the remaining original instrument, MIDI FX and audio FX work.
+The preset and effect names describe original sound families. Reference research and open implementation work are tracked separately in the audit documents.
 
 Install with the Overtake installer for your Schwung version. Back up existing projects and the previous module first. The manual covers setup, controls and recording requirements.
 

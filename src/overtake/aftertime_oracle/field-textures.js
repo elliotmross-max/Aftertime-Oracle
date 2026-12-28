@@ -73,8 +73,13 @@
     const row=document.createElement('div');row.className='video-layer';
     function select(label,items,key){const wrap=document.createElement('label');wrap.textContent=label;const el=document.createElement('select');items.forEach(([v,n])=>{const opt=document.createElement('option');opt.value=v;opt.textContent=n;el.append(opt);});el.value=String(state[key]);el.addEventListener('change',()=>{state[key]=key==='mode'?Number(el.value):el.value;});wrap.append(el);row.append(wrap);}
     select('TEXTURE',names.map((n,i)=>[i,n]),'mode');select('BLEND',['screen','lighter','source-over','difference','multiply'].map(n=>[n,n]),'blend');
-    for(const key of ['amount','speed']){const label=document.createElement('label');label.textContent=key.toUpperCase();const el=document.createElement('input');el.type='range';el.min=0;el.max=1;el.step=.01;el.value=state[key];el.addEventListener('input',()=>{state[key]=Number(el.value);});label.append(el);row.append(label);}
-    const label=document.createElement('label');label.textContent='AUDIO REACT';const check=document.createElement('input');check.type='checkbox';check.checked=state.react;check.addEventListener('change',()=>{state.react=check.checked;});label.append(check);row.append(label);container.append(row);
+    for(const key of ['amount','speed']){const label=document.createElement('label');label.textContent=key.toUpperCase();const el=document.createElement('input');el.dataset.textureSetting=key;el.type='range';el.min=0;el.max=1;el.step=.01;el.value=state[key];el.addEventListener('input',()=>{state[key]=Number(el.value);});label.append(el);row.append(label);}
+    const label=document.createElement('label');label.textContent='AUDIO REACT';const check=document.createElement('input');check.dataset.textureSetting='react';check.type='checkbox';check.checked=state.react;check.addEventListener('change',()=>{state.react=check.checked;});label.append(check);row.append(label);container.append(row);
   }
-  window.aftertimeTextures={draw,mount,state};
+  function randomize(){
+    state.mode=Math.floor(Math.random()*names.length);state.amount=.2+Math.random()*.7;state.speed=.1+Math.random()*.8;
+    state.blend=['screen','lighter','source-over','difference','multiply'][Math.floor(Math.random()*5)];state.react=Math.random()<.75;
+    document.querySelectorAll('[data-texture-setting]').forEach(el=>{const key=el.dataset.textureSetting;key==='react'?el.checked=state[key]:el.value=state[key];el.dispatchEvent(new Event(key==='react'?'change':'input'));});
+  }
+  window.aftertimeTextures={draw,mount,state,randomize};
 })();

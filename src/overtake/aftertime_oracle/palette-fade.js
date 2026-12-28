@@ -6,14 +6,15 @@
 })(typeof window==='undefined'?globalThis:window,function(){
   'use strict';
   const clamp=x=>Math.max(0,Math.min(1,Number(x)||0));
+  const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
   function sample(palettes,base,phase,intensity){
     const n=palettes.length;
     if(!n)return base;
     const pos=((phase%1)+1)%1*n, i=Math.floor(pos), t=pos-i;
-    const ease=t*t*(3-2*t), amount=clamp(intensity);
+    const eased=ease(t), amount=clamp(intensity);
     return base.map((color,k)=>color.map((v,c)=>{
       const a=palettes[i][k][c], b=palettes[(i+1)%n][k][c];
-      return v+(a+(b-a)*ease-v)*amount;
+      return v+(a+(b-a)*eased-v)*amount;
     }));
   }
   function clock(){
@@ -42,5 +43,5 @@
     const wipe=smooth((t-threshold)/(2*band)+.5);
     return cross+(wipe-cross)*strength;
   }
-  return {sample,clock,phaseAt,factor};
+    return {sample,clock,phaseAt,factor,ease};
 });

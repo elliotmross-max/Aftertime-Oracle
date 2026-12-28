@@ -67,14 +67,29 @@
     });
     root.querySelector('[data-undo]').onclick=()=>{if(history.length){replace(history.pop());status.textContent='Previous spectrum restored.';}};
     root.querySelector('[data-clear]').onclick=()=>{remember();replace(new Uint8Array(N*N));status.textContent='Spectrum cleared.';};
-    root.querySelector('[data-pattern]').onclick=()=>{
-      remember();const next=new Uint8Array(N*N);
+    function randomImage(){
+      const next=new Uint8Array(N*N),family=Math.floor(Math.random()*6),fundamental=1+Math.floor(Math.random()*4),formants=Array.from({length:3},()=>({at:2+Math.random()*25,width:1+Math.random()*4,amp:.3+Math.random()*.7}));
       for(let x=0;x<N;x++)for(let h=0;h<N;h++){
-        const ridge=1+Math.floor(9*(1+Math.sin(x/N*Math.PI*2)));
-        next[x*N+h]=Math.round(255*clamp(Math.exp(-Math.abs(h+1-ridge)*.7)/(1+h*.09)));
+        const phase=x/(N-1),drift=Math.sin(phase*Math.PI*2+Math.random()*.2)*1.5;
+        let v=0;
+        if(family===0){for(let n=1;n<=10;n++){const center=fundamental*n+drift;v+=Math.exp(-Math.abs(h-center)*(.65+Math.random()*.12))*(.78/Math.sqrt(n));}}
+        else if(family===1){for(const f of formants){const center=f.at+Math.sin(phase*6+f.at)*3+drift;v+=f.amp*Math.exp(-(((h-center)/f.width)**2));}}
+        else if(family===2){const ridge=2+((x*fundamental)%17)+drift;v=Math.exp(-Math.abs(h-ridge)*.58)*(.45+Math.random()*.5);if(h%4===0)v*=.55;}
+        else if(family===3){const center=4+phase*22+Math.sin(phase*8)*3;v=Math.exp(-(((h-center)/2.8)**2))*.85+Math.exp(-(((h-(N-center))/3.5)**2))*.46;}
+        else if(family===4){const gap=3+Math.floor(Math.random()*5),on=((h+Math.floor(phase*13))%gap)===0;v=on?(.22+Math.random()*.78)*Math.exp(-h*.012):Math.random()*.08;}
+        else {const ridge=2+Math.floor(7*(1+Math.sin(phase*Math.PI*2+Math.random()*.4)));v=Math.exp(-Math.abs(h-ridge)*.72)/(1+h*.055)+Math.random()*.14;}
+        const shade=(.82+Math.random()*.18)*(1-h*.006);next[x*N+h]=Math.round(255*clamp(v*shade));
       }
-      replace(next);status.textContent='Generated a moving harmonic pattern.';
-    };
+      return next;
+    }
+    function randomize(source='manual'){
+      remember();const next=randomImage();replace(next);
+      window.aftertimeSynthEditor?.randomizePatch?.(send,values,'spectrum');
+      status.textContent=source==='visual'?'Visual reroll created a linked spectrum synth patch.':'Random spectrum patch generated · pitch preserved.';
+      return hex(next);
+    }
+    root.querySelector('[data-pattern]').onclick=()=>randomize('manual');
+    root.querySelector('[data-random-save]').onclick=()=>{randomize('manual');window.aftertimeSaveCurrentVoice?.('Spectrum / '+new Date().toLocaleTimeString());};
     file.onchange=async()=>{
       const image=file.files?.[0];if(!image)return;
       const startTrack=track,url=URL.createObjectURL(image);
@@ -115,7 +130,7 @@
       draw();
     }
     update();
-    return {update,flush,snapshot:()=>hex(data),apply:text=>{const next=decode(text);if(next){remember();replace(next,false);return true;}return false;}};
+    return {update,flush,snapshot:()=>hex(data),randomize,apply:text=>{const next=decode(text);if(next){remember();replace(next,false);return true;}return false;}};
   }
   window.aftertimeSpectral={mount};
 })();

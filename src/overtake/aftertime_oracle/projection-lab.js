@@ -211,7 +211,7 @@
     root.append(el('p','Choose a look, then shape the motion and color. The treatment covers the full Stargate field.'));
     const refreshers=[];
     function select(label,options,get,set){
-      const l=el('label',label+' '),s=el('select');options.forEach((v,i)=>{const o=el('option',v);o.value=i;s.append(o);});
+      const l=el('label',label+' '),s=el('select');s.dataset.projectionSetting=label;options.forEach((v,i)=>{const o=el('option',v);o.value=i;s.append(o);});
       s.onchange=()=>{set(Number(s.value));update();};l.append(s);root.append(l);refreshers.push(()=>{s.value=String(get());});
     }
     function update(){refreshers.forEach(f=>f());}
@@ -223,7 +223,7 @@
     const manual=()=>{activeLook='Custom';refreshUI();};
     select('Projection',styles,()=>state.style,i=>{state.style=i;manual();});
     for(const [k,name] of [['amount','Intensity'],['speed','Motion speed'],['scale','Scale'],['flow','Flow'],['light','Light'],['wear','Overlay strength'],['gradeMix','LUT strength']]){
-      const l=el('label',name+' '),s=el('input'),o=el('output');s.type='range';s.min=0;s.max=1;s.step=.01;
+      const l=el('label',name+' '),s=el('input'),o=el('output');s.dataset.projectionSetting=k;s.type='range';s.min=0;s.max=1;s.step=.01;
       s.oninput=()=>{state[k]=Number(s.value);manual();o.textContent=Math.round(state[k]*100)+'%';};
       l.append(s,o);root.append(l);refreshers.push(()=>{s.value=state[k];o.textContent=Math.round(state[k]*100)+'%';});
     }
@@ -241,5 +241,8 @@
     for(const [k,max] of [['style',5],['overlay',3],['grade',7]])if(Number.isInteger(saved[k])&&saved[k]>=0&&saved[k]<=max)state[k]=saved[k];
     activeLook='Custom';makeLut(state.grade);refreshUI();
   }
-  window.aftertimeProjection={draw,mount,state,parseCube,snapshot,restore};
+  function randomize(){state.style=Math.floor(Math.random()*styles.length);state.amount=.2+Math.random()*.8;state.speed=Math.random();state.scale=.2+Math.random()*.8;
+    state.flow=Math.random();state.light=.2+Math.random()*.8;state.overlay=Math.floor(Math.random()*overlays.length);state.wear=Math.random();state.grade=Math.floor(Math.random()*grades.length);state.gradeMix=.25+Math.random()*.75;
+    activeLook='Custom';makeLut(state.grade);refreshUI();}
+  window.aftertimeProjection={draw,mount,state,parseCube,snapshot,restore,randomize};
 })();

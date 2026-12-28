@@ -497,6 +497,17 @@ body.expanded-preview .studio .preview-dock .canvas-wrap{width:100%!important;he
 .preset-browser-fold{padding:6px 8px!important;font-size:9px!important}
 @media(max-width:620px){.preset-browser-header{grid-template-columns:minmax(0,1fr) auto auto}.preset-browser-header>strong{grid-column:1/-1}.preset-browser-summary{grid-column:1;grid-row:2}.preset-browser-panel.is-collapsed .preset-browser-header>strong{grid-column:1}.preset-browser-panel.is-collapsed .preset-browser-summary{grid-column:1;grid-row:2}}
 
+.art-direction-panel{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid var(--line);background:linear-gradient(145deg,#141d20,#0d1214);box-shadow:inset 0 1px #e6e4d51c}
+.art-direction-heading{display:grid;gap:5px;padding:8px 10px;border-left:3px solid var(--amber);background:linear-gradient(90deg,#26231b,#111719 74%)}
+.art-direction-heading strong{color:var(--ink);font:700 12px var(--mono);letter-spacing:.1em}
+.art-direction-heading small,.art-direction-status{color:var(--muted);font:10px/1.45 var(--mono)}
+.art-direction-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.art-direction-control{display:grid;align-content:start;gap:5px;min-width:0;color:var(--muted);font:9px var(--mono);letter-spacing:.07em}
+.art-direction-control select{width:100%;min-height:37px;min-width:0;padding:7px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font:10px var(--mono)}
+.art-direction-control input[type=range]{width:100%;min-height:37px;accent-color:var(--cyan)}
+.art-direction-status{padding:8px;border:1px solid var(--line);background:#0a0f10;color:var(--cyan)}
+@media(max-width:620px){.art-direction-grid{grid-template-columns:1fr}.art-direction-control select,.art-direction-control input[type=range]{min-height:44px}}
+
 /* Flight console and display overlay */
 .flight-console{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(180px,1fr);gap:14px;padding:12px;border:1px solid #34484a;background:linear-gradient(135deg,#172326,#0b1114)}
 .flight-console canvas{display:block;width:100%;height:auto;cursor:crosshair;border:1px solid #486064;touch-action:manipulation}
@@ -584,3 +595,22 @@ body.capture-mode .preview-connection-notice[hidden]{display:none}
 .mix-master-strip.master-clipped{border-color:#ff5545;box-shadow:inset 0 3px #ff5545}
 .precision-meter canvas{width:30px;height:200px}
 .precision-meter output{font-variant-numeric:tabular-nums}
+
+/* Reuse the visualizer's acquisition animation as a full-page workspace handoff. */
+body.oracle-startup-active{overflow:hidden!important}
+.gate-boot.full-screen-startup{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  display:flex!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+  min-height:0!important;margin:0!important;padding:0!important;
+  background:#030607!important;opacity:1;transition:opacity .82s ease;
+  pointer-events:auto!important;
+}
+.gate-boot.full-screen-startup #boot-effects,
+.gate-boot.full-screen-startup #transmission-noise{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  max-height:none!important;object-fit:fill!important;z-index:0!important;
+}
+.gate-boot.full-screen-startup:after{z-index:2!important}
+.gate-boot.full-screen-startup #boot-identity{z-index:3!important}
+.gate-boot.full-screen-startup.opening{opacity:0;pointer-events:none!important}
+@media(prefers-reduced-motion:reduce){.gate-boot.full-screen-startup{transition-duration:.12s}}

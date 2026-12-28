@@ -80,7 +80,7 @@
     select.value=state.mode;const label=document.createElement('label');label.textContent='FINISH ';label.append(select);root.append(label);
     const controls=[];
     for(const [key,name,min,max] of [['amount','FINISH MIX',0,1],['bloom','HIGHLIGHT BLOOM',0,1],['grain','FILM GRAIN',0,1],['falloff','EDGE FALLOFF',0,1],['exposure','EXPOSURE / EV',-1,1]]){
-      const l=document.createElement('label'),i=document.createElement('input'),o=document.createElement('output');
+      const l=document.createElement('label'),i=document.createElement('input'),o=document.createElement('output');i.dataset.finishSetting=key;
       l.textContent=name+' ';i.type='range';i.min=min;i.max=max;i.step=.01;
       const refresh=()=>{i.value=state[key];o.textContent=key==='exposure'?state[key].toFixed(2):Math.round(state[key]*100)+'%';};
       i.oninput=()=>{state[key]=Number(i.value);if(state.mode==='CLEAN'&&key==='amount'&&state.amount>0)state.mode='CINEMA';select.value=state.mode;refresh();};
@@ -89,5 +89,12 @@
     select.onchange=()=>{state.mode=select.value;if(modes[state.mode])Object.assign(state,modes[state.mode]);controls.forEach(f=>f());};
     const note=document.createElement('small');note.textContent='GPU finishing adds subtle highlight rolloff, bloom, grain and edge shading. CLEAN bypasses the pass. WebGL is required.';root.append(note);
   }
-  window.aftertimeFinish={state,draw,mount};
+  function randomize(){
+    state.mode=['CLEAN','CINEMA','DOCUMENTARY','ARCHIVE'][Math.floor(Math.random()*4)];
+    state.amount=Math.random();state.bloom=Math.random()*.7;state.grain=Math.random()*.5;
+    state.falloff=Math.random()*.65;state.exposure=-.6+Math.random()*1.2;
+    const select=document.querySelector('[aria-label="Image finishing preset"]');if(select)select.value=state.mode;
+    document.querySelectorAll('[data-finish-setting]').forEach(el=>{const key=el.dataset.finishSetting;el.value=state[key];el.dispatchEvent(new Event('input'));});
+  }
+  window.aftertimeFinish={state,draw,mount,randomize};
 })();

@@ -43,9 +43,11 @@
     c.restore();
   }
   function mount(root){if(!root)return;
-    function select(){const l=document.createElement('label');l.textContent='SIGNAL DISPLAY ';const s=document.createElement('select');modes.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m;s.append(o);});s.value=state.mode;s.onchange=()=>state.mode=Number(s.value);l.append(s);root.append(l);}
-    select();for(const key of ['opacity','scale','rate','persistence']){const l=document.createElement('label');l.textContent=key.toUpperCase();const i=document.createElement('input');i.type='range';i.min=0;i.max=1;i.step=.01;i.value=state[key];i.oninput=()=>state[key]=Number(i.value);l.append(i);root.append(l);}
-    for(const key of ['grid','react']){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=state[key];i.onchange=()=>state[key]=i.checked;l.append(i,document.createTextNode(key==='react'?'AUDIO RESPONSE':'GRID'));root.append(l);}
+    function select(){const l=document.createElement('label');l.textContent='SIGNAL DISPLAY ';const s=document.createElement('select');s.dataset.signalSetting='mode';modes.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m;s.append(o);});s.value=state.mode;s.onchange=()=>state.mode=Number(s.value);l.append(s);root.append(l);}
+    select();for(const key of ['opacity','scale','rate','persistence']){const l=document.createElement('label');l.textContent=key.toUpperCase();const i=document.createElement('input');i.dataset.signalSetting=key;i.type='range';i.min=0;i.max=1;i.step=.01;i.value=state[key];i.oninput=()=>state[key]=Number(i.value);l.append(i);root.append(l);}
+    for(const key of ['grid','react']){const l=document.createElement('label'),i=document.createElement('input');i.dataset.signalSetting=key;i.type='checkbox';i.checked=state[key];i.onchange=()=>state[key]=i.checked;l.append(i,document.createTextNode(key==='react'?'AUDIO RESPONSE':'GRID'));root.append(l);}
   }
-  window.aftertimeSignals={state,modes,draw,mount};
+  function randomize(){state.mode=1+Math.floor(Math.random()*(modes.length-1));state.opacity=.2+Math.random()*.75;state.scale=Math.random();state.rate=Math.random();state.persistence=Math.random();state.grid=Math.random()<.72;state.react=Math.random()<.78;
+    document.querySelectorAll('[data-signal-setting]').forEach(el=>{const k=el.dataset.signalSetting;el.value=state[k];if(el.type==='checkbox')el.checked=state[k];});}
+  window.aftertimeSignals={state,modes,draw,mount,randomize};
 })();

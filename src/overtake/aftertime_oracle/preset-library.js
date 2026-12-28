@@ -179,7 +179,7 @@
     ['Wavetable Bass','Table Furnace|Morph Sub|Vector Bender|Frame Bass|Wired Rift|Scan Pressure',3,.009,.28,.6,.2,.36,.3,.68,.35,.18,1,.18,18],
     ['Wavetable Leads','Vector Torch|Ribbon Edge|Table Pilot|Scan Solo|Morph Torch|Frame Lead',3,.018,.34,.74,.3,.68,.28,.12,.25,.2,.94,.3,18],
     ['Pulse Sequences','Clock Teeth|Relay Run|Copper Steps|Gate Beacon|Pulse Lattice|Rotor Tick',3,.005,.18,.36,.16,.55,.33,.2,.22,.15,.44,.22,1],
-    ['Arp Tones','Glass Sequence|Bell Steps|Quartz Run|Clock Harp|Crystal Relay|Felt Circuit',0,.004,.26,.08,.23,.74,.18,.05,.12,.52,.25,.44,15],
+    ['Arpeggiated Tones','Glass Sequence|Bell Steps|Quartz Run|Clock Harp|Crystal Relay|Felt Circuit',0,.004,.26,.08,.23,.74,.18,.05,.12,.52,.25,.44,15],
     ['Cinematic Drones','Deep Vessel|Dark Meridian|Ancient Engine|Vacuum Floor|Under Ice|Hollow Orbit',1,.68,.82,.79,.95,.37,.28,.35,.19,.4,.64,.75,15],
     ['Metallic FX','Steel Shower|Iron Bloom|Alloy Chime|Titanium Dust|Rail Harmonics|Coil Shards',0,.012,.72,.08,.7,.79,.43,.03,.25,.92,.18,.84,2],
     ['Noise FX','Radio Snow|Dust Front|Static Wake|Plasma Burst|Ion Wind|Crackle Bloom',3,.045,.48,.36,.65,.45,.4,.04,.14,.62,.35,.3,4],
@@ -197,7 +197,8 @@
         filter_env:.08+u*.32,filter_decay:.2+u*.5,velocity:.72+u*.2,spread:.42+u*.5,
         table_mix:clamp(table*(.8+u*.3)),table_x:u,table_y:((i*3+f)%6)/5,
         orbit_depth:clamp(table*.7+u*.15),orbit_rate:.1+u*.65,orbit_shape:(i%4)/3};
-      if(family==='Arp Tones')data.arp_mode=1;
+      if(family==='Cinematic Drones')data.synth_filter_mode=[4,5,6,7,4,5][i]/7;
+      if(family==='Arpeggiated Tones')data.arp_mode=1;
       data._profile=[clamp(spec*(.78+u*.3)),u,((i+f)%6)/5,clamp(.15+u*.7),.12+u*.7,
         .12+u*.7,.08+u*.5,target,i%4, f>=18?1:0];
       voices.push([family+' / '+name,data]);
@@ -356,10 +357,9 @@
     voices.push(['ORCHESTRAL STRINGS / '+name,data]);
   });
 
-  // Original Move presets organized around broad Moog instrument architectures.
-  // Names identify the historical point of reference; all parameter recipes and
-  // generated spectra are authored for Oracle and do not reproduce factory patches.
-  const lineageFamilies={
+  // Original presets draw on broad stages in electronic instrument history.
+  // Names are original and describe sound behavior rather than specific products.
+  const historicalFamilies={
     modular:{waveform:2,osc2_shape:1,osc2_interval:.5,osc2_mix:.36,sub:.14,drive:.12,fm_depth:.18,fm_ratio:.28,
       attack:.025,decay:.46,sustain:.62,release:.26,cutoff:.75,resonance:.2,vibrato:.06,spread:.48,
       table_mix:.12,spectral_mix:.24,spectral_motion:.28,spectral_rate:.14,noise:.015,filter_env:.24,filter_decay:.32},
@@ -388,40 +388,68 @@
       attack:.035,decay:.48,sustain:.52,release:.28,cutoff:.7,resonance:.23,vibrato:.14,spread:.68,
       table_mix:.18,spectral_mix:.3,spectral_motion:.52,spectral_rate:.26,noise:.025,filter_env:.3,filter_decay:.3}
   };
-  const moogLineage=[
-    ['Modular Prototype 1964 · Open Voltage','modular'],['Synthesizer 1c · Console Bus','modular'],
-    ['Synthesizer 2c · Twin Contour','modular'],['Synthesizer 3c · Three Osc Cabinet','modular'],
-    ['Synthesizer Ip · Portable Voltage','modular'],['Synthesizer IIp · Road Patch','modular'],
-    ['Synthesizer IIIp · Portable System','modular'],['Model 10 · Live Patch','modular'],
-    ['Model 12 · Stable Contour','modular'],['Sonic V · Duophonic Current','poly'],
-    ['Sonic Six · Briefcase Duet','poly'],['Model 15 · Precision Oscillator','modular'],
-    ['System 35 · Layered Bus','modular'],['System 55 · Wide Console','modular'],
-    ['Satellite · Preset Organ','organ'],['Micromoog · Ribbon Mono','mono'],
-    ['Minitmoog · Aftertouch Twin','mono'],['Polymoog · Divide Choir','organ'],
-    ['Taurus I · Pedal Sub','bass'],['Multimoog · Dual Contour','mono'],
-    ['Polymoog Keyboard 280a · Vox Layer','organ'],['Prodigy · Compact Duo','mono'],
-    ['Opus 3 · String Brass Organ','poly'],['Liberation · Keytar Split','poly'],
-    ['Rogue · Lean Mono','mono'],['Concertmate MG-1 · Twin Organ','poly'],
-    ['Taurus II · Pedal Drive','bass'],['The Source · Stored Voltage','mono'],
-    ['Minimoog Model D · Three Rail Ladder','mono'],
-    ['Memorymoog · Six Voice Unison','poly'],['Memorymoog Plus · Sequenced Memory','poly'],
-    ['Voyager · Touch Vector','poly'],['Voyager Rack Mount · Dual Filter','poly'],
-    ['Voyager Old School · Direct Contour','mono'],['Voyager XL · Patch Bay','modular'],
-    ['Little Phatty · Live Contour','mono'],['Taurus 3 · Preset Sub','bass'],
-    ['Slim Phatty · Rack Mono','mono'],['Minitaur · Sub Column','bass'],
-    ['Sub Phatty · Multidrive Bite','mono'],['Sub 37 · Paraphonic Motion','mono'],
-    ['Werkstatt-Ø1 · Bench Patch','semimod'],['Mother-32 · Step Voltage','semimod'],
-    ['Model D Reissue · Three Rail','mono'],['Subsequent 37 · Expanded Headroom','mono'],
-    ['Subsequent 37 CV · Driven Contour','mono'],
-    ['DFAM · Clocked Impact','percussion'],['Grandmother · Spring Hall','semimod'],
-    ['Moog One · Tri Layer','poly'],['Sirin · Bright Messenger','bass'],
-    ['Matriarch · Stereo Delay','poly'],['Subsequent 25 · Compact Paraphonic','mono'],
-    ['Subharmonicon · Ratio Garden','generative'],['Mavis · Folded Voltage','semimod'],
-    ['Spectravox · Spectral Carrier','spectral'],['Labyrinth · Chance Current','generative'],
-    ['Muse · Bi-Timbral Field','poly'],['Messenger · Folded Ladder','mono']
+  const historicalVoiceProfiles=[
+    ['Open Voltage','modular'],
+    ['Three Rail Drift','modular'],
+    ['Twin Contour','modular'],
+    ['Wide Cabinet','modular'],
+    ['Portable Current','modular'],
+    ['Road Patch','modular'],
+    ['Layered Bus','modular'],
+    ['Stable Contour','modular'],
+    ['Duet Circuit','poly'],
+    ['Precision Oscillator','modular'],
+    ['Layered Console','modular'],
+    ['Wide Register','modular'],
+    ['Stored Organ','organ'],
+    ['Ribbon Mono','mono'],
+    ['Touch Mono','mono'],
+    ['Divide Choir','organ'],
+    ['Pedal Foundation','bass'],
+    ['Dual Contour','mono'],
+    ['Bright Subharmonic','mono'],
+    ['Compact Duophonic','poly'],
+    ['String Brass','poly'],
+    ['Folded Brass','poly'],
+    ['Pulse Messenger','poly'],
+    ['Stereo String Field','poly'],
+    ['Subsequence','bass'],
+    ['Ratio Garden','generative'],
+    ['Phase Lattice','generative'],
+    ['Envelope Cartographer','generative'],
+    ['Copper Ladder','mono'],
+    ['Glass Ladder','mono'],
+    ['Memory Bloom','poly'],
+    ['Vector Traveller','poly'],
+    ['Night Courier','bass'],
+    ['Patch Atlas','modular'],
+    ['Signal Harrier','poly'],
+    ['Slow Voltage','mono'],
+    ['Subharmonic Choir','bass'],
+    ['Spring Circuit','semimod'],
+    ['Stored Current','mono'],
+    ['Three Rail Horizon','mono'],
+    ['Deep Step','generative'],
+    ['Shimmering Carrier','spectral'],
+    ['Random Walk','generative'],
+    ['Spectral Voice','spectral'],
+    ['Probability Loom','generative'],
+    ['Bi-Timbral Field','poly'],
+    ['Folded Messenger','mono'],
+    ['Tidal Oscillator','mono'],
+    ['Granular Voltage','generative'],
+    ['Blue Current','semimod'],
+    ['Warm Spring Contour','semimod'],
+    ['Stereo Delay Loom','poly'],
+    ['Compact Paraphony','mono'],
+    ['Folded Garden','generative'],
+    ['Spectral Carrier','spectral'],
+    ['Chance Current','generative'],
+    ['Wide Morph Field','poly'],
+    ['Copper Horizon','mono']
   ];
-  moogLineage.forEach(([name,family],i)=>{
-    const b=lineageFamilies[family],phase=(i%7)/6,drift=((i%5)-2)*.018;
+  historicalVoiceProfiles.forEach(([name,family],i)=>{
+    const b=historicalFamilies[family],phase=(i%7)/6,drift=((i%5)-2)*.018;
     const data={waveform:(b.waveform+i%4)%4,level:.62+(i%4)*.025,attack:b.attack+(i%3)*.012,
       decay:Math.min(.92,b.decay+(i%4)*.045),sustain:Math.max(.04,Math.min(.96,b.sustain+((i%5)-2)*.045)),
       release:Math.min(.94,b.release+(i%4)*.04),cutoff:Math.max(.08,Math.min(.96,b.cutoff+drift+((i%7)-3)*.022)),
@@ -440,62 +468,33 @@
     data._profile=[data.spectral_mix,data.spectral_x,data.spectral_y,data.spectral_motion,data.spectral_rate,
       family==='generative'?.18:.07+(i%4)*.035,family==='generative'?.22:.08,family==='generative'?20:5,
       (i%4),family==='generative'?1:0];
-    voices.push(['MOOG LINEAGE / '+name,data]);
+    voices.push(['HISTORICAL ANALOG / '+name,data]);
   });
 
-  // Original architecture studies for ARP, Roland and Buchla families. These
-  // presets use Oracle's own oscillators, spectral bank and modulation engine;
-  // model names identify the design ideas, not copied patches or circuits.
+  // Broad historical sound families keep the browser descriptive and original.
+  // The recipes use Oracle's own oscillators, spectral bank and modulation engine.
   const archiveRecipes={
-    arpMono:{waveform:2,attack:.012,decay:.42,sustain:.55,release:.18,cutoff:.66,resonance:.25,sub:.16,drive:.14,fm_depth:.12,fm_ratio:.34,spread:.28,table_mix:.05,spectral_mix:.1,noise:.012},
-    arpPoly:{waveform:2,attack:.13,decay:.55,sustain:.68,release:.48,cutoff:.65,resonance:.16,sub:.06,drive:.08,fm_depth:.08,fm_ratio:.42,spread:.82,table_mix:.1,spectral_mix:.2,noise:.008},
-    arpStrings:{waveform:0,attack:.12,decay:.58,sustain:.84,release:.62,cutoff:.76,resonance:.08,sub:.03,drive:.04,fm_depth:.02,fm_ratio:.5,spread:.92,table_mix:.08,spectral_mix:.65,noise:.004},
-    rolandDco:{waveform:2,attack:.045,decay:.48,sustain:.72,release:.4,cutoff:.7,resonance:.15,sub:.1,drive:.06,fm_depth:.06,fm_ratio:.5,spread:.8,table_mix:.08,spectral_mix:.18,noise:.006},
-    rolandDigital:{waveform:3,attack:.04,decay:.5,sustain:.6,release:.42,cutoff:.68,resonance:.18,sub:.05,drive:.1,fm_depth:.26,fm_ratio:.48,spread:.7,table_mix:.55,spectral_mix:.32,noise:.01},
-    rolandHybrid:{waveform:1,attack:.06,decay:.56,sustain:.65,release:.5,cutoff:.66,resonance:.18,sub:.06,drive:.09,fm_depth:.12,fm_ratio:.5,spread:.75,table_mix:.38,spectral_mix:.4,noise:.012},
-    buchlaComplex:{waveform:0,attack:.025,decay:.46,sustain:.52,release:.32,cutoff:.76,resonance:.24,sub:.05,drive:.24,fm_depth:.48,fm_ratio:.42,spread:.62,table_mix:.34,spectral_mix:.25,noise:.035},
-    buchlaLpg:{waveform:0,attack:.003,decay:.3,sustain:.12,release:.16,cutoff:.82,resonance:.18,sub:.08,drive:.16,fm_depth:.22,fm_ratio:.5,spread:.48,table_mix:.18,spectral_mix:.16,noise:.012},
-    buchlaFunction:{waveform:3,attack:.08,decay:.5,sustain:.48,release:.34,cutoff:.72,resonance:.2,sub:.06,drive:.12,fm_depth:.36,fm_ratio:.64,spread:.68,table_mix:.3,spectral_mix:.36,noise:.02}
+    monoCore:{waveform:2,attack:.012,decay:.42,sustain:.55,release:.18,cutoff:.66,resonance:.25,sub:.16,drive:.14,fm_depth:.12,fm_ratio:.34,spread:.28,table_mix:.05,spectral_mix:.1,noise:.012},
+    polyCore:{waveform:2,attack:.13,decay:.55,sustain:.68,release:.48,cutoff:.65,resonance:.16,sub:.06,drive:.08,fm_depth:.08,fm_ratio:.42,spread:.82,table_mix:.1,spectral_mix:.2,noise:.008},
+    ensembleCore:{waveform:0,attack:.12,decay:.58,sustain:.84,release:.62,cutoff:.76,resonance:.08,sub:.03,drive:.04,fm_depth:.02,fm_ratio:.5,spread:.92,table_mix:.08,spectral_mix:.65,noise:.004},
+    polyAnalog:{waveform:2,attack:.045,decay:.48,sustain:.72,release:.4,cutoff:.7,resonance:.15,sub:.1,drive:.06,fm_depth:.06,fm_ratio:.5,spread:.8,table_mix:.08,spectral_mix:.18,noise:.006},
+    digitalLayer:{waveform:3,attack:.04,decay:.5,sustain:.6,release:.42,cutoff:.68,resonance:.18,sub:.05,drive:.1,fm_depth:.26,fm_ratio:.48,spread:.7,table_mix:.55,spectral_mix:.32,noise:.01},
+    hybridLayer:{waveform:1,attack:.06,decay:.56,sustain:.65,release:.5,cutoff:.66,resonance:.18,sub:.06,drive:.09,fm_depth:.12,fm_ratio:.5,spread:.75,table_mix:.38,spectral_mix:.4,noise:.012},
+    complexOscillator:{waveform:0,attack:.025,decay:.46,sustain:.52,release:.32,cutoff:.76,resonance:.24,sub:.05,drive:.24,fm_depth:.48,fm_ratio:.42,spread:.62,table_mix:.34,spectral_mix:.25,noise:.035},
+    lowPassGate:{waveform:0,attack:.003,decay:.3,sustain:.12,release:.16,cutoff:.82,resonance:.18,sub:.08,drive:.16,fm_depth:.22,fm_ratio:.5,spread:.48,table_mix:.18,spectral_mix:.16,noise:.012},
+    functionGenerator:{waveform:3,attack:.08,decay:.5,sustain:.48,release:.34,cutoff:.72,resonance:.2,sub:.06,drive:.12,fm_depth:.36,fm_ratio:.64,spread:.68,table_mix:.3,spectral_mix:.36,noise:.02}
   };
-  const historicInstruments=[
-    ['ARP / 2002 · Compact Matrix','arpMono'],['ARP / 2500 · Matrix Voltage','arpMono'],
-    ['ARP / Soloist · Pressure Voice','arpMono'],['ARP / 2600 · Normalled Circuit','arpMono'],
-    ['ARP / 2600P · Portable Circuit','arpMono'],['ARP / 2601 · Orange Panel','arpMono'],
-    ['ARP / Odyssey Rev 1 · White Face','arpMono'],['ARP / Odyssey Rev 2 · Black Gold','arpMono'],
-    ['ARP / Odyssey Rev 3 · Orange Panel','arpMono'],['ARP / Pro Soloist · Touch Presets','arpMono'],
-    ['ARP / Explorer I · Manual Sliders','arpMono'],['ARP / Axxe · Single VCO','arpMono'],
-    ['ARP / Little Brother · VCO Expander','arpMono'],['ARP / Avatar · Guitar Voltage','arpMono'],
-    ['ARP / Solus · Road Mono','arpMono'],['ARP / String Ensemble · Triple Chorus','arpStrings'],
-    ['ARP / Omni · Strings Bass','arpStrings'],['ARP / Omni 2 · Refined Ensemble','arpStrings'],
-    ['ARP / String Synthesizer · Hybrid','arpStrings'],['ARP / Quadra · Four Section','arpPoly'],
-    ['ARP / Quartet · Orchestra','arpStrings'],['ARP / Pro DGX · Digital Presets','arpMono'],
-    ['ARP / Chroma · 16 Voice Memory','arpPoly'],['ARP / Sequencer · Slider Motion','buchlaFunction'],
-    ['Roland / SH-1000 · Preset Rail','arpMono'],['Roland / SH-5 · Dual Filter','arpMono'],
-    ['Roland / SH-2 · Twin VCO Sub','arpMono'],['Roland / SH-101 · Slider Sequence','arpMono'],
-    ['Roland / System 100 · Semi Modular','buchlaComplex'],['Roland / System 700 · Modular Field','buchlaComplex'],
-    ['Roland / System 100M · Rack Patch','buchlaComplex'],['Roland / Jupiter-4 · Compuphonic','rolandDco'],
-    ['Roland / Jupiter-8 · Eight Voice','rolandDco'],['Roland / Jupiter-6 · Multi Filter','rolandDco'],
-    ['Roland / Promars · Dual VCO','arpMono'],['Roland / Juno-6 · Ensemble','rolandDco'],
-    ['Roland / Juno-60 · Stored Ensemble','rolandDco'],['Roland / Juno-106 · Chorus Memory','rolandDco'],
-    ['Roland / JX-3P · Dual DCO','rolandDco'],['Roland / JX-8P · Expressive DCO','rolandDco'],
-    ['Roland / JX-10 · Super JX','rolandDco'],['Roland / TB-303 · Resonant Acid','arpMono'],
-    ['Roland / D-50 · Linear Arithmetic','rolandDigital'],['Roland / D-550 · Rack Arithmetic','rolandDigital'],
-    ['Roland / JD-800 · Four Tone Sliders','rolandDigital'],['Roland / JD-990 · Layer Memory','rolandDigital'],
-    ['Roland / JV-1080 · PCM Rack','rolandDigital'],['Roland / JV-2080 · Expansion Rack','rolandDigital'],
-    ['Roland / JP-8000 · Supersaw Motion','rolandHybrid'],['Roland / JP-8080 · Rack Supersaw','rolandHybrid'],
-    ['Roland / V-Synth · TimeTrip','rolandHybrid'],['Roland / V-Synth GT · Dual VariPhrase','rolandHybrid'],
-    ['Roland / System-8 · Plug Out','rolandHybrid'],['Roland / JD-XA · Analog Digital','rolandHybrid'],
-    ['Roland / Fantom · Multi Engine','rolandDigital'],['Roland / SH-4d · Four Part','rolandHybrid'],
-    ['Buchla / 100 Series · Touch Plate','buchlaComplex'],['Buchla / 200 Series · Complex Oscillator','buchlaComplex'],
-    ['Buchla / 500 Series · Programmed Voltage','buchlaFunction'],['Buchla / 300 Series · Algorithmic Cabinet','buchlaFunction'],
-    ['Buchla / Music Easel · Stored Program','buchlaComplex'],['Buchla / Touché · Poly Function','buchlaFunction'],
-    ['Buchla / 400 · Drawable Wavetable','buchlaComplex'],['Buchla / 700 · FM Touch','buchlaFunction'],
-    ['Buchla / 200e · Preset Voltage','buchlaComplex'],['Buchla / Easel Command · Modern Touch','buchlaComplex'],
-    ['Buchla / Ziggy · Folded Voice','buchlaComplex'],['Buchla / 259 · Principal Modulator','buchlaComplex'],
-    ['Buchla / 292 · Low Pass Gate','buchlaLpg'],['Buchla / 248 MARF · Arbitrary Function','buchlaFunction'],
-    ['Buchla / 266 · Source of Uncertainty','buchlaFunction'],['Buchla / 261e · Spectral Fold','buchlaComplex'],
-    ['Buchla / 259e · Morphable Spectrum','buchlaComplex'],['Buchla / 281e · Quad Function','buchlaFunction']
+  const historicInstruments=[];
+  const archiveGroups=[
+    {prefix:'ARCHIVE MONO',names:['monoCore','monoCore','monoCore','polyAnalog','monoCore','monoCore','lowPassGate','monoCore','monoCore','polyAnalog','monoCore','monoCore','monoCore','polyCore','monoCore','monoCore','polyAnalog','monoCore','lowPassGate','monoCore','monoCore','monoCore','monoCore','functionGenerator']},
+    {prefix:'ARCHIVE POLY',names:['polyCore','polyAnalog','polyAnalog','ensembleCore','polyCore','ensembleCore','hybridLayer','digitalLayer','digitalLayer','polyAnalog','ensembleCore','polyAnalog','hybridLayer','digitalLayer','digitalLayer','hybridLayer','hybridLayer','digitalLayer','hybridLayer','ensembleCore','digitalLayer','hybridLayer','polyCore','ensembleCore','polyAnalog','digitalLayer','hybridLayer','ensembleCore','polyCore','digitalLayer','hybridLayer','polyCore']},
+    {prefix:'ARCHIVE MODULAR',names:['complexOscillator','complexOscillator','functionGenerator','functionGenerator','complexOscillator','functionGenerator','complexOscillator','functionGenerator','complexOscillator','complexOscillator','complexOscillator','complexOscillator','lowPassGate','functionGenerator','functionGenerator','complexOscillator','complexOscillator','functionGenerator']}
   ];
+  const archiveTitles=['Copper Matrix','Pressure Ribbon','Three Oscillator','Portable Duet','Stored Contour','Bright Ladder','Road Bass','Spring Ensemble','Wide Choir','Four Voice Layer','Slider Sequence','Compact Brass','Glass Poly','Memory Bloom','Manual Voltage','Touch Plate','Complex Carrier','Programmed Motion','Folded Spectrum','Westward Current','Resonant Gate','Arbitrary Function','Tidal Modulator','Random Voltage','Layered Console','Signal Garden','Phase Register','Spectral Memory','Hybrid Pluck','Vocal Carrier','Vector Strings','Crossfade Organ','Sampled Attack','Digital Choir','Multitimbral Field','Sequence Brass','Clocked Impact','Granular Surface','Air Column','FM Shard','Wave Memory','Analog Horizon','Copper Echo','Transient Keys','Soft Ensemble','Resonant Pluck','Folded Brass','Four Part Motion','Patchfield Bloom','Adaptive Spectrum','Mechanical Tines','Subharmonic Bed','Modal Ring','Pulse Garden','Wide Detune','Glass Attack','Moving Register','Afterimage Choir','Voltage Steps','Stereo Current','Low Pass Bloom','Northstar Poly','Ghost Circuit','Spectral Brass','Evolving Wood','Mallet Array','Envelope Map','Crystalline Bass','Random Choir','Bright Register','Long Release','Tuned Noise','Final Contour','Signal Horizon'];
+  let archiveOffset=0;
+  for(const group of archiveGroups)group.names.forEach((recipe,i)=>{
+    historicInstruments.push([group.prefix+' / '+String(i+1).padStart(2,'0')+' · '+archiveTitles[archiveOffset++],recipe]);
+  });
   historicInstruments.forEach(([name,recipe],i)=>{
     const b=archiveRecipes[recipe],phase=((i*5)%17)/16,cycle=((i*7)%13)/12,clamp=x=>Math.max(0,Math.min(1,x));
     const data={...b,level:.56+(i%4)*.025,waveform:(b.waveform+i%3)%4,
@@ -508,8 +507,8 @@
       table_mix:clamp(b.table_mix+phase*.22),table_x:phase,table_y:cycle,orbit_depth:.08+phase*.6,orbit_rate:.07+cycle*.72,
       orbit_shape:(i%4)/3,orbit_sync:i%3===0?1:0,spectral_mix:clamp(b.spectral_mix+cycle*.22),spectral_x:phase,
       spectral_y:cycle,spectral_motion:.08+phase*.78,spectral_rate:.06+cycle*.76};
-    const target=recipe==='buchlaFunction'?20:(recipe==='arpStrings'||recipe==='rolandDco'?15:5);
-    data._profile=[data.spectral_mix,data.table_x,data.table_y,data.orbit_depth,data.orbit_rate,.08+phase*.65,.08+cycle*.58,target,i%4,recipe.startsWith('buchla')?1:0];
+    const target=recipe==='functionGenerator'?20:(recipe==='ensembleCore'||recipe==='polyAnalog'?15:5);
+    data._profile=[data.spectral_mix,data.table_x,data.table_y,data.orbit_depth,data.orbit_rate,.08+phase*.65,.08+cycle*.58,target,i%4,['complexOscillator','lowPassGate','functionGenerator'].includes(recipe)?1:0];
     voices.push([name,data]);
   });
 
@@ -597,7 +596,7 @@
         ['Tape Flute Layer',{waveform:0,attack:.16,decay:.6,sustain:.64,release:.62,spread:.8,spectral_mix:.44,vibrato:.08}],
         ['Tape String Layer',{waveform:1,attack:.28,decay:.66,sustain:.76,release:.78,spread:.9,table_mix:.18,spectral_mix:.4}]
       ]],
-    ['KORG DESIGN ARCHIVE',
+    ['DIGITAL KEYBOARD ARCHIVE',
       {waveform:2,level:.59,attack:.025,decay:.44,sustain:.56,release:.24,cutoff:.66,resonance:.24,vibrato:.04,
         fifth:0,sub:.12,drive:.14,fm_depth:.12,fm_ratio:.4,pulse_width:.5,noise:.014,osc2_shape:.67,
         osc2_interval:.5,osc2_mix:.26,osc2_width:.5,filter_env:.34,filter_decay:.36,velocity:.82,spread:.46,
@@ -616,7 +615,7 @@
         ['Analog Revival Mono',{waveform:2,cutoff:.48,resonance:.34,drive:.24,sub:.18,filter_env:.55}],
         ['Digital Workstation Bed',{waveform:1,attack:.28,decay:.68,sustain:.74,release:.72,spread:.86,table_mix:.42,spectral_mix:.44}]
       ]],
-    ['YAMAHA DESIGN ARCHIVE',
+    ['HYBRID KEYBOARD ARCHIVE',
       {waveform:1,level:.59,attack:.08,decay:.48,sustain:.62,release:.42,cutoff:.69,resonance:.14,vibrato:.05,
         fifth:0,sub:.05,drive:.08,fm_depth:.3,fm_ratio:.5,pulse_width:.5,noise:.01,osc2_shape:.3,
         osc2_interval:.5,osc2_mix:.2,osc2_width:.5,filter_env:.18,filter_decay:.38,velocity:.84,spread:.62,
@@ -647,8 +646,15 @@
     voices.push([family+' / '+name,data]);
   });
 
-  const voiceKeys=['waveform','level','attack','decay','sustain','release','cutoff','resonance','vibrato','fifth','sub','drive','fm_depth','fm_ratio','pulse_width','noise','osc2_shape','osc2_interval','osc2_mix','osc2_width','filter_env','filter_decay','velocity','spread','table_mix','table_x','table_y','orbit_depth','orbit_rate','orbit_shape','orbit_sync','spectral_mix','spectral_x','spectral_y','spectral_motion','spectral_rate'];
-  voices.forEach(([,voice])=>{if(!Number.isFinite(voice.orbit_sync))voice.orbit_sync=0;});
+  const voiceKeys=['waveform','level','attack','decay','sustain','release','cutoff','resonance','synth_filter_mode','vibrato','fifth','sub','drive','fm_depth','fm_ratio','pulse_width','noise','osc2_shape','osc2_interval','osc2_mix','osc2_width','filter_env','filter_decay','velocity','spread','table_mix','table_x','table_y','orbit_depth','orbit_rate','orbit_shape','orbit_sync','spectral_mix','spectral_x','spectral_y','spectral_motion','spectral_rate','fx_delay','fx_feedback','fx_space','fx_mix','fx_crush','synth_send','drum_send','lfo1_rate','lfo1_depth','lfo1_target','lfo1_shape','lfo1_sync','lfo2_rate','lfo2_depth','lfo2_target','lfo2_shape','lfo2_sync'];
+  const voiceDefaults={waveform:0,level:.72,attack:.02,decay:.48,sustain:.78,release:.35,cutoff:.78,resonance:.12,
+    synth_filter_mode:4/7,vibrato:.15,fifth:.22,sub:.08,drive:.12,fm_depth:0,fm_ratio:.34,pulse_width:.5,noise:0,
+    osc2_shape:0,osc2_interval:.25,osc2_mix:0,osc2_width:.5,filter_env:0,filter_decay:.35,velocity:1,spread:1,
+    table_mix:0,table_x:.35,table_y:.5,orbit_depth:0,orbit_rate:.3,orbit_shape:0,orbit_sync:0,
+    spectral_mix:0,spectral_x:.5,spectral_y:.5,spectral_motion:0,spectral_rate:.25,
+    fx_delay:.38,fx_feedback:.28,fx_space:.18,fx_mix:.12,fx_crush:0,synth_send:.7,drum_send:.35,
+    lfo1_rate:.25,lfo1_depth:0,lfo1_target:0,lfo1_shape:0,lfo1_sync:0,lfo2_rate:.5,lfo2_depth:0,lfo2_target:0,lfo2_shape:0,lfo2_sync:0};
+  voices.forEach(([,voice])=>{for(const key of voiceKeys)if(!Number.isFinite(voice[key]))voice[key]=voiceDefaults[key]??0;});
   const impactNames=['Dry Room / Close','Dry Room / Driven','Industrial / Press','Industrial / Furnace',
     'Alloy / Shards','Alloy / Cymbals','Heavy Circuit / Body','Heavy Circuit / Crush',
     'Broken Radio / Static','Broken Radio / Burst','Cavern / Hollow','Cavern / Space',

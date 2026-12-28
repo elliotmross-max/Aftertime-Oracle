@@ -23,6 +23,14 @@
     {id:'glacier',name:'GLACIER / BLUE',kind:'peaks',sky:['#142947','#447799','#9bbecb'],land:['#315b77','#51869e','#a6d2d7']},
     {id:'storm',name:'STORM / PLAINS',kind:'storm',sky:['#131c2c','#39475b','#87969d'],land:['#27343a','#41534b','#687157']},
     {id:'cityday',name:'CITY / DAYBREAK',kind:'city',sky:['#466480','#91a3ac','#d4b694'],land:['#33424b','#52626b','#79898a']},
+    {id:'strata',name:'GEOLOGICAL / STRATA',kind:'geology',sky:['#10151c','#31343a','#716957'],land:['#292724','#80583f','#c39462']},
+    {id:'tectonic',name:'GEOLOGICAL / TECTONIC SCAN',kind:'tectonic',sky:['#071016','#122b31','#40564f'],land:['#14282a','#49756f','#b3a477']},
+    {id:'satellite-visible',name:'SATELLITE / VISIBLE SURVEY',kind:'satellite-visible',sky:['#050b12','#12252a','#495a51'],land:['#203b35','#59735c','#a6a073']},
+    {id:'satellite-thermal',name:'SATELLITE / THERMAL SIGNATURE',kind:'satellite-thermal',sky:['#10091a','#36113f','#172d4a'],land:['#221136','#9a2847','#f1a34d']},
+    {id:'satellite-radar',name:'SATELLITE / RADAR ALTITUDE',kind:'satellite-radar',sky:['#080d16','#111c2b','#1c2732'],land:['#111c27','#35546a','#9ba68e']},
+    {id:'lunar-survey',name:'ASTRONOMY / LUNAR SURVEY',kind:'lunar',sky:['#02040c','#090e1d','#172036'],land:['#282a30','#66666a','#c1bdb1']},
+    {id:'deep-sky-survey',name:'ASTRONOMY / DEEP SKY PLATE',kind:'star-survey',sky:['#02030b','#090a21','#21183b'],land:['#111327','#263455','#756280']},
+    {id:'steam-yard',name:'STEAM YARD / NIGHT SERVICE',kind:'steam-yard',sky:['#070d17','#1a2832','#624b3e'],land:['#12171a','#2c3030','#8f684b']},
   ];
   const cache = new Map();
 
@@ -52,6 +60,16 @@
 
   function proceduralWorld(ctx,w,h,env,rnd){
     const k=env.kind,land=env.land,hor=h*.58;
+    if(k==='steam-yard'){
+      // The plate is an original night railway scene, rendered from simple
+      // geometry so the moving locomotive can remain light enough for Move.
+      for(let i=0;i<120;i++){const x=rnd()*w,y=rnd()*h*.52;ctx.fillStyle=`rgba(210,222,222,${.12+rnd()*.42})`;ctx.fillRect(x,y,1+rnd(),1+rnd());}
+      for(let i=0;i<18;i++){const x=i*w/18,bw=w*(.025+rnd()*.035),bh=h*(.12+rnd()*.23),y=h*.71-bh;ctx.fillStyle=land[i%3];ctx.fillRect(x,y,bw,bh);ctx.fillStyle='rgba(221,173,112,.35)';for(let wx=x+5;wx<x+bw-3;wx+=9)for(let wy=y+7;wy<h*.7;wy+=13)if(rnd()>.35)ctx.fillRect(wx,wy,2,3);}
+      ctx.fillStyle='#171b1b';ctx.fillRect(0,h*.72,w,h*.28);
+      for(let track=0;track<3;track++){const y=h*(.77+track*.09);ctx.strokeStyle='#777268';ctx.lineWidth=Math.max(1,h*.006);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y-h*.11);ctx.stroke();ctx.beginPath();ctx.moveTo(0,y+h*.035);ctx.lineTo(w,y-h*.075);ctx.stroke();for(let x=0;x<w;x+=Math.max(14,w*.026)){const yy=y-(x/w)*h*.11;ctx.fillStyle='#594f43';ctx.fillRect(x,yy,Math.max(4,w*.01),h*.025);}}
+      ctx.strokeStyle='rgba(213,177,126,.24)';ctx.lineWidth=1;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(w*(.1+i*.2),h*.23);ctx.lineTo(w*(.13+i*.19),h*.66);ctx.stroke();}
+      return;
+    }
     const stars=['nebula','station','aurora'].includes(k);
     if(stars)for(let i=0;i<260;i++){ctx.fillStyle=`rgba(220,235,250,${.2+rnd()*.7})`;ctx.fillRect(rnd()*w,rnd()*h*.7,1+rnd()*2,1+rnd()*2);}
     if(k==='nebula'||k==='aurora'){
@@ -63,6 +81,41 @@
       ctx.strokeStyle='#90acb6';ctx.lineWidth=h*.012;for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(x,y,w*(.1+i*.035),h*(.035+i*.01),-.23,0,Math.PI*2);ctx.stroke();}return;
     }
     if(k==='nebula')return;
+    if(k==='geology'||k==='tectonic'||k==='satellite-visible'||k==='satellite-thermal'||k==='satellite-radar'||k==='lunar'||k==='star-survey'){
+      // Survey imagery is drawn as original procedural cartography. It uses
+      // contour, scan and orbital cues instead of pretending to be real data.
+      const warm=k==='satellite-thermal',radar=k==='satellite-radar',lunar=k==='lunar',deep=k==='star-survey';
+      if(deep){
+        for(let i=0;i<430;i++){const x=rnd()*w,y=rnd()*h,r=.45+rnd()*1.7;ctx.fillStyle=`rgba(210,225,255,${.18+rnd()*.7})`;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+        for(let n=0;n<4;n++){const x=w*(.18+rnd()*.64),y=h*(.14+rnd()*.48),rx=w*(.035+rnd()*.055),ry=rx*(.48+rnd()*.3);const g=ctx.createRadialGradient(x,y,1,x,y,rx*2.8);g.addColorStop(0,'rgba(168,139,211,.28)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(x-rx*3,y-ry*3,rx*6,ry*6);ctx.strokeStyle='rgba(198,205,236,.32)';for(let j=0;j<3;j++){ctx.beginPath();ctx.ellipse(x,y,rx*(.55+j*.27),ry*(.55+j*.28),rnd()*.5,0,Math.PI*2);ctx.stroke();}}
+      }else{
+        // Broad land masses plus nested height contours.
+        const palette=warm?['#29133e','#6b2050','#bf3d4c','#f7a54b','#ffe49a']:
+          lunar?['#202329','#494b50','#777875','#a9a79f','#d4d0c2']:
+          radar?['#172434','#284962','#417184','#83998c','#d1c49a']:
+          k==='tectonic'?['#11292d','#27534e','#508479','#a09a6c','#dfbe82']:
+          ['#182a25','#3c5b43','#6f8054','#b09a69','#e2c98d'];
+        const cells=warm?30:48,rows=warm?20:27;
+        for(let y=0;y<rows;y++)for(let x=0;x<cells;x++){
+          const nx=x/cells,ny=y/rows,warp=Math.sin(nx*17+ny*9+env.id.length)*.065+Math.cos(ny*21-nx*4)*.035;
+          const height=(Math.sin(nx*7+warp*10)+Math.cos(ny*8-warp*7)+Math.sin((nx+ny)*13+warp*8))/6+.5;
+          const band=Math.max(0,Math.min(4,Math.floor(height*5)));
+          ctx.fillStyle=palette[band];ctx.globalAlpha=.62+rnd()*.35;
+          const px=x*w/cells,py=y*h/rows;ctx.fillRect(px,py,w/cells+1,h/rows+1);
+        }ctx.globalAlpha=1;
+        if(k==='geology'||k==='tectonic'){
+          for(let layer=0;layer<9;layer++){const y=h*(.24+layer*.071),phase=rnd()*8;ctx.beginPath();for(let x=0;x<=w;x+=7){const yy=y+Math.sin(x/w*10+phase)*h*.025+Math.sin(x/w*27+phase*.6)*h*.007;x?ctx.lineTo(x,yy):ctx.moveTo(x,yy);}ctx.strokeStyle=`rgba(228,207,160,${.13+rnd()*.17})`;ctx.lineWidth=1;ctx.stroke();}
+          if(k==='tectonic'){ctx.strokeStyle='rgba(255,220,165,.68)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w*.17,h*.18);ctx.lineTo(w*.28,h*.37);ctx.lineTo(w*.42,h*.46);ctx.lineTo(w*.54,h*.62);ctx.lineTo(w*.72,h*.81);ctx.lineTo(w*.87,h*.94);ctx.stroke();}
+        }
+        if(lunar){for(let i=0;i<95;i++){const x=rnd()*w,y=h*(.2+rnd()*.78),r=2+rnd()*h*.035;ctx.strokeStyle='rgba(232,230,220,.26)';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();}}
+        if(k==='satellite-visible'){
+          const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,'rgba(128,196,223,.08)');g.addColorStop(.5,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(233,191,103,.12)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+        }
+        // Crosshair and registration marks make these read as survey plates.
+        if(!warm&&!deep){ctx.save();ctx.strokeStyle=radar?'rgba(132,210,224,.2)':'rgba(225,226,203,.2)';ctx.lineWidth=1;for(let x=w*.1;x<w;x+=w*.1){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=h*.1;y<h;y+=h*.1){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}ctx.restore();}
+      }
+      return;
+    }
     if(k==='city'||k==='alley'){
       for(let i=0;i<65;i++){const bw=w*(.015+rnd()*.045),bh=h*(.12+rnd()*.5),x=rnd()*w,y=h*.8-bh;
         ctx.fillStyle=land[i%3];ctx.fillRect(x,y,bw,bh);
@@ -146,11 +199,27 @@
     ctx.drawImage(base, 0, 0, width, height);
     const frame = Number(options.frame) || 0, motion = Math.max(0, Math.min(1, Number(options.motion) || 0));
     if(env.kind){
+      if(['geology','tectonic','satellite-visible','satellite-thermal','satellite-radar','lunar','star-survey'].includes(env.kind)){
+        const scan=frame*(.001+motion*.004),thermal=env.kind==='satellite-thermal',radar=env.kind==='satellite-radar';
+        ctx.save();ctx.globalAlpha=.28;
+        if(thermal){const y=(scan*height*1.4)%height;const g=ctx.createLinearGradient(0,y-20,0,y+20);g.addColorStop(0,'rgba(255,191,93,0)');g.addColorStop(.5,'rgba(255,195,104,.35)');g.addColorStop(1,'rgba(255,191,93,0)');ctx.fillStyle=g;ctx.fillRect(0,y-20,width,40);}
+        else if(radar){const x=(scan*width*1.2)%width;ctx.fillStyle='rgba(123,205,225,.25)';ctx.fillRect(x-2,0,4,height);}
+        else {const y=(scan*height)%height;ctx.fillStyle='rgba(220,232,221,.2)';ctx.fillRect(0,y,width,1);}
+        ctx.restore();
+      }
       const count=env.kind==='storm'?100:35;
       for(let i=0;i<count;i++){
         const x=(i*83+frame*(.12+motion*.5))%(width+30)-15,y=(i*47+frame*(env.kind==='storm'?1:.15))%height;
         ctx.fillStyle=env.kind==='storm'?'rgba(190,215,224,.20)':'rgba(180,220,230,.12)';
         ctx.fillRect(x,y,env.kind==='storm'?1:3,env.kind==='storm'?9:2);
+      }
+      if(env.kind==='steam-yard'){
+        const travel=(frame*(.28+motion*.86))%(width*1.7)-width*.72,base=height*.72,unit=Math.max(1,Math.min(width,height)/320);
+        ctx.save();ctx.translate(travel,0);ctx.fillStyle='#17191a';ctx.strokeStyle='rgba(211,186,143,.72)';ctx.lineWidth=1.2*unit;
+        for(let car=0;car<4;car++){const x=car*width*.16;ctx.fillRect(x,base-height*.16,width*.145,height*.13);ctx.strokeRect(x,base-height*.16,width*.145,height*.13);ctx.fillStyle='rgba(230,188,128,.58)';ctx.font=`bold ${Math.max(8,height*.035)}px monospace`;ctx.fillText(car===1?'AFTERTIME / NIGHT SERVICE':'ORACLE YARD',x+width*.012,base-height*.08);ctx.fillStyle='#17191a';for(const wheel of [x+width*.03,x+width*.105]){ctx.beginPath();ctx.arc(wheel,base-height*.025,height*.018,0,Math.PI*2);ctx.fill();ctx.stroke();}}
+        const lx=width*.64;ctx.fillRect(lx,base-height*.19,width*.17,height*.16);ctx.strokeRect(lx,base-height*.19,width*.17,height*.16);ctx.fillRect(lx+width*.035,base-height*.27,width*.06,height*.09);ctx.fillRect(lx+width*.02,base-height*.30,width*.09,height*.035);ctx.fillRect(lx+width*.145,base-height*.25,width*.03,height*.06);ctx.beginPath();ctx.ellipse(lx+width*.14,base-height*.03,height*.025,height*.025,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+        for(let puff=0;puff<7;puff++){const rise=((frame*.35+puff*13)%95)/95,px=lx+width*.08+Math.sin(frame*.015+puff)*width*.012,py=base-height*.32-rise*height*.3,rad=height*(.012+rise*.045);ctx.beginPath();ctx.arc(px,py,rad,0,Math.PI*2);ctx.fillStyle=`rgba(176,183,179,${.18*(1-rise)})`;ctx.fill();}
+        ctx.restore();
       }
     }
     if (env.id === 'underwater') {

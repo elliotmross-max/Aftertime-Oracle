@@ -33,5 +33,5 @@ for(const [activity,expectedMode,expectedLayer] of [['Flying','aircraft','aircra
 }
 assert.equal(flight.layer.call(null),flight.layer(),'layer mapping stays available');
 const pages=fs.readFileSync(path.join(root,'stargate-pages.js'),'utf8');
-assert.match(pages,/\['TRAVEL',\['TRAVEL'\]\]/,'Travel is a top-level Stargate section');
+assert.match(pages,/\['TRAVEL',\s*\['TRAVEL'\]\]/,'Travel is a top-level Stargate section');
 console.log('Travel section visibility, activity selection and scene activation passed');

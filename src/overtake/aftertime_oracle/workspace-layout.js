@@ -5,6 +5,12 @@
   const studio=document.querySelector('.studio'), dock=studio.querySelector('.preview-dock');
   const panel=studio.querySelector('.parameter-scroll'), bar=studio.querySelector('.operator-bar');
   if(!dock||!panel||!bar)return;
+  const fullStudioLink=document.getElementById('full-studio-link');
+  if(fullStudioLink){
+    fullStudioLink.href=window.location.href;
+    fullStudioLink.hidden=window.parent===window;
+    fullStudioLink.title='Open the same live Aftertime Oracle workspace as a full browser page';
+  }
   const map=dock.querySelector('.canvas-map');
   if(map){
     const details=document.createElement('details');details.className='gesture-settings';
@@ -36,9 +42,19 @@
     const recordLink=links.querySelector('#capture-view');
     const status=links.querySelector('#musical-state');
     if(status)studio.querySelector('.header-actions').append(status);
+    const menuActions=new WeakMap();
+    items.addEventListener('click',event=>{
+      let button=event.target.closest?.('button');
+      if(!button){
+        const x=event.clientX,y=event.clientY;
+        button=[...items.querySelectorAll('button')].find(candidate=>{const r=candidate.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;});
+      }
+      const action=button&&menuActions.get(button);if(!action)return;
+      action();queueMicrotask(()=>{menu.open=false;});
+    });
     function menuButton(name,action){
       const button=document.createElement('button');button.type='button';button.textContent=name;
-      button.addEventListener('click',()=>{menu.open=false;action();});items.append(button);
+      menuActions.set(button,action);items.append(button);
     }
     const dialog=document.createElement('dialog');dialog.className='oracle-manual-dialog';
     const heading=document.createElement('header');heading.textContent='FIELD MANUAL';
@@ -66,7 +82,11 @@
     const exit=document.createElement('button');exit.type='button';exit.textContent='RETURN TO STUDIO';
     const separate=document.createElement('button');separate.type='button';separate.textContent='OPEN SEPARATE WINDOW';
     const feedback=document.createElement('span');feedback.setAttribute('role','status');
-    function closeRecord(){dock.classList.remove('inline-record-view');recordBar.remove();}
+    let recordWorkspaceMode=null;
+    function closeRecord(){
+      dock.classList.remove('inline-record-view');recordBar.remove();
+      if(recordWorkspaceMode){window.aftertimeSelectWorkspace?.(recordWorkspaceMode);recordWorkspaceMode=null;}
+    }
     exit.onclick=closeRecord;
     separate.onclick=()=>{
       const url=new URL(window.location.href);url.searchParams.set('capture','1');
@@ -75,8 +95,11 @@
     };
     recordBar.append(exit,separate,feedback);
     menuButton('16:9 RECORD VIEW',()=>{
+      recordWorkspaceMode=document.querySelector('.studio-dual-workspace')?.dataset.workspaceMode||'split';
+      window.aftertimeSelectWorkspace?.('visual');
       dock.classList.add('inline-record-view');dock.append(recordBar);exit.focus();
     });
+    menuButton('PROJECT',()=>window.aftertimeModuleBridge?.openPage('project'));
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&dock.classList.contains('inline-record-view'))closeRecord();});
     links.remove();
     menu.append(summary,items);

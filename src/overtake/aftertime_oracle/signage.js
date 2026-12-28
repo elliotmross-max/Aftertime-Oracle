@@ -9,12 +9,12 @@
     const box=document.createElement('fieldset');box.className='signage-controls';
     const legend=document.createElement('legend');legend.textContent='SIGNAGE / TITLE FX';box.append(legend);
     const label=document.createElement('label');label.textContent='TREATMENT ';
-    const select=document.createElement('select');
+    const select=document.createElement('select');select.dataset.signageSetting='style';
     for(const [value,name] of styles){const o=document.createElement('option');o.value=value;o.textContent=name;select.append(o);}
     select.value=state.style;select.onchange=()=>{state.style=select.value;cache=null;};label.append(select);box.append(label);
     for(const [key,name] of [['flicker','FLICKER'],['wear','WEAR'],['atmosphere','SMOKE / HALO'],['rate','ANIMATION RATE']]){
       const l=document.createElement('label'),i=document.createElement('input'),out=document.createElement('output');
-      l.textContent=name+' ';i.type='range';i.min=0;i.max=1;i.step=.01;i.value=state[key];
+      l.textContent=name+' ';i.dataset.signageSetting=key;i.type='range';i.min=0;i.max=1;i.step=.01;i.value=state[key];
       const update=()=>{state[key]=Number(i.value);out.textContent=Math.round(state[key]*100)+'%';};
       i.oninput=update;update();l.append(i,out);box.append(l);
     }
@@ -120,5 +120,7 @@
     if(title.motion==='SCROLL')x=((x+frame*3)%(w*1.7))-w*.35;
     target.save();target.globalAlpha=title.opacity;const scale=title.react?1+Math.max(0,Math.min(1,Number(energy)||0))*.18:1;target.translate(x,y);target.scale(scale,scale);target.drawImage(layer,-cx,-cy);target.restore();return true;
   }
-  window.aftertimeSignage={mount,draw,state};
+  function randomize(){state.style=styles[1+Math.floor(Math.random()*(styles.length-1))][0];state.flicker=Math.random();state.wear=Math.random();state.atmosphere=Math.random();state.rate=Math.random();cache=null;
+    document.querySelectorAll('[data-signage-setting]').forEach(el=>{const k=el.dataset.signageSetting;el.value=state[k];});}
+  window.aftertimeSignage={mount,draw,state,randomize};
 })();

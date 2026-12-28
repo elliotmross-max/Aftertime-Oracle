@@ -14,7 +14,7 @@ const ctx={console,Date,Math,Set,Map,Uint8Array,Float32Array,
  PaleGreen:43,TealGreen:12,PaleSeaGreen:53,SteelGrey:56,BlueViolet:18,MauveGrey:59,
  WhiteLedOff:0,WhiteLedDim:16,WhiteLedBright:124,
  shadow_set_param:(...x)=>calls.push(x),decodeDelta:x=>x===127?-1:x,
- clear_screen:()=>displayLines.length=0,print:(x,y,text)=>displayLines.push(String(text)),set_pixel:()=>{},
+ clear_screen:()=>displayLines.length=0,print:(x,y,text)=>displayLines.push(String(text)),set_pixel:()=>{},fill_rect:()=>{},draw_rect:()=>{},
  host_ensure_dir:()=>true,
  host_sampler_start:p=>{samplerCalls.push(['start',p]);hostRecordingPath=p;hostRecording=true;return true;},
  host_sampler_stop:()=>{samplerCalls.push(['stop']);hostRecording=false;return true;},
@@ -42,8 +42,15 @@ assert.notEqual(colorFor(3,12,0),colorFor(3,12,1),'percussion variations keep th
 vm.runInContext("for(let i=0;i<88;i++)voiceSettings[i]=[(i%4)*4,.5,.42,.55,.75,.5,.5,.5];values.pad_variants=''",ctx);
 const oscillatorPage=ctx.aftertimeSynthPages.find(p=>p.id===25);
 assert(oscillatorPage,'oscillator bank is present');
-assert.deepEqual(Array.from(oscillatorPage.keys),['waveform','pulse_width','osc2_shape','osc2_interval','osc2_mix','osc2_width','semitone_mode','osc2_semitones']);
-assert(!ctx.aftertimeSynthPages.some(p=>p.name==='PITCH TUNING'),'pitch controls stay in the oscillator bank');
+assert.deepEqual(Array.from(oscillatorPage.keys),['waveform','pulse_width','sub','noise','osc2_shape','osc2_interval','osc2_mix','osc2_width']);
+assert.deepEqual(Array.from(ctx.aftertimeSynthPages.find(p=>p.id===26).keys),['voice_mode','osc2_semitones','vibrato','fifth','sub','noise','spread','level']);
+const droneLayers=ctx.aftertimeSynthPages.find(p=>p.id===66);
+assert.deepEqual(Array.from(droneLayers.keys),['osc2_shape','osc2_interval','osc2_mix','fm_depth','fm_ratio','sub','fifth','spread']);
+assert.equal(vm.runInContext('PAGE_NAMES[66]',ctx),'DRONE / LAYERS','the new layer page is named on the Move OLED');
+assert.equal(vm.runInContext('PAGE_NAMES[67]',ctx),'SPECTRAL ORBIT','spectral orbit keeps its own page label');
+assert.equal(vm.runInContext('PAGE_NAMES[30]',ctx),'EXIT TO MOVE','synth page ids do not shadow the Move exit action');
+assert(vm.runInContext('menuPages().includes(66)&&menuPages().includes(67)',ctx),'jog navigation reaches drone layers and spectral orbit');
+assert(!ctx.aftertimeSynthPages.some(p=>p.name==='PITCH TUNING'),'pitch controls stay with the voice controls instead of a dedicated tuning page');
 const cc=(id,v=127)=>ctx.onMidiMessageInternal([0xb0,id,v]);
 function flushStepOutputs(){
  vm.runInContext('paintStepLeds()',ctx);
@@ -76,10 +83,13 @@ flushStepOutputs();assert.equal(buttonLeds.get(21),ctx.WhiteLedBright,'shortcut 
 cc(ctx.MoveSteps[11]);cc(ctx.MoveSteps[11],0);assert(calls.some(x=>x[1]==='overtake_dsp:hold'&&x[2]==='1'));
 cc(ctx.MoveSteps[12]);cc(ctx.MoveSteps[12],0);assert.equal(vm.runInContext('page===CLEAR_TRACK_PAGE',ctx),false,'Shift + Step 13 stays available to Schwung resume');
 assert.equal(ctx.aftertimeDrumBrowser.engines[9],'PHYSICAL MODEL','physical-model drum engine is named in the browser');
-assert.equal(ctx.aftertimeDrumBrowser.engines[10],'MACHINE RACK','Machinemodule-style rack is the eleventh selectable drum engine');
+assert.equal(ctx.aftertimeDrumBrowser.engines[10],'ORACLE RACK','Machinemodule-style rack is the eleventh selectable drum engine');
 assert.equal(ctx.aftertimeDrumBrowser.engines[11],'IMPACT LAB','physical-action synthesis is directly selectable');
 assert.equal(ctx.aftertimeDrumBrowser.foleyObjects[1],'Dice Tumble','physical-event voices have action names in the Move UI');
 vm.runInContext('trackMode=1;values.drum_engine=11;voiceSettings[0][0]=13;selectPage(32)',ctx);
+vm.runInContext('soundGroup=4;soundIndex=0',ctx);cc(ctx.MoveKnob1,1);
+assert.equal(vm.runInContext('soundIndex',ctx),1,'Move encoder CCs pass through the overlapping pad-ID range on the sound browser');
+vm.runInContext('soundGroup=5;soundIndex=7',ctx);
 assert.equal(vm.runInContext('soundGroup',ctx),5,'selecting a water-entry sound lands in Matter / Motion');
 assert.equal(vm.runInContext('soundIndex',ctx),7,'selected-object focus follows the active engine');
 vm.runInContext('soundGroup=4;browseSound(1,true)',ctx);
@@ -88,13 +98,50 @@ vm.runInContext('trackMode=1;page=6',ctx);
 assert.equal(vm.runInContext("PAGE_NAMES[40]",ctx),'ORACLE RETURN','the drum-fold page no longer collides with the Oracle return page');
 assert.equal(vm.runInContext('PAGE_NAMES[FOLD_PAGE]',ctx),'DRUM FOLD','the pad fold page has its own page id');
 for(const p of [6,20,39,52,7,8])assert.equal(vm.runInContext(`PARAM_BANKS[${p}].length`,ctx),8,'Move drum section '+p+' fills all eight encoders');
-assert([6,20,39,52,7,8].every(p=>vm.runInContext(`menuPages().includes(${p})`,ctx)),'jog navigation includes the Machine Rack encoder banks');
-assert.deepEqual(Array.from(vm.runInContext('menuPages().slice(1,7)',ctx)),[6,39,vm.runInContext('FOLD_PAGE',ctx),52,20,38],'pad sound pages are grouped before kit amp and bus pages');
+assert([6,20,39,52,7,8].every(p=>vm.runInContext(`menuPages().includes(${p})`,ctx)),'jog navigation includes the Oracle Rack encoder banks');
+assert.deepEqual(Array.from(vm.runInContext('menuPages().slice(1,9)',ctx)),[6,68,69,39,vm.runInContext('FOLD_PAGE',ctx),52,20,38],'pad voice, envelope, LFO, wave/fold, pad FX and kit pages are grouped in the jog menu');
+assert.equal(vm.runInContext('PARAM_BANKS[PAD_ENV_PAGE].length',ctx),8,'pad envelope has a full eight-encoder Move page');
+assert.equal(vm.runInContext('PARAM_BANKS[PAD_LFO_PAGE].length',ctx),8,'pad LFO has a full eight-encoder Move page');
+function packedHitMask(count,index){const digits=Array(Math.ceil(count/4)).fill(0);if(index>=0&&index<count)digits[index>>2]|=1<<(index&3);return digits.map(n=>n.toString(16)).join('');}
+let transportReply='';ctx.shadow_get_param=(slot,key)=>key==='overtake_dsp:rui_poll'?transportReply:'';
+const noteZero=vm.runInContext('padNote(0)',ctx),noteTop=vm.runInContext('padNote(31)',ctx);
+transportReply=`1:1:0:120:0:0:${packedHitMask(128,noteZero)}:${packedHitMask(88,0)}:${packedHitMask(73,36)}`;
+vm.runInContext('trackMode=0;page=0;values.seq_running=0;ledIndex=0;ledDirty=false;frame=1;tick()',ctx);
+assert.equal(stepLeds.get(ctx.MovePads[0]),ctx.BrightRed,'the real Move tick paints an actual sequencer note hit immediately');
+transportReply=`2:1:0:120:0:0:${packedHitMask(128,noteTop)}:${packedHitMask(88,0)}:${packedHitMask(73,36)}`;
+vm.runInContext('ledIndex=28;pollTransport()',ctx);
+assert.equal(vm.runInContext('ledIndex',ctx),28,'new note hits do not rewind the paced LED scan');
+assert.equal(stepLeds.get(ctx.MovePads[31]),ctx.BrightRed,'upper pads receive sequenced notes during a changing pattern');
+transportReply=`3:0:0:120:0:0:${packedHitMask(128,noteZero)}:${packedHitMask(88,4)}:${packedHitMask(73,37)}`;
+vm.runInContext('trackMode=1;page=0;selectedDrum=0;drumPitches=true;drumPitchOctave=0;voiceSettings[4][0]=4;values.seq_running=1;ledIndex=0;ledDirty=false;pollTransport()',ctx);
+assert.equal(vm.runInContext('values.seq_running',ctx),0,'transport poll reports its stopped state independently of a recent hit');
+assert.equal(stepLeds.get(ctx.MovePads[1]),ctx.White,'a snare hit flashes white so it is visible over its red role color');
+assert.equal(stepLeds.get(ctx.MovePads[5]),ctx.BrightRed,'the matching 16 Pitches pad flashes for the selected drum voice and pitch');
+transportReply=`3:0:0:120:0:0:${packedHitMask(128,-1)}:${packedHitMask(88,-1)}:${packedHitMask(73,-1)}`;
+vm.runInContext('pollTransport()',ctx);
+assert.equal(stepLeds.get(ctx.MovePads[1]),ctx.BrightRed,'the snare role color returns after its hit flash expires');
+assert.equal(stepLeds.get(ctx.MovePads[5]),ctx.LightGrey,'the 16 Pitches pad returns to its pitch-layout color after the hit expires');
+transportReply=`3:0:0:120:0:0:${packedHitMask(128,-1)}:${packedHitMask(88,4)}:${packedHitMask(73,-1)}`;
+vm.runInContext('selectedDrum=4;pollTransport()',ctx);
+assert.equal(stepLeds.get(ctx.MovePads[1]),ctx.BrightRed,'the selected white drum pad flashes red so the hit remains visible');
+transportReply=`3:0:0:120:0:0:${packedHitMask(128,-1)}:${packedHitMask(88,-1)}:${packedHitMask(73,-1)}`;
+vm.runInContext('pollTransport()',ctx);
+assert.equal(stepLeds.get(ctx.MovePads[1]),ctx.White,'the selected drum pad returns to white after its hit flash expires');
+transportReply=`4:1:0:120:0:0:${packedHitMask(128,noteZero)}:${packedHitMask(88,0)}:${packedHitMask(73,36)}`;
+vm.runInContext('trackMode=1;selectedDrum=0;drumPitches=true;values.seq_running=1;pollTransport()',ctx);
+assert.equal(stepLeds.get(ctx.MovePads[4]),ctx.BrightRed,'C pitch activity maps to the center pitch pad on the 16 Pitches layout');
+assert(uiSource.includes('seq_note_hits')&&uiSource.includes('seq_pad_hits'),'live sequenced-hit masks are consumed by the Move UI');
+assert(uiSource.includes('seq_pitch_hits')&&uiSource.includes('paintAllMovePads(priorHits)'),'pitch hit masks use the immediate Move LED path and restore previous pads');
 cc(ctx.MoveShift,0);
 vm.runInContext('page=20;focusPlayedDrum(4)',ctx);
-assert.equal(vm.runInContext('page',ctx),6,'playing a pad from the kit-level amp page opens that pad’s sound controls');
+assert.equal(vm.runInContext('page',ctx),0,'playing a pad from the kit-level page opens that pad’s global sound controls');
 vm.runInContext('page=39;focusPlayedDrum(5)',ctx);
 assert.equal(vm.runInContext('page',ctx),39,'playing another pad keeps the current pad-specific wavetable/fold page');
+vm.runInContext('page=PAD_ENV_PAGE;focusPlayedDrum(6)',ctx);
+assert.equal(vm.runInContext('page',ctx),vm.runInContext('PAD_ENV_PAGE',ctx),'playing another pad keeps the current envelope page');
+vm.runInContext('page=PAD_LFO_PAGE;focusPlayedDrum(7)',ctx);
+assert.equal(vm.runInContext('page',ctx),vm.runInContext('PAD_LFO_PAGE',ctx),'playing another pad keeps the current LFO page');
+vm.runInContext('page=39;selectedDrum=5',ctx);
 displayLines.length=0;vm.runInContext('bootUntil=0;noticeUntil=0;draw()',ctx);
 assert(displayLines.some(line=>line.includes('PAD 6 / DRUM WAVES / FOLD')),'OLED identifies the selected pad on its sound-design page');
 vm.runInContext('trackMode=1;page=9;values.drum_engine=8',ctx);calls.length=0;cc(ctx.MoveKnob1+3,1);
@@ -135,6 +182,16 @@ cc(ctx.MoveShift,0);
 cc(ctx.MoveMenu);cc(ctx.MoveShift);cc(ctx.MoveMenu);assert.equal(vm.runInContext('page===29',ctx),true);
 cc(ctx.MoveShift,0);
 vm.runInContext('trackMode=1',ctx);cc(118);assert.equal(vm.runInContext('page===SAMPLER_PAGE',ctx),true);
+// A normal track button selects and opens its track page on the press edge;
+// holding it still routes Volume to that track, and release completes cleanly.
+calls.length=0;
+vm.runInContext('track=0;trackMode=0;trackModes[1]=1;page=24;menuOpen=false;lastTrackClick=-1;lastTrackTime=0',ctx);
+cc(ctx.MoveRow2);
+assert.equal(vm.runInContext('track',ctx),1,'Track 2 selects immediately on button down');
+assert.equal(vm.runInContext('page',ctx),6,'Track 2 opens its drum sound page immediately');
+assert(calls.some(x=>x[1]==='overtake_dsp:track_select'&&x[2]==='1'),'immediate track selection reaches DSP');
+cc(79,1);assert(calls.some(x=>x[1]==='overtake_dsp:track_gain_1'),'holding the newly selected track still enables per-track volume');
+cc(ctx.MoveRow2,0);
 // Double-tap Track 1 to open its kit browser. Jog movement only previews the
 // highlighted kit; a pad uses the same visible 4x4 drum mapping as playback.
 calls.length=0;
@@ -157,4 +214,28 @@ assert.equal(vm.runInContext('page===0',ctx),true,'committing a kit returns to t
 calls.length=0;vm.runInContext('values.kit_preset=1;selectPage(12)',ctx);cc(ctx.MoveMainKnob,1);cc(ctx.MoveBack);
 assert.equal(vm.runInContext('page===0&&!browserFromTrack',ctx),true,'Back exits the kit browser');
 assert(!calls.some(x=>x[1]==='overtake_dsp:kit_preset'),'Back cancels without changing the loaded kit');
-console.log('Shift LEDs, navigation, drum preview mapping, kit load/cancel, HOLD and host resampler passed');
+calls.length=0;
+cc(ctx.MoveDelete);cc(ctx.MoveDelete,0);
+assert.deepEqual(calls.filter(x=>x[1]==='overtake_dsp:track_clear').map(x=>x[2]),['0','1','2','3'],'pressing X alone clears the current sequence across all four tracks');
+calls.length=0;
+cc(ctx.MoveDelete);cc(ctx.MovePlay);cc(ctx.MoveDelete,0);
+assert.deepEqual(calls.filter(x=>x[1]==='overtake_dsp:track_clear').map(x=>x[2]),['0','1','2','3'],'X + Play is also a four-track clear gesture');
+calls.length=0;
+cc(ctx.MoveDelete);cc(ctx.MoveRow3);cc(ctx.MoveRow3,0);cc(ctx.MoveDelete,0);
+assert.deepEqual(calls.filter(x=>x[1]==='overtake_dsp:track_clear').map(x=>x[2]),['2'],'X + track button still clears only that track');
+calls.length=0;
+vm.runInContext("page=47;shiftHeld=false;values.ghost_record_armed=0;values.ghost_meta='0,16,1,4,0,16,0,0';values.ghost_data=Array.from({length:16},(_,i)=>i===4?'3,0.500,0.400,0.300,0.200,0.100,0.600,0.700,0.800':'-1,0,0,0,0,0,0,0,0').join('|')",ctx);
+cc(ctx.MoveRec);
+assert.equal(vm.runInContext('Number(values.ghost_record_armed)',ctx),1,'Record on the audio performance page arms ghost macro recording');
+assert(calls.some(x=>x[1]==='overtake_dsp:ghost_record_armed'&&x[2]==='1'));
+assert.equal(vm.runInContext('page===47&&perfKind()===0&&decodeDelta(1)===1',ctx),true,'test is on audio performance page with a nonzero encoder delta');
+vm.runInContext('paintControlButtons()',ctx);
+assert.equal(buttonLeds.get(ctx.MoveRec),ctx.BrightRed,'ghost macro record arm lights Move Record red');
+cc(ctx.MoveKnob1,1);
+const macroWrite=calls.find(x=>x[1]==='overtake_dsp:ghost_clip_macro');
+assert(macroWrite,'turning a master macro encoder writes into the active ghost clip');
+assert.match(macroWrite[2],/^0,0,4,0,/,'encoder automation is written to the current audio ghost step');
+assert(Number(vm.runInContext("values.ghost_data.split('|')[4].split(',')[1]",ctx))>.5,'the live ghost step macro value changes with the encoder');
+cc(ctx.MoveRec);
+assert.equal(vm.runInContext('Number(values.ghost_record_armed)',ctx),0,'Record disarms ghost macro recording');
+console.log('Shift LEDs, navigation, four-track/targeted deletion, drum preview mapping, kit load/cancel, HOLD and host resampler passed');

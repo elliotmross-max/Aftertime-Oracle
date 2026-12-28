@@ -9,6 +9,7 @@
   const limit=240,life=[1100,800,1800,1300,1600,1100,1100,1400,1100,1100,1000,1500,1200];
   function add(id,x,y,pressure,down,selectedMode=selected()){
     window.aftertimeGestures?.pointer(id,x,y,pressure,down);
+    window.aftertimePaintbrush?.input(id,x,y,pressure,down);
     if(selectedMode>=13){window.aftertimeActions?.input(id,x,y,pressure,down,selectedMode-13);points.set(id,{x,y,time:performance.now(),pressure});return;}
     const now=performance.now(),p=points.get(id);
     if(down||!p||now-p.time>25){
@@ -17,7 +18,7 @@
     }
     points.set(id,{x,y,time:now,pressure:pressure||.5});
   }
-  function release(id){window.aftertimeGestures?.release(id);points.delete(id);window.aftertimeActions?.release(id);}
+  function release(id){window.aftertimeGestures?.release(id);window.aftertimePaintbrush?.release(id);points.delete(id);window.aftertimeActions?.release(id);}
   function inject(id,x,y,pressure,down,selectedMode=selected()){add('popup-'+id,x,y,pressure,down,selectedMode);}
   function mount(el){
     canvas=el;const select=document.getElementById('touch-mode');
@@ -40,7 +41,7 @@
       const refresh=()=>o.textContent=Math.round(settings[key]*100)+'%';
       i.oninput=()=>{settings[key]=Number(i.value);refresh();};refresh();l.append(i,o);root.append(l);
     }
-    const note=document.createElement('small');note.textContent='Choose a touch effect above the preview, then drag across the field. Pen pressure changes the brush size.';root.append(note);window.aftertimeActions?.mount(root);window.aftertimeTouchPresets?.mount(root);
+    const note=document.createElement('small');note.textContent='Choose a touch effect above the preview, then drag across the field. Pen pressure changes the brush size.';root.append(note);window.aftertimePaintbrush?.mount(root);window.aftertimeActions?.mount(root);window.aftertimeTouchPresets?.mount(root);
   }
   function distort(ctx,w,h,m,age,frame){
     if(!canvas)return;
@@ -62,8 +63,9 @@
     if(m.mode===12)ctx.transform(1,0,a*.85,1,0,0);
     ctx.drawImage(scratch,-x,-y,w,h);ctx.restore();
   }
-  function draw(ctx,w,h,{frame=0}={}){
+  function draw(ctx,w,h,{frame=0,link=null}={}){
     window.aftertimeActions?.draw(ctx,w,h);
+    window.aftertimePaintbrush?.draw(ctx,w,h,{frame,link});
     if(!marks.length)return;
     const now=performance.now(),unit=Math.min(w,h);
     while(marks.length&&now-marks[0].time>3600)marks.shift();
@@ -105,11 +107,12 @@
     }
     for(const k of Object.keys(settings))if(Number.isFinite(config[k]))settings[k]=Math.max(0,Math.min(1,config[k]));
     if(config.action)window.aftertimeActions?.configure(config.action);
+    if(config.paintbrush)window.aftertimePaintbrush?.configure(config.paintbrush);
     if(config.burn)window.aftertimeDissolve?.configure(config.burn);
     if(config.gestures)window.aftertimeGestures?.configure(config.gestures);
     document.querySelectorAll('[data-touch-setting]').forEach(i=>{const k=i.dataset.touchSetting;i.value=settings[k];i.dispatchEvent(new Event('input'));});
     marks.length=0;
   }
-  function snapshot(){return {mode,...settings,action:{...window.aftertimeActions?.settings},burn:{...window.aftertimeDissolve?.settings},gestures:window.aftertimeGestures?.snapshot()};}
+  function snapshot(){return {mode,...settings,action:{...window.aftertimeActions?.settings},paintbrush:window.aftertimePaintbrush?.snapshot(),burn:{...window.aftertimeDissolve?.settings},gestures:window.aftertimeGestures?.snapshot()};}
   window.aftertimeTouch={modes,settings,mount,mountSettings,draw,inject,configure,snapshot,release:id=>release('popup-'+id)};
 })();

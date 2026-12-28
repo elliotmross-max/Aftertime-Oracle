@@ -23,7 +23,15 @@
     const t=window.aftertimeTouch,a=window.aftertimeActions;if(!t||!a)return;
     const [name,shape,motion,blend,colors,bleed,size,power,decay]=p;
     const action=a.modes.indexOf(name==='Burning Film'?'BURN DISSOLVE':name==='Cold Fracture'?'FROST DISSOLVE':name==='Ink Exposure'?'INK DISSOLVE':name==='Lightning Lace'?'LIGHTNING':name==='Liquid Echo'?'WAVES':name==='Ink Garden'?'SMOKE':name==='Ember Shards'?'FIRE':name==='Event Horizon'?'PORTAL':name==='Signal Lattice'?'GLITCH':name==='Solar Corona'?'BURST':name==='Glass Fracture'?'ROCKFALL':name==='Plasma Coil'?'SPELL':name==='Alien Spores'?'SMOKE':name==='Glyph Engine'?'SPELL':name==='Shock Aperture'?'SHOCK RING':name==='Radar Bloom'?'PORTAL':'BURST');
-    t.configure({mode:13+Math.max(0,action),radius:size,strength:power,decay,action:{shape,motion:motion==='RICHOCHET'?'RICOCHET':motion,blend,colors,bleed,size,power,decay}});
+    const brushFor={
+      'Burning Film':'SPLATTER','Cold Fracture':'DRY BRUSH','Ink Exposure':'INK WASH','Quartz Garden':'CONTOUR RINGS',
+      'Event Horizon':'GLYPH SEAL','Radar Bloom':'CIRCUIT TRACE','Ember Shards':'STARBURST','Ink Garden':'CALLIGRAPHY',
+      'Plasma Coil':'WAVEFORM','Shock Aperture':'RIBBON','Signal Lattice':'MESH','Solar Corona':'BRISTLE FAN',
+      'Alien Spores':'STIPPLE','Glass Fracture':'DRY BRUSH','Liquid Echo':'SOFT ROUND','Glyph Engine':'GLYPH SEAL','Lightning Lace':'CIRCUIT TRACE'
+    };
+    t.configure({mode:13+Math.max(0,action),radius:size,strength:power,decay,
+      paintbrush:{shape:brushFor[name]||'BRISTLE FAN',target:'ALL VISUALS',size,influence:power,opacity:power,fade:decay},
+      action:{shape,motion:motion==='RICHOCHET'?'RICOCHET':motion,blend,colors,bleed,size,power,decay}});
     notify(name);
   }
   function random(){
@@ -35,6 +43,7 @@
       action:{shape:pick(a.choices.shapes),motion:pick(a.choices.motions),blend:a.choices.blends[Math.floor(Math.random()*a.choices.blends.length)],
       colors:['ELEMENT','STARGATE PALETTE','THERMAL','ICE SIGNAL','PULP INK','UV'][Math.floor(Math.random()*6)],
       bleed:['NONE','TRAIL','SMEAR','INK','CHROMATIC'][Math.floor(Math.random()*5)],size:range(),power:range(),decay:range()}});
+    a.randomize?.();window.aftertimePaintbrush?.randomize?.();window.aftertimeDissolve?.randomize?.();window.aftertimeGestures?.randomize?.();
     notify('Random brush');
   }
   function notify(name){document.querySelectorAll('[data-touch-preset-status]').forEach(e=>e.textContent=name+' · ready to paint');}

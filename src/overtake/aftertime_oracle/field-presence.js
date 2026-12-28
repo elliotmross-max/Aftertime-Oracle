@@ -46,12 +46,17 @@
   function mount(root){
     if(!root)return;
     const row=document.createElement('div');row.className='video-layer';
-    function select(label,items,key,number=false){const l=document.createElement('label');l.textContent=label;const el=document.createElement('select');for(const [v,n] of items){const o=document.createElement('option');o.value=v;o.textContent=n;el.append(o);}el.value=String(state[key]);el.onchange=()=>{state[key]=number?Number(el.value):el.value;};l.append(el);row.append(l);}
+    function select(label,items,key,number=false){const l=document.createElement('label');l.textContent=label;const el=document.createElement('select');el.dataset.presenceSetting=key;for(const [v,n] of items){const o=document.createElement('option');o.value=v;o.textContent=n;el.append(o);}el.value=String(state[key]);el.onchange=()=>{state[key]=number?Number(el.value):el.value;};l.append(el);row.append(l);}
     select('VIEWPOINT',[['off','OFF'],['bike','BICYCLE / POV'],['drive','DRIVING / POV']],'view');
     select('FIGURES',Array.from({length:6},(_,i)=>[i,String(i)]),'figures',true);
     select('POSE',[['walk','WALK'],['still','STILL']],'pose');
-    for(const key of ['speed','opacity']){const l=document.createElement('label');l.textContent=key.toUpperCase();const el=document.createElement('input');el.type='range';el.min=0;el.max=1;el.step=.01;el.value=state[key];el.oninput=()=>{state[key]=Number(el.value);};l.append(el);row.append(l);}
+    for(const key of ['speed','opacity']){const l=document.createElement('label');l.textContent=key.toUpperCase();const el=document.createElement('input');el.dataset.presenceSetting=key;el.type='range';el.min=0;el.max=1;el.step=.01;el.value=state[key];el.oninput=()=>{state[key]=Number(el.value);};l.append(el);row.append(l);}
     root.append(row);
   }
-  window.aftertimePresence={draw,mount,state};
+  function randomize(){
+    state.view=['off','bike','drive'][Math.floor(Math.random()*3)];state.speed=Math.random();state.figures=Math.floor(Math.random()*6);
+    state.pose=Math.random()<.5?'walk':'still';state.opacity=.25+Math.random()*.7;
+    document.querySelectorAll('[data-presence-setting]').forEach(el=>{const key=el.dataset.presenceSetting;el.value=state[key];el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input'));});
+  }
+  window.aftertimePresence={draw,mount,state,randomize};
 })();

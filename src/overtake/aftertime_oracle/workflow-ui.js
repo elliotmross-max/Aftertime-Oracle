@@ -17,7 +17,7 @@
   control('Metronome','click_on',['Off','On'],0);
   control('Click level','click_level',null,.5);
   control('Full velocity','full_velocity',['Off','On'],0);
-  control('Arpeggiator / drum repeat','arp_mode',['Off','Up','Down','Random'],0);
+  control('Arpeggiator / drum repeat','arp_mode',['Off','Up','Down','Up / down','Down / up','Up ×2','Down ×2','Up / down ×2','Octave up','Octave down','Random','Random ×2'],0);
   control('Rate','arp_rate',['1/4','1/8','1/16','1/32','1/64'],2);
   const quantToggle=document.createElement('label'),enabled=document.createElement('input');
   enabled.type='checkbox';enabled.checked=false;quantToggle.append(enabled,document.createTextNode(' LIVE QUANTIZATION'));

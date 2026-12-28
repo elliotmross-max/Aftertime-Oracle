@@ -5,6 +5,14 @@
 #include <string.h>
 #include "aftertime_oracle_dsp.c"
 int main(void){
+  int octave=0;
+  assert(arp_pick(1,0,3,&octave)==0&&arp_pick(1,2,3,&octave)==2);
+  assert(arp_pick(2,0,3,&octave)==2&&arp_pick(2,2,3,&octave)==0);
+  assert(arp_pick(3,0,3,&octave)==0&&arp_pick(3,1,3,&octave)==1&&arp_pick(3,2,3,&octave)==2&&arp_pick(3,3,3,&octave)==1);
+  assert(arp_pick(4,0,3,&octave)==2&&arp_pick(4,2,3,&octave)==0);
+  assert(arp_pick(8,1,3,&octave)==0&&octave==12);
+  assert(arp_pick(9,1,3,&octave)==2&&octave==-12);
+  for(int mode=0;mode<12;mode++)for(unsigned step=0;step<40;step++)assert(arp_pick(mode,step,5,&octave)>=0&&arp_pick(mode,step,5,&octave)<5);
   rack_t *r=rack_create("/tmp","");assert(r);
   assert(r->startup_last==1); /* Last saved project is the default startup behavior. */
   /* A hardware Play press during async last-project restore is retained until
@@ -19,12 +27,13 @@ int main(void){
   rack_set(r,"seq_running","0");
   rack_set(r,"groove",".65");rack_set(r,"full_velocity","1");
   for(int i=0;i<4;i++){assert(fabsf(r->track[i]->groove-.65f)<.001f);assert(r->track[i]->full_velocity);}
-  rack_set(r,"arp_mode","1");rack_set(r,"arp_rate","2");
+  rack_set(r,"arp_mode","11");rack_set(r,"arp_rate","2");
   rack_set(r,"play_note","60");assert(r->track[0]->arp_held[60]);
   int16_t out[256],in[256];
   for(int i=0;i<128;i++)in[2*i]=in[2*i+1]=(int16_t)(16000*sin(2*3.141592653589793*i/32));
   for(int b=0;b<100;b++)rack_render_input(r,out,128,in,1);
   assert(r->track[0]->arp_last==60);
+  assert(r->track[0]->arp_mode==11);
   char detail[256];assert(rack_get(r,"meter_detail",detail,sizeof(detail))>0);
   int peak=0,rms=0,hold=0;char *master=strrchr(detail,'|');assert(master);
   assert(sscanf(master+1,"%d,%d,%d",&peak,&rms,&hold)==3);
@@ -85,8 +94,9 @@ int main(void){
   rack_set(r,"ghost_clip_select","0,3");rack_set(r,"ghost_clip_length","0,2");
   rack_set(r,"ghost_clip_step","0,3,0,0,.7,.8,.2,.3,.4,.5,.6,.7");
   rack_set(r,"ghost_clip_step","0,3,1,64,.5,.7,.3,.2,.4,.6,.5,.8");
+  rack_set(r,"ghost_clip_macro","0,3,0,0,.33");
   assert(r->ghost_selected[0]==3&&r->ghost_clips[3].length[0]==2);
-  assert(r->ghost_clips[3].step[0][0].preset==0&&r->ghost_clips[3].step[0][1].preset==64);
+  assert(r->ghost_clips[3].step[0][0].preset==0&&fabsf(r->ghost_clips[3].step[0][0].macro[0]-.33f)<.001f&&r->ghost_clips[3].step[0][1].preset==64);
   rack_set(r,"ghost_clip_trigger","0,3,1");assert(r->ghost_active[0]&&r->ghost_step[0]==0);
   for(int j=0;j<300&&r->ghost_step[0]==0;j++)rack_render_input(r,out,128,in,1);
   assert(r->ghost_step[0]==1);
@@ -99,8 +109,9 @@ int main(void){
   assert(r->ghost_clips[3].length[0]==2&&r->ghost_clips[3].step[0][1].preset==64);
   assert(r->ghost_clips[5].length[1]==3&&r->ghost_clips[5].step[1][0].preset==19);
   assert(r->track[2]->arp_mode==2&&fabsf(r->track[0]->groove-.65f)<.001f);
+  rack_set(r,"ghost_record_armed","1");assert(r->ghost_record_armed==1);
   char *state=malloc(1024*1024);assert(state);
   assert(rack_get(r,"state",state,1024*1024)>0);
-  assert(strstr(state,"\"meter_detail\"")&&strstr(state,"\"trig_extra\"")&&strstr(state,"\"groove\"")&&strstr(state,"\"ghost_meta\"")&&strstr(state,"\"ghost_data\"")&&strstr(state,"\"ghost_visual_data\""));
+  assert(strstr(state,"\"meter_detail\"")&&strstr(state,"\"trig_extra\"")&&strstr(state,"\"groove\"")&&strstr(state,"\"ghost_meta\"")&&strstr(state,"\"ghost_record_armed\":1")&&strstr(state,"\"ghost_data\"")&&strstr(state,"\"ghost_visual_data\""));
   free(state);rack_destroy(r);puts("Precision meters, groove, arpeggiator, repeat and persistence passed");
 }

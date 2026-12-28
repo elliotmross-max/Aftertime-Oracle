@@ -24,7 +24,7 @@ int main(void){
   assert(r->inserts[0][1].type==22);
   int16_t strip_block[256];insert_state_t strip_state={0};
   for(int i=0;i<128;i++){strip_block[2*i]=(int16_t)(18000*sinf(i*.13f));strip_block[2*i+1]=(int16_t)(16000*sinf(i*.13f+.2f));}
-  render_insert(&r->inserts[0][1],&strip_state,strip_block,128);
+  render_insert(&r->inserts[0][1],&r->beat_repeat[0][1],&strip_state,strip_block,128,0,120,0);
   for(int i=0;i<256;i++)assert(strip_block[i]>=-32768&&strip_block[i]<=32767);
   assert(strip_state.env>0.0f);
   assert(r->mixer_pan[0]==.25f&&r->mixer_solo[0]&&r->mixer_output[0]==2);
@@ -41,9 +41,9 @@ int main(void){
      clear stale delay memory after the effect is switched off. */
   float dry[256];for(int i=0;i<256;i++)dry[i]=(float)(i-128)*31.0f;
   float copy[256];memcpy(copy,dry,sizeof(dry));float fm[20]={0};fm[16]=.95f;fm[17]=.1f;fm[18]=0;fm[19]=0;
-  master_mod_runtime_t filter_runtime={0};filter_runtime.ic1[0]=1;filter_runtime.ic2[1]=1;
+  master_mod_runtime_t filter_runtime={0};filter_runtime.filter[0].ic1[0]=1;filter_runtime.filter[1].ic2[1]=1;
   master_filter_process(&filter_runtime,dry,128,fm);
-  assert(!memcmp(copy,dry,sizeof(dry))&&filter_runtime.ic1[0]==0&&filter_runtime.ic2[1]==0);
+  assert(!memcmp(copy,dry,sizeof(dry))&&filter_runtime.filter[0].ic1[0]==0&&filter_runtime.filter[1].ic2[1]==0);
   perf_audio_t perf={0};perf_event_t no_pad={.preset=-1};float perf_mix[256];
   for(int i=0;i<256;i++)perf_mix[i]=(float)(i-80)*13.0f;
   memcpy(copy,perf_mix,sizeof(copy));perf_audio_process(&perf,perf_mix,128,no_pad,120);

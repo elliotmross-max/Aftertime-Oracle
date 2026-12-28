@@ -22,7 +22,7 @@
     const field=document.createElement('input');field.type='text';field.maxLength=80;field.placeholder='Artist or show name';field.setAttribute('aria-label','Title text');field.oninput=()=>state.text=field.value;container.append(field);
     for(const [label,value] of [['MOONGRIFFIN','MOONGRIFFIN'],['CLEAR','']]){const b=document.createElement('button');b.type='button';b.className='button secondary';b.textContent=label;b.onclick=()=>{state.text=value;field.value=value;};container.append(b);}
     const fontLabel=document.createElement('label');fontLabel.textContent='TITLE FONT ';
-    const fonts=document.createElement('select');fonts.setAttribute('aria-label','Title font');
+    const fonts=document.createElement('select');fonts.dataset.titleSetting='font';fonts.setAttribute('aria-label','Title font');
     function option(parent,name,value){const o=document.createElement('option');o.textContent=name;o.value=value;parent.append(o);}
     for(const [group,names] of families){const g=document.createElement('optgroup');g.label=group;fonts.append(g);for(const name of names)option(g,name,name);}
     fonts.value=state.font;fonts.onchange=()=>{state.font=fonts.value;};
@@ -49,21 +49,21 @@
     }
     function slider(key,label,min,max){
       const wrap=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
-      wrap.textContent=label+' ';input.type='range';input.min=min;input.max=max;input.step=.01;input.value=state[key];
+      wrap.textContent=label+' ';input.dataset.titleSetting=key;input.type='range';input.min=min;input.max=max;input.step=.01;input.value=state[key];
       const refresh=()=>out.textContent=Math.round(state[key]*100)+'%';
       input.setAttribute('aria-label','Title '+label.toLowerCase());
       input.oninput=()=>{state[key]=Number(input.value);refresh();};refresh();wrap.append(input,out);container.append(wrap);
     }
     for(const [key,label,min,max] of [['size','SIZE',0,1],['opacity','OPACITY',0,1],['x','HORIZONTAL',0,1],['y','VERTICAL',0,1],['tracking','LETTER SPACING',0,1],['outline','OUTLINE',0,1],['glow','GLOW',0,1]])slider(key,label,min,max);
-    const color=document.createElement('label');color.textContent='COLOR ';const picker=document.createElement('input');picker.type='color';picker.value=state.color;picker.oninput=()=>state.color=picker.value;color.append(picker);container.append(color);
-    const weight=document.createElement('label');weight.textContent='WEIGHT ';const weights=document.createElement('select');
+    const color=document.createElement('label');color.textContent='COLOR ';const picker=document.createElement('input');picker.dataset.titleSetting='color';picker.type='color';picker.value=state.color;picker.oninput=()=>state.color=picker.value;color.append(picker);container.append(color);
+    const weight=document.createElement('label');weight.textContent='WEIGHT ';const weights=document.createElement('select');weights.dataset.titleSetting='weight';
     for(const v of ['300','400','500','600','700','800','900'])option(weights,v,v);
     weights.value=state.weight;weights.onchange=()=>state.weight=weights.value;weight.append(weights);container.append(weight);
     const motion=document.createElement('label');motion.textContent='MOTION ';const select=document.createElement('select');
-    for(const v of ['STILL','DRIFT','PULSE','SCROLL'])option(select,v,v);
+    select.dataset.titleSetting='motion';for(const v of ['STILL','DRIFT','PULSE','SCROLL'])option(select,v,v);
     select.onchange=()=>state.motion=select.value;motion.append(select);container.append(motion);
     for(const [key,label] of [['italic','ITALIC'],['react','REACT TO SOUND'],['influence','TEXT INFLUENCES FIELD']]){
-      const wrap=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.onchange=()=>state[key]=input.checked;wrap.append(input,document.createTextNode(label));container.append(wrap);
+      const wrap=document.createElement('label'),input=document.createElement('input');input.dataset.titleSetting=key;input.type='checkbox';input.onchange=()=>state[key]=input.checked;wrap.append(input,document.createTextNode(label));container.append(wrap);
     }
     window.aftertimeSignage?.mount(signage);
   }
@@ -95,5 +95,14 @@
     paint('fill');c.shadowBlur=0;
     ctx.save();ctx.globalAlpha=state.opacity;ctx.drawImage(layer,x-lw/2,y-lh/2);ctx.restore();
   }
-  window.aftertimeText={mount,influence,draw};
+  function randomizeStyle(){
+    state.size=.22+Math.random()*.7;state.opacity=.35+Math.random()*.65;state.x=.12+Math.random()*.76;state.y=.12+Math.random()*.76;
+    state.color='#'+Array.from({length:3},()=>Math.floor(Math.random()*256).toString(16).padStart(2,'0')).join('');
+    state.motion=['STILL','DRIFT','PULSE','SCROLL'][Math.floor(Math.random()*4)];state.react=Math.random()<.55;state.influence=Math.random()<.4;
+    state.font=families.flatMap(([,names])=>names)[Math.floor(Math.random()*families.flatMap(([,names])=>names).length)];
+    state.weight=['400','500','600','700','800'][Math.floor(Math.random()*5)];state.italic=Math.random()<.25;
+    state.tracking=Math.random()*.7;state.outline=Math.random()*.65;state.glow=Math.random()*.85;
+    document.querySelectorAll('[data-title-setting]').forEach(el=>{const k=el.dataset.titleSetting;el.value=state[k];if(el.type==='checkbox')el.checked=state[k];});
+  }
+  window.aftertimeText={mount,influence,draw,randomizeStyle,state};
 })();
