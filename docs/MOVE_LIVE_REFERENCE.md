@@ -63,3 +63,7 @@ Aftertime Oracle 0.20.44 replaced the prior sole active Aftertime module directo
 A clean headless Chrome client opened `http://move.local:7731/` at 390×844. The page loaded as AFTERTIME ORACLE — Remote Studio and reached MOVE LINK ACTIVE without JavaScript exceptions. Top-level sections were SYNTH, SAMPLER and VISUALIZER. The eight nested Synth pages displayed in two columns, each button 174.5×40 px and within the nav bounds; the navigation's scroll width equaled its client width. Safari, tablet-specific behavior and physical Move-to-browser parameter changes are still not verified.
 
 ![Installed 0.20.44 Remote Studio at phone dimensions, with its page navigation visible](oracle-site/aftertime-remote-ui-mobile-0.20.44.png)
+
+The same clean Chrome session opened the Visualizer area at phone dimensions. Its canvas measured 344×191.75 px, the global **RANDOMIZE ALL** button and one-minute automatic reset controls were present, and a click changed the environment seed from `174193` to `654688` with no JavaScript errors.
+
+![Installed Visualizer on a phone-size browser, with RANDOMIZE ALL in view](oracle-site/aftertime-visualizer-mobile-0.20.44.png)
