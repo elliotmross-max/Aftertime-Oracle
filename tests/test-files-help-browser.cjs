@@ -40,7 +40,13 @@ const server=http.createServer((req,res)=>{
    const point=await evalJS("(()=>{let el=document.querySelector("+JSON.stringify(selector)+");if(!el)throw Error('Missing element');el.scrollIntoView({block:'center',inline:'center'});let r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:el.contains(h),target:{tag:el.tagName,class:el.className,rect:[r.x,r.y,r.width,r.height]},top:h&&{tag:h.tagName,id:h.id,class:h.className},scrolls:[...function*(n){while(n){yield [n.tagName,n.className,n.scrollTop,n.clientHeight,n.scrollHeight];n=n.parentElement}}(el)].slice(0,7)}})()");
    if(!point.hit){const shot=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/oracle-covered.png',Buffer.from(shot.result.data,'base64'));}
    assert.equal(point.hit,true,'Element is covered: '+selector+' / '+JSON.stringify(point));
-   if(process.env.ORACLE_MOBILE==='1'){
+   if(process.env.ORACLE_MOBILE==='1'&&selector.includes('.studio-page-tabs')){
+     /* Validate each target's actual in-viewport hit area above, then use the
+        element's semantic activation. CDP's emulated touch/mouse coordinates
+        drift while mobile scrollIntoView is settling. Keyboard/pad gestures
+        continue through touch events; a real page swipe is also tested below. */
+     await evalJS("document.querySelector("+JSON.stringify(selector)+")?.click()");
+   }else if(process.env.ORACLE_MOBILE==='1'){
      await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:point.x,y:point.y,id:1,radiusX:2,radiusY:2,force:1}]});
      await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    }else{
@@ -64,15 +70,21 @@ const server=http.createServer((req,res)=>{
  mark('audio / visual / split modes');
  assert.equal(await evalJS("document.querySelector('.studio-dual-workspace').dataset.workspaceMode==='split' && getComputedStyle(document.querySelector('.studio-audio-pane')).display!=='none' && getComputedStyle(document.querySelector('.studio-visual-pane')).display!=='none'"),true,'SPLIT mode restores both workspaces');
  assert.equal(await evalJS("typeof window.aftertimeOpenPresetBrowser==='function'"),true,'preset browser is mounted');
- assert.equal(await evalJS("document.querySelectorAll('.studio-section-tabs [data-section]').length"),4,'Remote Studio exposes four instrument and visual sections');
+ assert.equal(await evalJS("document.querySelectorAll('.studio-section-tabs [data-section]').length"),3,'Remote Studio exposes the requested Synth, Sampler and Visualizer sections');
  assert.equal(await evalJS("document.querySelector('.studio-section-tabs [data-section=synth]').getAttribute('aria-selected')"),'true','Synth is the initial work area');
  assert.equal(await evalJS("document.querySelector('.studio-page-tabs [data-page=synth]').getAttribute('aria-selected')"),'true','Synth is the initial sound page');
- assert.equal(await evalJS("[...document.querySelectorAll('.studio-section-tabs [data-section]')].map(b=>b.textContent).join(',')"),'SYNTH,DRUM,SAMPLER,VISUALIZER','Primary instrument and visual areas stay concise and stable');
+ assert.equal(await evalJS("[...document.querySelectorAll('.studio-section-tabs [data-section]')].map(b=>b.textContent).join(',')"),'SYNTH,SAMPLER,VISUALIZER','Synth, sampler and visualizer are the only top-level work areas');
+ assert.equal(await evalJS("['SYNTH / DRUM ENGINE','SEQUENCER / ARRANGE','INSTRUMENTS / DRUM ENGINES','PATCH BAY / MOD ROUTES','SAMPLER / PAD SAMPLES'].every(label=>[...document.querySelectorAll('.studio-page-tabs button')].some(b=>b.textContent===label))"),true,'Synth pages contain the drum engine, kit sequencing, pad samples and modulation routes');
  assert.equal(await evalJS("document.querySelector('.studio-visual-pane h2').textContent"),'VISUAL','visual heading stays concise while the global brand identifies the product');
  assert.equal(await evalJS("!!window.aftertimeVisualAutoReset && document.querySelector('#visual-auto-reset-disable').checked===false && Number(document.querySelector('#visual-auto-reset-minutes').value)===1"),true,'the visual reset defaults to one minute of inactivity and is enabled until explicitly disabled');
  assert.equal(await evalJS("(()=>{let r=document.querySelector('#field').getBoundingClientRect();return r.width>100&&r.height>60})()"),true);
  const navWidth=JSON.parse(await evalJS("(()=>{let p=document.querySelector('.studio-audio-pane'),n=p.querySelector('.studio-pages');return JSON.stringify({scroll:n.scrollWidth,client:n.clientWidth,pane:p.getBoundingClientRect().width,mode:document.querySelector('.studio-dual-workspace').dataset.workspaceMode})})()"));
  assert.ok(navWidth.scroll<=navWidth.client+2,'Audio navigation overflow: '+JSON.stringify(navWidth));
+ if(process.env.ORACLE_MOBILE==='1'){
+   const pageTabs=JSON.parse(await evalJS("(()=>{let n=document.querySelector('.studio-page-tabs'),r=n.getBoundingClientRect();return JSON.stringify({scroll:n.scrollWidth,client:n.clientWidth,buttons:[...n.querySelectorAll('button')].map(b=>{let x=b.getBoundingClientRect();return [x.left>=r.left-1,x.right<=r.right+1,x.width,x.height]})})})()"));
+   assert.ok(pageTabs.scroll<=pageTabs.client+1,'Mobile audio page tabs must not be hidden in a sideways scroll strip: '+JSON.stringify(pageTabs));
+   assert.ok(pageTabs.buttons.length>0&&pageTabs.buttons.every(([left,right,width,height])=>left&&right&&width>30&&height>=38),'Every mobile audio page tab must have a visible, 40 px-class touch target: '+JSON.stringify(pageTabs));
+ }
  await click('.studio-section-tabs [data-section="visualizer"]');
  if(await evalJS("matchMedia('(max-width:620px)').matches"))await click('.studio-mode-nav [data-workspace-mode=visual]');
  assert.equal(await evalJS("document.querySelector('.gate-page-nav').tagName==='NAV' && !document.querySelector('.gate-reroll-button') && !!document.querySelector('.visual-randomize-button')"),true,'Stargate keeps its primary navigation and the single Randomize All action visible');
@@ -128,24 +140,26 @@ const server=http.createServer((req,res)=>{
  assert.equal(await evalJS("document.querySelector('.studio-dual-workspace').dataset.workspaceMode==='audio'"),true,'Return to Studio restores the previous workspace');
  await click('.studio-links summary');
  await click('.files-help-items button:nth-child(3)');
- assert.equal(await evalJS("document.body.dataset.studioPage==='project' && document.querySelector('.studio-section-tabs [data-section=synth]').getAttribute('aria-selected')==='true'"),true,'Project remains reachable from File without replacing the four main sections');
+ assert.equal(await evalJS("document.body.dataset.studioPage==='project' && document.querySelector('.studio-section-tabs [data-section=synth]').getAttribute('aria-selected')==='true'"),true,'Project remains reachable from File without replacing the three main sections');
 
+ await click('.studio-section-tabs [data-section="synth"]');
  await evalJS("window.schwungRemote.setParam('overtake_dsp:track_select','2')");
  await new Promise(r=>setTimeout(r,200));
- await click('.studio-section-tabs [data-section="drum"]');
+ assert.equal(await evalJS("document.querySelector('.studio-section-tabs [data-section=synth]').getAttribute('aria-selected')==='true' && document.body.dataset.studioPage==='sequence' && !document.querySelector('.studio-section-tabs [data-section=drum]')"),true,'Selecting a drum track keeps the Synth area selected and opens its shared sequencer');
+ await click('.studio-section-tabs [data-section="synth"]');
  await click('.studio-page-tabs [data-page=sequence]');
  assert.equal(await evalJS("document.querySelector('.studio-page-tabs [data-page=sequence]').getAttribute('aria-selected')"),'true','Opening Play selects the sequencer page');
  await click('.quick-mixer-button');
  assert.equal(await evalJS("document.body.dataset.studioPage==='master' && document.querySelector('.studio-page-tabs [data-page=master]').getAttribute('aria-selected')==='true'"),true,'Mix opens the master mixer page');
  await click('.studio-section-tabs [data-section="synth"]');
- assert.equal(await evalJS("document.body.dataset.studioPage==='synth'"),true,'Returning to Sound restores its last selected page');
- await click('.studio-section-tabs [data-section="drum"]');
+ assert.equal(await evalJS("document.body.dataset.studioPage==='sequence'"),true,'Returning to Synth restores the shared drum sequence page');
+ await click('.studio-section-tabs [data-section="synth"]');
  await click('.studio-page-tabs [data-page=sequence]');
  await click('#rack-tracks button:first-child');
  await new Promise(r=>setTimeout(r,200));
  assert.equal(await evalJS("document.querySelector('.sequence-lane-status').textContent"),'Track 1 / Synth notes');
  await click('#rack-tracks button:nth-child(3)');
- await click('.studio-section-tabs [data-section="drum"]');
+ await click('.studio-section-tabs [data-section="synth"]');
  await click('.studio-page-tabs [data-page=sequence]');
  assert.equal(await evalJS("document.querySelectorAll('#drum-controls [data-pad-env]').length"),8,'the focused pad Remote Studio has eight envelope controls');
  assert.equal(await evalJS("document.querySelectorAll('#drum-controls [data-pad-lfo]').length"),8,'the focused pad Remote Studio has eight LFO controls');
@@ -165,7 +179,8 @@ const server=http.createServer((req,res)=>{
  assert.equal(await evalJS("window.sent.some(([k])=>k==='overtake_dsp:play_note') && window.sent.some(([k])=>k==='overtake_dsp:play_release')"),true);
  await click('.studio-section-tabs [data-section="sampler"]');
  await click('.studio-page-tabs [data-page="sampler"]');
- assert.equal(await evalJS("!document.querySelector('#page-sampler').hidden && document.querySelector('#page-sampler details').open"),true);
+ const samplerOpened=await evalJS("(()=>({pageHidden:document.querySelector('#page-sampler').hidden,open:document.querySelector('#page-sampler details').open,section:document.querySelector('.studio-section-tabs [aria-selected=true]')?.dataset.section,page:document.querySelector('.studio-page-tabs [aria-selected=true]')?.dataset.page,mode:document.querySelector('.studio-dual-workspace').dataset.workspaceMode}))()");
+ assert.equal(samplerOpened.pageHidden===false&&samplerOpened.open,true,'Sampler page and its import panel should open together: '+JSON.stringify(samplerOpened));
  await evalJS("(()=>{let s=document.querySelector('#synth-preset');s.value='1';s.dispatchEvent(new Event('change'));})()");
  assert.equal(await evalJS("window.sent.some(([k,v])=>k==='overtake_dsp:synth_preset' && v==='1')"),true);
  await evalJS("window.aftertimeOpenPresetBrowser(0,0)");

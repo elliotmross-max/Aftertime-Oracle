@@ -17,8 +17,7 @@
     nav.setAttribute('aria-label','Recording workstation work areas');
     nav.innerHTML='<div class="studio-section-tabs" role="tablist" aria-label="Work areas"></div><div class="studio-page-tabs" role="tablist" aria-label="Pages in this work area"></div>';
     const pageGroups=[
-      {id:'synth',label:'SYNTH',pages:[['play','TRACKS / SESSION'],['synth','SYNTH ENGINE'],['sequence','SEQUENCER / ARRANGE'],['midifx','MIDI FX'],['modules','INSTRUMENTS'],['morph','MORPH'],['matrix','PATCH BAY']]},
-      {id:'drum',label:'DRUM',pages:[['play','TRACKS / SESSION'],['sequence','DRUM SEQUENCER'],['sampler','DRUM RACK / SAMPLES'],['modules','DRUM ENGINES'],['matrix','MOD ROUTES']]},
+      {id:'synth',label:'SYNTH',pages:[['play','TRACKS / SESSION'],['synth','SYNTH / DRUM ENGINE'],['sequence','SEQUENCER / ARRANGE'],['midifx','MIDI FX'],['modules','INSTRUMENTS / DRUM ENGINES'],['morph','MORPH'],['matrix','PATCH BAY / MOD ROUTES'],['sampler','SAMPLER / PAD SAMPLES']]},
       {id:'sampler',label:'SAMPLER',pages:[['sampler','SAMPLE RACK'],['audioin','AUDIO IN'],['deck','FILE DECK'],['sequence','SLICE SEQUENCER']]},
       {id:'visualizer',label:'VISUALIZER',pages:[['video','VISUAL'],['scope','SCOPE']]}
     ];
@@ -1663,7 +1662,8 @@
   }
   document.body.dataset.studioPage=sectionPopout|| (document.body.classList.contains('visual-only')?'video':'synth');
   document.querySelectorAll('.studio-pages [data-page]').forEach(b=>b.onclick=()=>openStudioPage(b.dataset.page));
-  window.aftertimeStudioNav?.render?.(document.body.dataset.studioPage);
+  if(Number(values.track_mode)&&['synth','midifx','morph'].includes(document.body.dataset.studioPage))openStudioPage('sequence','synth');
+  else window.aftertimeStudioNav?.render?.(document.body.dataset.studioPage,'synth');
   function sendKey(key,value){values[key]=value;api?.setParam(paramKey(key),String(value));}
   window.aftertimeModuleBridge={values,send,sendKey,openPage:openStudioPage};
   const sessionGrid=document.querySelector('.session-track-grid'),sessionCards=[];
@@ -1885,6 +1885,7 @@
   if (api && typeof api.onParamChange === 'function') {
     api.onParamChange(params => {
       if(link&&params[paramKey('rev')]!==undefined)link.textContent='MOVE LINK ACTIVE';
+      const priorTrackContext=`${Number(values.track_select)||0}:${Number(values.track_mode)||0}`;
       const movePage=Number(params[paramKey('ui_page')]??values.ui_page);
       const moveFocus=Number(params[paramKey('ui_focus')]??values.ui_focus)||0;
       const trackMode=Number(params[paramKey('track_mode')]??values.track_mode)||0;
@@ -1973,6 +1974,10 @@
         if(padBank.length===1408){const row=padBank.slice(selectedDrum*16,selectedDrum*16+16);voiceSettings[selectedDrum]=Array.from({length:8},(_,j)=>j===0?Math.round(parseInt(row.slice(0,2),16)*15/255):parseInt(row.slice(j*2,j*2+2),16)/255);}
         updateMaster?.(values);updateQuickMaster?.(values);
         renderRack();renderSessionTracks();updateAudioInputTarget();
+        const trackContext=`${Number(values.track_select)||0}:${Number(values.track_mode)||0}`;
+        if(trackContext!==priorTrackContext&&document.querySelector('.studio-pages')?.dataset.section==='synth'
+          &&Number(values.track_mode)&&['synth','midifx','morph'].includes(document.body.dataset.studioPage))
+          openStudioPage('sequence','synth');
         link.textContent = 'MOVE LINK ACTIVE';
         const rev = Number(values.pulse_rev);
         if (rev !== seenPulse) { pulse = 1; seenPulse = rev; }

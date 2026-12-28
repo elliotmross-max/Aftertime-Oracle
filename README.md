@@ -4,13 +4,13 @@ An audiovisual performance instrument for Ableton Move and Schwung, by Moongriff
 
 Four independent synth or drum tracks meet Stargate’s visual clips, modulation and browser-based capture.
 
-Source candidate **0.20.43** adds a supervised Move-local Remote Studio route at **http://move.local:7731/**, alongside Schwung Manager's port-7700 route. The server proxies the Manager Remote API and WebSocket; it does not run on the audio callback. Physical Move timing, live visualizer/browser behavior and listening sign-off remain open. Historical instrument profiles are original parameter recipes built from the Oracle engine, not copied factory patches or circuit-perfect hardware emulations. Move kit browsing supports staged selection, pad audition, jog-click loading and cancel.
+Build **0.20.44** is installed on Move as the single active Aftertime module. It adds a three-area Remote Studio (**SYNTH / SAMPLER / VISUALIZER**) and visible two-column page navigation on narrow screens. The supervised local-network entry point at **http://move.local:7731/** opens directly into the studio alongside Schwung Manager's port-7700 route. A clean Chrome check on Move reached MOVE LINK ACTIVE at 390×844 with all nested page buttons visible. Physical Move timing, Safari behavior, full audio workflow, visualizer performance and listening sign-off remain open. Historical instrument profiles are original parameter recipes built from the Oracle engine, not copied factory patches or circuit-perfect hardware emulations. Move kit browsing supports staged selection, pad audition, jog-click loading and cancel.
 
-## Candidate archive 0.20.43
+## Current review build 0.20.44
 
-[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.43.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.43.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
+[Download the Overtake tarball](docs/oracle-site/aftertime-oracle-v0.20.44.tar.gz) · [SHA-256](docs/oracle-site/aftertime-oracle-v0.20.44.tar.gz.sha256) · [Performance manual](docs/AFTERTIME_ORACLE_MANUAL.md) · [PDF](docs/oracle-site/manual.pdf) · [Visual guide](docs/oracle-site/index.html)
 
-[The archive is a review candidate, not a Move-verified release.](docs/WORK_QUEUE.md)
+[The build is installed and the local-network page is verified; the physical performance and sound acceptance gates remain open.](docs/WORK_QUEUE.md)
 
 [Remote Studio Manager route](docs/REMOTE_UI_LOCAL_SERVER.md) documents the full-page entry point and connection-status meanings.
 

@@ -55,3 +55,11 @@ This section supersedes the earlier installed-version and “no equivalent direc
 Fever Dream remains on port 7730. Aftertime's supervised service serves `http://move.local:7731/`, a separate full-browser Remote Studio route. A fresh GET returned the expected 302 asset redirect, then HTTP 200 and the installed `web_ui.html`; the direct health endpoint returned HTTP 200. A headless Chrome session reached MOVE LINK ACTIVE at 1440×900 and 390×844 without horizontal overflow or runtime exceptions, and clicking RANDOMIZE ALL changed the world seed. The local regression separately covers session-cookie forwarding, same-origin rejection and WebSocket round trip.
 
 Remaining acceptance is hardware and browser interaction: confirm the user's Safari/Chrome and phone/tablet behavior, Move-to-browser page/parameter feedback, popup/fullscreen/reconnect, OLED and LED behavior, sound, worst-case timing and the one-hour soak. The port-7731 response proves the page is served, not that every feature or audio path is accepted on the device.
+
+## Build 0.20.44 install and narrow-screen verification, 2026-12-28
+
+Aftertime Oracle 0.20.44 replaced the prior sole active Aftertime module directory. The old directory and staged transfer archive were removed after installation; exactly one `aftertime-oracle` directory remains under Schwung's Overtake module root. Schwung restarted `aftertime-serve` as PID 1337, and `http://127.0.0.1:7731/__aftertime/health` returned `{"ok":true,"service":"aftertime-oracle","port":7731,"manager_port":7700}`.
+
+A clean headless Chrome client opened `http://move.local:7731/` at 390×844. The page loaded as AFTERTIME ORACLE — Remote Studio and reached MOVE LINK ACTIVE without JavaScript exceptions. Top-level sections were SYNTH, SAMPLER and VISUALIZER. The eight nested Synth pages displayed in two columns, each button 174.5×40 px and within the nav bounds; the navigation's scroll width equaled its client width. Safari, tablet-specific behavior and physical Move-to-browser parameter changes are still not verified.
+
+![Installed 0.20.44 Remote Studio at phone dimensions, with its page navigation visible](oracle-site/aftertime-remote-ui-mobile-0.20.44.png)

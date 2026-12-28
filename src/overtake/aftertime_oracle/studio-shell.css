@@ -239,7 +239,7 @@ body.studio-shell .studio-page-tabs button{
   border:1px solid #34464a!important;border-radius:4px;background:#10191c;color:#aab9ba;
   font:10px var(--mono);letter-spacing:.05em;cursor:pointer;
 }
-/* The four fixed work-area tabs also live in a narrow split pane on desktop.
+/* The three fixed work-area tabs also live in a narrow split pane on desktop.
    Keep the long VISUALIZER label inside its grid cell at that size. */
 body.studio-shell .studio-section-tabs button{font-size:9px;letter-spacing:.02em;padding:5px 2px!important}
 body.studio-shell .studio-section-tabs button[aria-selected=true]{
@@ -413,8 +413,10 @@ body.studio-shell .studio-page-tabs button:focus-visible{outline:2px solid #e9b8
 @media(max-width:600px){
   body.studio-shell .studio-section-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
   body.studio-shell .studio-section-tabs button{font-size:8px;padding:4px 2px!important;letter-spacing:.02em}
-  body.studio-shell .studio-page-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
-  body.studio-shell .studio-page-tabs button{flex:0 0 auto;font-size:9px;min-height:28px}
+  /* On phones, show every page choice. A clipped horizontal tab rail had no
+     reliable scroll cue in iOS Safari and made audio pages look missing. */
+  body.studio-shell .studio-page-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible;padding-bottom:3px}
+  body.studio-shell .operator-bar .studio-page-tabs button{min-width:0;white-space:normal;text-wrap:balance;font-size:9px;line-height:1.2;min-height:40px!important}
 }
 @media(max-width:420px){.session-track-grid{grid-template-columns:1fr}.audio-input-route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.audio-input-route label{align-items:flex-start;flex-direction:column}}
 .midi-key-map{margin-top:12px;padding:12px;border:1px solid #30484a;border-radius:5px;background:#0c1517}
