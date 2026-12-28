@@ -440,7 +440,8 @@ static float drum_c_target_hz(float hz){
     if(!isfinite(hz)||hz<1.0f)hz=130.8128f;
     int note=(int)lrintf(69.0f+12.0f*log2f(hz/440.0f));
     int c=(int)lrintf((float)note/12.0f)*12;
-    if(c<24)c=24;if(c>108)c=108;
+    if(c<24)c=24;
+    if(c>108)c=108;
     return 440.0f*powf(2.0f,((float)c-69.0f)/12.0f);
 }
 static float parse_float(const char *value, float fallback) {
@@ -2647,7 +2648,9 @@ static void sample_catalog_add(rack_t *r,const char *name){
     if(empty>=0)snprintf(r->sample_names[empty],SAMPLE_NAME,"%s",name);
 }
 static void sample_catalog_scan(rack_t *r,const char *root,const char *prefix,unsigned depth){
-    if(depth>6)return;DIR *dir=opendir(root);if(!dir)return;
+    if(depth>6)return;
+    DIR *dir=opendir(root);
+    if(!dir)return;
     struct dirent *entry;
     while((entry=readdir(dir))!=NULL){
         if(entry->d_name[0]=='.'||!strcmp(entry->d_name,".."))continue;
@@ -2909,7 +2912,8 @@ static void project_capture(rack_t *r){
 static float filter_mode_legacy_to_eight(float value){
     static const int remap[4]={0,2,1,3};
     int old=(int)lrintf(clamp01(value)*3.0f);
-    if(old<0)old=0;if(old>3)old=3;
+    if(old<0)old=0;
+    if(old>3)old=3;
     return (float)remap[old]/7.0f;
 }
 static void project_apply(rack_t *r){
@@ -4168,7 +4172,8 @@ static void rack_set(void *instance,const char *key,const char *value){
         char text[256],name[SAMPLE_NAME]={0};if(strlen(value)>=sizeof(text))return;snprintf(text,sizeof(text),"%s",value);
         char *p=text,*end=NULL;long track=strtol(p,&end,10);if(end==p||*end!=',')return;p=end+1;
         long pad=strtol(p,&end,10);if(end==p||*end!=',')return;p=end+1;
-        while(*p==' ')p++;snprintf(name,sizeof(name),"%s",p);
+        while(*p==' ')p++;
+        snprintf(name,sizeof(name),"%s",p);
         if(track<0||track>=RACK_TRACKS||pad<0||pad>=DRUM_PADS||!valid_sample_name(name)||!r->project_thread_started)return;
         int expected=0;
         if(atomic_compare_exchange_strong(&r->sample_job,&expected,-1)){
@@ -5035,9 +5040,11 @@ static int rack_get(void *instance,const char *key,char *buf,int len){
                 (t||j)?"|":"",(double)q->grid,(double)q->interval,(double)q->offset,(double)q->chance,
                 (double)q->gate,(double)q->decay,(double)q->pitch,(double)q->variation,(double)q->pitch_decay,
                 (double)q->mode,(double)q->filter,(double)q->filter_freq,(double)q->manual);
-            if(w<0||used+w>=len)return -1;used+=w;
+            if(w<0||used+w>=len)return -1;
+            used+=w;
         }
-        if(used+2>=len)return -1;buf[used++]='"';buf[used]=0;
+        if(used+2>=len)return -1;
+        buf[used++]='"';buf[used]=0;
         int ow=snprintf(buf+used,(size_t)(len-used),",\"oracle_returns\":\"");
         if(ow<0||used+ow>=len)return -1;
         used+=ow;
